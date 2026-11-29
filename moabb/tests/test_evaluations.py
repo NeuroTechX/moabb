@@ -2998,6 +2998,12 @@ def test_results_pushed_per_subject_batch(tmp_path, monkeypatch):
         "a": make_pipeline(_CrashOnFitLDA()),
         "b": make_pipeline(FunctionTransformer(_identity), _CrashOnFitLDA()),
     }
+    from unittest.mock import Mock
+
+    import moabb.analysis.results as results_module
+
+    digest = Mock(wraps=results_module.get_pipeline_digest)
+    monkeypatch.setattr(results_module, "get_pipeline_digest", digest)
     pushed = []
     original_add = evaluation.results.add
 
@@ -3016,12 +3022,19 @@ def test_results_pushed_per_subject_batch(tmp_path, monkeypatch):
     monkeypatch.setattr(evaluation.results, "add", spy_add)
     results = evaluation.process(pipes)
 
+    assert digest.call_count == len(pipes)
     # 3 subjects x 2 pipelines, each saved on its own, each exactly once.
     assert all(len(batch) == 1 for batch in pushed)
     assert sorted(b[0] for b in pushed) == sorted(
         (name, str(s)) for name in pipes for s in ds.subject_list
     )
     assert len(results) == 3 * 2 * 2  # subjects x sessions x pipelines
+
+    pushed.clear()
+    pipes["b"].set_params(functiontransformer__func=None)
+    evaluation.process(pipes)
+    assert digest.call_count == 2 * len(pipes)
+    assert [batch[0][0] for batch in pushed] == ["b"] * len(ds.subject_list)
 
 
 def test_streamed_results_match_without_return_as(tmp_path, monkeypatch):

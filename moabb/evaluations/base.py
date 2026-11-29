@@ -20,6 +20,7 @@ from sklearn.preprocessing import LabelEncoder
 from sklearn.utils.metadata_routing import get_routing_for_object
 
 from moabb.analysis import Results
+from moabb.analysis.results import _EvaluationPipelines
 from moabb.datasets.base import (  # noqa: F401 - CacheConfig used in type hints
     BaseDataset,
     CacheConfig,
@@ -1483,8 +1484,9 @@ class BaseEvaluation(ABC):
                 postprocess_pipeline=postprocess_pipeline,
             )[0]
 
+            result_pipelines = _EvaluationPipelines(pipelines, process_pipeline)
             work_plan, cached_df = self.results.batch_not_yet_computed_or_cached_df(
-                pipelines, dataset, dataset.subject_list, process_pipeline
+                result_pipelines, dataset, dataset.subject_list, process_pipeline
             )
             if not work_plan:
                 if (cached_df is not None) and (not cached_df.empty):
@@ -1511,11 +1513,11 @@ class BaseEvaluation(ABC):
             ):
                 for res in batch:
                     self._log_result(res)
-                self._push_results_batch(batch, pipelines, process_pipeline)
+                self._push_results_batch(batch, result_pipelines, process_pipeline)
 
             # Datasets sharing a pipeline digest share their results group.
             df = self.results.to_dataframe(
-                pipelines=pipelines,
+                pipelines=result_pipelines,
                 process_pipeline=process_pipeline,
                 dataset_code=dataset.code,
             )

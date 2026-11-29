@@ -69,6 +69,26 @@ def get_pipeline_digest(process_pipeline, clf_pipeline):
     return get_digest(full_pipeline)
 
 
+class _EvaluationPipelines(dict):
+    """Snapshot the input digests for one dataset's planning, writes and export."""
+
+    def __init__(self, pipelines, process_pipeline):
+        super().__init__(pipelines)
+        self.process_pipeline = process_pipeline
+        self.digests = _pipeline_digests(pipelines, process_pipeline, pipelines)
+
+
+def _pipeline_digests(pipelines, process_pipeline, names):
+    if (
+        isinstance(pipelines, _EvaluationPipelines)
+        and process_pipeline is pipelines.process_pipeline
+    ):
+        return {name: pipelines.digests[name] for name in names}
+    return {
+        name: get_pipeline_digest(process_pipeline, pipelines[name]) for name in names
+    }
+
+
 class Results:
     """Class to hold results from the evaluation.evaluate method.
 
@@ -173,10 +193,7 @@ class Results:
         else:
             n_cols = 5
 
-        digests = {
-            name: get_pipeline_digest(process_pipeline, pipelines[name])
-            for name in results
-        }
+        digests = _pipeline_digests(pipelines, process_pipeline, results)
         add_cols_tuple = tuple(self.additional_columns)
         n_add_cols = len(add_cols_tuple)
 
@@ -327,10 +344,7 @@ class Results:
         # get the list of pipeline hash
         digests = None
         if pipelines is not None and process_pipeline is not None:
-            digests = [
-                get_pipeline_digest(process_pipeline, pipelines[name])
-                for name in pipelines
-            ]
+            digests = _pipeline_digests(pipelines, process_pipeline, pipelines).values()
         elif pipelines is not None or process_pipeline is not None:
             raise ValueError(
                 "Either both of none of pipelines and process_pipeline must be specified."
@@ -354,10 +368,7 @@ class Results:
             Dataframe for selected pipelines when ``work_plan`` is empty.
             ``None`` when there is still work to do.
         """
-        digests = {
-            name: get_pipeline_digest(process_pipeline, pipeline)
-            for name, pipeline in pipelines.items()
-        }
+        digests = _pipeline_digests(pipelines, process_pipeline, pipelines)
         dcode = dataset.code
         with _open_lock_hdf5(self.filepath, "r") as f:
             cached_ids = {}
