@@ -654,6 +654,31 @@ class TestLowestSubjectScores:
             )
 
 
+def test_concurrent_cache_initialization_preserves_scores(tmp_path, monkeypatch):
+    from moabb.analysis import results
+
+    open_file = results._open_lock_hdf5
+
+    def open_after_first_writer(path, mode):
+        # Another evaluation wins the lock after both saw a missing file.
+        monkeypatch.setattr(results, "_open_lock_hdf5", open_file)
+        first = Results(DummyEvaluation, DummyParadigm, hdf5_path=tmp_path)
+        first.add({"a": d1}, to_pipeline_dict(["a"]), "process_pipeline")
+        with open_file(path, "r+") as f:
+            f.attrs["create_time"] = "original creation time"
+        return open_file(path, mode)
+
+    monkeypatch.setattr(results, "_open_lock_hdf5", open_after_first_writer)
+    second = Results(DummyEvaluation, DummyParadigm, hdf5_path=tmp_path)
+    np.testing.assert_allclose(second.to_dataframe()["score"], [d1["score"]])
+    with open_file(second.filepath, "r") as f:
+        assert f.attrs["create_time"] == "original creation time"
+
+    reset = Results(DummyEvaluation, DummyParadigm, hdf5_path=tmp_path, overwrite=True)
+    with open_file(reset.filepath, "r") as f:
+        assert len(f) == 0
+
+
 class TestResults:
     def setup_method(self, method):
         self.obj = Results(

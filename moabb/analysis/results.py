@@ -156,18 +156,14 @@ class Results:
         )
 
         os.makedirs(osp.dirname(self.filepath), exist_ok=True)
-        self.filepath = self.filepath
 
-        if overwrite:
-            with _open_lock_hdf5(self.filepath, "w") as f:
-                f.attrs["create_time"] = np.bytes_(
-                    "{:%Y-%m-%d, %H:%M}".format(datetime.now())
-                )
-        elif not osp.isfile(self.filepath):
-            with _open_lock_hdf5(self.filepath, "w") as f:
-                f.attrs["create_time"] = np.bytes_(
-                    "{:%Y-%m-%d, %H:%M}".format(datetime.now())
-                )
+        if overwrite or not osp.isfile(self.filepath):
+            # Another writer may populate the file before we obtain the lock.
+            with _open_lock_hdf5(self.filepath, "w" if overwrite else "a") as f:
+                if "create_time" not in f.attrs:
+                    f.attrs["create_time"] = np.bytes_(
+                        datetime.now().strftime("%Y-%m-%d, %H:%M")
+                    )
 
     def add(self, results, pipelines, process_pipeline):  # noqa: C901
         """Add results."""
