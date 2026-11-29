@@ -15,6 +15,7 @@ import re
 import shutil
 import warnings
 from pathlib import Path, PurePosixPath
+from tempfile import TemporaryDirectory
 from urllib.parse import urlparse
 
 import pandas as pd
@@ -487,22 +488,26 @@ def data_dl(
         downloader.kwargs.setdefault("verify", False)
     _set_user_agent(downloader)
 
-    # Fetch the file
-    if not destination.is_file() or force_update:
-        if destination.is_file():
-            destination.unlink()
+    cached = destination.is_file()
+    if not cached:
         destination.parent.mkdir(parents=True, exist_ok=True)
-    elif known_hash is None:
+    elif not force_update and known_hash is None:
         known_hash = file_hash(str(destination))
-    dlpath = _retrieve_with_physionet_fallback(
+    fetch = functools.partial(
+        _retrieve_with_physionet_fallback,
         url,
         fname=destination.name,
-        path=str(destination.parent),
         known_hash=known_hash,
         progressbar=True,
         downloader=downloader,
     )
-    return dlpath
+    if force_update and cached:
+        # Force a fresh transfer while keeping the old recording until it succeeds.
+        parent = destination.parent.resolve()
+        with TemporaryDirectory(dir=parent) as staging:
+            refreshed = Path(fetch(path=staging))
+            return str(refreshed.replace(parent / destination.name))
+    return fetch(path=str(destination.parent))
 
 
 def data_dl_destination(url, sign, path=None, fname=None):

@@ -1093,6 +1093,8 @@ def test_data_dl_uses_published_checksum(
 
     def download(self, url, filename, pooch):
         calls.append(url)
+        if force_update:
+            assert target.read_bytes() == cached
         Path(filename).write_bytes(b"release")
 
     monkeypatch.setattr(HTTPDownloader, "__call__", download)
@@ -1109,21 +1111,40 @@ def test_data_dl_uses_published_checksum(
         assert (store / target.name).read_bytes() == stored
 
 
-def test_data_dl_rejects_unverified_replacement(tmp_path, monkeypatch):
+@pytest.mark.parametrize(
+    ("cached", "force_update"), [(b"damaged cache", False), (b"release", True)]
+)
+@pytest.mark.parametrize(
+    "transfer_error", [None, ConnectionError], ids=["mismatch", "offline"]
+)
+def test_data_dl_keeps_cache_on_failed_replacement(
+    tmp_path, monkeypatch, cached, force_update, transfer_error
+):
     url = "https://example.com/file.edf"
     target = dl.data_dl_destination(url, "test", path=tmp_path)
     target.parent.mkdir(parents=True)
-    target.write_bytes(b"damaged cache")
-    monkeypatch.setattr(
-        HTTPDownloader,
-        "__call__",
-        lambda self, url, filename, pooch: Path(filename).write_bytes(b"bad transfer"),
-    )
-    with pytest.raises(ValueError, match="does not match"):
+    target.write_bytes(cached)
+
+    def fail(self, url, filename, pooch):
+        assert target.read_bytes() == cached
+        if transfer_error:
+            raise transfer_error("offline")
+        Path(filename).write_bytes(b"bad transfer")
+
+    monkeypatch.setattr(HTTPDownloader, "__call__", fail)
+    with pytest.raises(
+        transfer_error or ValueError,
+        match="offline" if transfer_error else "does not match",
+    ):
         dl.data_dl(
-            url, "test", path=tmp_path, known_hash=hashlib.sha256(b"release").hexdigest()
+            url,
+            "test",
+            path=tmp_path,
+            force_update=force_update,
+            known_hash=hashlib.sha256(b"release").hexdigest(),
         )
-    assert target.read_bytes() == b"damaged cache"
+    assert target.read_bytes() == cached
+    assert list(target.parent.iterdir()) == [target]
 
 
 @pytest.mark.parametrize(
