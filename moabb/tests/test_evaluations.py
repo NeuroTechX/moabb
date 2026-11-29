@@ -1982,6 +1982,27 @@ class TestBatchNotYetComputed:
 class TestParallelProcess:
     """Tests for the flattened parallel process() approach."""
 
+    @pytest.mark.parametrize("legacy", [False, True])
+    def test_saved_results_respect_selected_subjects(self, tmp_path, legacy):
+        ds = FakeDataset(["left_hand", "right_hand"], n_subjects=3, subjects=[1, 2])
+        evaluation = ev.WithinSessionEvaluation(
+            paradigm=FakeImageryParadigm(), datasets=[ds], hdf5_path=str(tmp_path)
+        )
+        pipes = {"dummy": Dummy(strategy="most_frequent")}
+        process = evaluation._process_legacy if legacy else evaluation.process
+        initial = process(pipes, None, None)
+        expected = initial[initial.subject == "2"].reset_index(drop=True)
+
+        ds.subject_list = [2, 3]
+        partial = process(pipes, None, None)
+        assert set(partial.subject) == {"2", "3"}
+        ds.subject_list = [2]
+        complete = process(pipes, None, None)
+        pd.testing.assert_frame_equal(complete, expected)
+        ds.subject_list = []
+        assert process(pipes, None, None).empty
+        assert set(evaluation.get_results().subject) == {"1", "2", "3"}
+
     def test_within_session_process_structure(self, tmp_path):
         """WithinSession process() returns correct number of results."""
         evaluation = ev.WithinSessionEvaluation(
@@ -2320,8 +2341,11 @@ class TestParallelProcess:
         assert "permutation" in results.columns
         assert "data_size" in results.columns
 
-    def test_process_recovers_from_empty_cached_dataframe(self, tmp_path, monkeypatch):
-        """Parallel path recomputes when cache says done but dataframe is empty."""
+    @pytest.mark.parametrize("cached", [pd.DataFrame(), pd.DataFrame({"subject": ["9"]})])
+    def test_process_recovers_from_empty_cached_dataframe(
+        self, tmp_path, monkeypatch, cached
+    ):
+        """Recompute when a complete cache has no rows for the requested cohort."""
         evaluation = ev.CrossSessionEvaluation(
             paradigm=FakeImageryParadigm(),
             datasets=[dataset],
@@ -2334,7 +2358,7 @@ class TestParallelProcess:
         def fake_batch_or_cache(*args, **kwargs):
             state["calls"] += 1
             if state["calls"] == 1:
-                return {}, pd.DataFrame()
+                return {}, cached.assign(dataset=dataset.code)
             return original(*args, **kwargs)
 
         monkeypatch.setattr(
