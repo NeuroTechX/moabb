@@ -5,6 +5,7 @@ import os.path as osp
 import re
 import warnings
 from datetime import datetime
+from itertools import chain
 
 import numpy as np
 import pandas as pd
@@ -88,6 +89,51 @@ def _pipeline_digests(pipelines, process_pipeline, names):
     return {
         name: get_pipeline_digest(process_pipeline, pipelines[name]) for name in names
     }
+
+
+_MAX_BUFFERED_SCORE_ROWS = 8192
+
+
+def _score_frames(blocks):
+    """Assemble HDF5 score groups with matching columns into one DataFrame."""
+    if len(blocks) < 2:
+        return [pd.DataFrame(block) for block in blocks]
+
+    def layout(block):
+        size = len(block["subject"])
+        if not size:
+            return None
+        signature = []
+        for name, value in block.items():
+            if isinstance(value, np.ndarray):
+                if value.shape != (size,) or value.dtype.kind not in "biuf":
+                    return None
+            elif isinstance(value, list):
+                if len(value) != size:
+                    return None
+            elif not isinstance(value, (str, bytes, int, float, np.integer, np.floating)):
+                return None
+            signature.append((name, type(value), getattr(value, "dtype", None)))
+        return tuple(signature)
+
+    # Keep pandas' per-group validation and type inference for other file layouts.
+    layouts = map(layout, blocks)
+    first_layout = next(layouts)
+    if first_layout is None or any(other != first_layout for other in layouts):
+        return [pd.DataFrame(block) for block in blocks]
+
+    sizes = [len(block["subject"]) for block in blocks]
+    columns = {}
+    for name, first in blocks[0].items():
+        parts = [block[name] for block in blocks]
+        if isinstance(first, np.ndarray):
+            columns[name] = np.concatenate(parts)
+        elif isinstance(first, list):
+            columns[name] = list(chain.from_iterable(parts))
+        else:
+            dtype = object if isinstance(first, (str, bytes)) else None
+            columns[name] = np.repeat(np.asarray(parts, dtype=dtype), sizes)
+    return [pd.DataFrame(columns)]
 
 
 class Results:
@@ -285,11 +331,12 @@ class Results:
 
     @staticmethod
     def _to_dataframe_from_file(f, digests=None, dataset_code=None, cached_ids=None):
-        df_list = []
+        blocks, frames = [], []
+        pending_rows = 0
         if digests is not None:
-            digest_items = [(d, f[d]) for d in dict.fromkeys(digests) if d in f]
+            digest_items = ((d, f[d]) for d in dict.fromkeys(digests) if d in f)
         else:
-            digest_items = list(f.items())
+            digest_items = f.items()
 
         for _digest, p_group in digest_items:
             name = p_group.attrs["name"]
@@ -298,7 +345,7 @@ class Results:
                     continue
                 dset_items = [(dataset_code, p_group[dataset_code])]
             else:
-                dset_items = list(p_group.items())
+                dset_items = p_group.items()
 
             for dname, dset in dset_items:
                 array = dset["data"][:]
@@ -325,13 +372,22 @@ class Results:
                         s.decode() if isinstance(s, bytes) else str(s)
                         for s in dset["codecarbon_task_name"][:]
                     ]
-                df_list.append(pd.DataFrame(data_dict))
+                if frames:
+                    frames.append(pd.DataFrame(data_dict))
+                    continue
+                blocks.append(data_dict)
+                pending_rows += max(1, len(ids))
+                # Keep memory bounded, including files with many empty groups.
+                if pending_rows > _MAX_BUFFERED_SCORE_ROWS:
+                    frames.extend(map(pd.DataFrame, blocks))
+                    blocks.clear()
 
-        if not df_list:
+        if blocks:
+            frames = _score_frames(blocks)
+            blocks.clear()
+        if not frames:
             return pd.DataFrame()
-        result = (
-            df_list[0] if len(df_list) == 1 else pd.concat(df_list, ignore_index=True)
-        )
+        result = frames[0] if len(frames) == 1 else pd.concat(frames, ignore_index=True)
         for col in ("samples_test", "n_classes"):
             if col not in result.columns:
                 result[col] = np.nan
