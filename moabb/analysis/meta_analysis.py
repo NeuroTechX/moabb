@@ -191,17 +191,35 @@ def compute_pvals_wilcoxon(df, order=None):
             has_ties = (abs_sorted[1:] == abs_sorted[:-1]).any(axis=0)
         else:
             has_ties = np.zeros(d_act.shape[1], dtype=bool)
-        batchable = ~has_zero & ~has_ties
+        # SciPy chooses the automatic method across the whole input array.
+        # Group pairs by zeros and tied ranks to match its one-pair decisions.
+        untied = ~has_zero & ~has_ties
+        groups = [untied]
         p_act = np.empty(d_act.shape[1])
-        if batchable.any():
-            p_act[batchable] = stats.wilcoxon(
-                d_act[:, batchable], alternative="greater", axis=0
-            ).pvalue
-        if (~batchable).any():
-            for idx in np.flatnonzero(~batchable):
-                p_act[idx] = stats.wilcoxon(d_act[:, idx], alternative="greater")[1]
+        if d_act.shape[0] > 13:
+            groups.extend((has_ties & ~has_zero, has_zero))
+        else:
+            # For small tied samples SciPy may enumerate all sign permutations.
+            for idx in np.flatnonzero(~untied):
+                p_act[idx] = stats.wilcoxon(d_act[:, idx], alternative="greater").pvalue
+        for group in groups:
+            if group.any():
+                p_act[group] = stats.wilcoxon(
+                    d_act[:, group], alternative="greater", axis=0
+                ).pvalue
         out[active] = np.clip(p_act, _P_FLOOR, _P_CEIL)
     return out
+
+
+def _permutation_threshold(data):
+    """Lower the observed sum only by its floating-point rounding bound."""
+    true = data.sum(axis=0)
+    if not np.issubdtype(data.dtype, np.floating):
+        return true
+    n_eps = data.shape[0] * float(np.finfo(data.dtype).eps)
+    # Bound rounding in both the observed sum and each n-subject dot product.
+    gamma = n_eps / (1 - n_eps)
+    return true - 2 * gamma * np.abs(data).sum(axis=0)
 
 
 def _pairedttest_exact(data):
@@ -220,16 +238,21 @@ def _pairedttest_exact(data):
     pvals: ndarray of shape (n_pipelines, n_pipelines)
         pvalues
     """
+    if data.dtype == np.float16:
+        data = data.astype(np.float64)
     n_subj = data.shape[0]
-    true = data.sum(axis=0)
     nperms = 1 << n_subj
+    if not np.any(data):
+        # Every sign assignment ties, including in single-pipeline reports.
+        return np.full(data.shape[1:], (nperms - 1) / nperms)
+    threshold = _permutation_threshold(data)
     bits = (
         np.arange(nperms, dtype=np.uint32)[:, None]
         >> np.arange(n_subj - 1, -1, -1, dtype=np.uint32)
     ) & 1
     perms = np.where(bits, 1.0, -1.0).astype(data.dtype, copy=False)
     randperms = (perms @ data.reshape(n_subj, -1)).reshape(nperms, *data.shape[1:])
-    out = (randperms >= true).sum(axis=0, dtype=np.int32)
+    out = (randperms >= threshold).sum(axis=0, dtype=np.int32)
 
     # Correct for p-values equal to 1
     # as they are invalid p-values for Stouffer's method.
@@ -258,13 +281,15 @@ def _pairedttest_random(data, nperms, seed=None):
         pvalues
     """
     rng = check_random_state(seed)
+    if data.dtype == np.float16:
+        data = data.astype(np.float64)
     n_subj = data.shape[0]
-    true = data.sum(axis=0)
+    threshold = _permutation_threshold(data)
     perms = rng.choice(
         np.array([1, -1], dtype=data.dtype), size=(nperms, n_subj), replace=True
     )
     randperms = (perms @ data.reshape(n_subj, -1)).reshape(nperms, *data.shape[1:])
-    out = 1 + (randperms >= true).sum(axis=0, dtype=np.int32)
+    out = 1 + (randperms >= threshold).sum(axis=0, dtype=np.int32)
 
     # Correct p-values >= 1
     # as they are invalid p-values for Stouffer's method.

@@ -381,10 +381,15 @@ def test_set_raw_annotations_none_annotations():
     assert result is raw
 
 
-def test_set_raw_annotations_non_int_raises():
-    raw = _ann_raw(["left"], [1.0], {"left": [1, 2]})
-    with pytest.raises(ValueError, match="integers"):
-        SetRawAnnotations(event_id={"left": [1, 2]}, interval=(0, 4)).transform(raw)
+def test_named_annotations_retain_grouped_labels_and_onsets():
+    event_id = {"left": [3, 1], "right": 2, "unused": []}
+    raw = _ann_raw(["left", "unknown", "right", "left"], [1, 2, 3, 4], event_id)
+    interval = (0.25, 0.75)
+    SetRawAnnotations(event_id, interval).transform(raw)
+    events = RawToEvents(event_id, interval).transform(raw)
+    np.testing.assert_array_equal(events[:, 0], [250, 750, 1000])
+    np.testing.assert_array_equal(events[:, 2], [3, 2, 3])
+    assert EventsToLabels(event_id).transform(events) == ["left", "right", "left"]
 
 
 def test_set_raw_annotations_extras():
@@ -500,8 +505,10 @@ def test_raw_to_events_valid_overlap():
         ([(500, 1), (1500, 2)], {"l": 1, "r": 2}, False, 2),
         ([(500, 99)], {"l": 1}, False, 0),
         ([(500, 1), (1500, 2)], {"l": 1, "r": 2}, True, 2),
+        ([(500, 1), (1500, 3), (2000, 2)], {"l": [1, 3]}, False, 2),
+        ([(500, 1), (1500, 3)], {"l": [1, 3]}, True, 2),
     ],
-    ids=["stim-match", "stim-no-match", "with-overlap"],
+    ids=["stim-match", "stim-no-match", "with-overlap", "list-codes", "list-overlap"],
 )
 def test_raw_to_events_stim(stim, event_id, use_overlap, min_events):
     raw = _raw(stim_events=stim)
@@ -536,21 +543,22 @@ def test_raw_to_events_reraises():
 
 
 @pytest.mark.parametrize(
-    "event_id, ignore, expected_labels",
+    "event_id, ignore, expected_codes",
     [
-        ({"Target": 1, "NonTarget": 2}, False, {1, 2}),
-        ({"Target": [1, 3], "NonTarget": [2, 4]}, False, {0, 1}),
-        ({"Target": [1, 3], "NonTarget": [2, 4]}, True, {1, 2, 3, 4}),
+        ({"Target": 1, "NonTarget": 2}, False, [1, 2]),
+        ({"Target": [1, 3], "NonTarget": [2, 4]}, False, [1, 1, 0, 0]),
+        ({"Target": [1, 3], "NonTarget": [2, 4]}, True, [1, 3, 2, 4]),
+        ({"Target": [1], "NonTarget": [2, 4], "Other": 3}, False, [1, 3, 2, 4]),
     ],
-    ids=["simple", "relabel", "ignore-relabel"],
+    ids=["simple", "relabel", "ignore-relabel", "third-class"],
 )
-def test_raw_to_events_p300(event_id, ignore, expected_labels):
+def test_raw_to_events_p300(event_id, ignore, expected_codes):
     stim = [(500, 1), (750, 3), (1000, 2), (1250, 4)]
     raw = _raw(stim_events=stim)
     events = RawToEventsP300(
         event_id=event_id, interval=(0, 1), ignore_relabelling=ignore
     ).transform(raw)
-    assert set(events[:, 2]).issubset(expected_labels)
+    assert events[:, 2].tolist() == expected_codes
 
 
 # ── RawToFixedIntervalEvents ─────────────────────────────────────────────────

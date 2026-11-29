@@ -4,6 +4,7 @@ import tempfile
 import unittest
 from math import ceil
 
+import mne
 import numpy as np
 import pandas as pd
 import pytest
@@ -935,6 +936,16 @@ class TestSSVEP:
         with pytest.raises(ValueError):
             BaseSSVEP(n_classes=3, events=["13.", "14."])
 
+    def test_BaseSSVEP_events_without_n_classes(self):
+        # n_classes=None keeps every requested event
+        paradigm = BaseSSVEP(events=["13", "15"])
+        dataset = FakeDataset(
+            event_list=["13", "15", "17"], paradigm="ssvep", n_subjects=1
+        )
+        assert paradigm.used_events(dataset) == {"13": 1, "15": 2}
+        X, labels, _ = paradigm.get_data(dataset, subjects=[1])
+        assert set(labels) == {"13", "15"}
+
     def test_BaseSSVEP_droppedevent(self):
         dataset = FakeDataset(paradigm="ssvep")
         tmax = dataset.interval[1]
@@ -1027,6 +1038,46 @@ class TestSSVEP:
         # should return epochs
         epochs, _, _ = paradigm.get_data(dataset, subjects=[1], return_epochs=True)
         assert isinstance(epochs, BaseEpochs)
+
+    def test_FilterBankSSVEP_filters_follow_each_dataset(self):
+        # With filters=None, the bands come from the events of each dataset,
+        # not from the first dataset the paradigm was used on.
+        paradigm = FilterBankSSVEP()
+        first = FakeDataset(
+            event_list=["13", "15"], paradigm="ssvep", n_subjects=1, code="FakeA"
+        )
+        second = FakeDataset(
+            event_list=["9", "11", "21"], paradigm="ssvep", n_subjects=1, code="FakeB"
+        )
+        X, _, _ = paradigm.get_data(first, subjects=[1])
+        assert X.shape[-1] == 2
+        assert paradigm.filters == [[12.5, 13.5], [14.5, 15.5]]
+        X, _, _ = paradigm.get_data(second, subjects=[1])
+        assert X.shape[-1] == 3
+        assert paradigm.filters == [[8.5, 9.5], [10.5, 11.5], [20.5, 21.5]]
+
+    @pytest.mark.parametrize(
+        "assignment", ["before", "after", "in_place", "equal", "array"]
+    )
+    def test_FilterBankSSVEP_preserves_assigned_filters(self, assignment):
+        paradigm = FilterBankSSVEP()
+        first = FakeDataset(event_list=["13", "15"], paradigm="ssvep", n_subjects=1)
+        second = FakeDataset(event_list=["17", "21"], paradigm="ssvep", n_subjects=1)
+        if assignment != "before":
+            paradigm.prepare_process(first)
+        if assignment == "in_place":
+            paradigm.filters[:] = [(4, 40)]
+        elif assignment == "equal":
+            paradigm.filters = [band[:] for band in paradigm.filters]
+        elif assignment == "array":
+            paradigm.filters = np.array([[4, 40]])
+        else:
+            paradigm.filters = [(4, 40)]
+        assigned = paradigm.filters
+        expected = np.array(assigned).copy()
+        paradigm.prepare_process(second)
+        assert paradigm.filters is assigned
+        np.testing.assert_array_equal(paradigm.filters, expected)
 
     def test_FilterBankSSVEP_filters(self):
         # can work with filter bank
@@ -1151,6 +1202,11 @@ class Test_CVEP:
         # Test with more classes than events (should raise an exception)
         with pytest.raises(AssertionError):
             _ = BaseCVEP(events=["event1"], n_classes=2)
+
+    def test_base_cvep_events_without_n_classes(self, fix_fake_dataset):
+        # n_classes=None keeps every requested event
+        base_cvep = BaseCVEP(events=["1.0", "0.0"])
+        assert set(base_cvep.used_events(fix_fake_dataset)) == {"1.0", "0.0"}
 
     def test_base_cvep_is_valid(self, fix_fake_dataset) -> None:
         base_cvep = BaseCVEP()
@@ -1689,6 +1745,33 @@ def _two_systems():
         code="CompoundDatasetTwoSystems",
         interval=a.interval,
     )
+
+
+@pytest.mark.parametrize("ignore", [False, True])
+@pytest.mark.parametrize("stim", [False, True])
+def test_p300_grouped_codes_reach_labels_and_epochs(monkeypatch, ignore, stim):
+    dataset = FakeDataset(["Target", "NonTarget"], paradigm="p300", n_subjects=1)
+    # Code 1 is also the output Target code, but is a recorded NonTarget.
+    dataset.event_id = {"Target": [11, 12], "NonTarget": [1, 14]}
+    raw = mne.io.RawArray(
+        np.zeros((2, 1200)), mne.create_info(["Cz", "STI"], 100, ["eeg", "stim"])
+    )
+    labels = ["Target", "NonTarget", "Target", "NonTarget"]
+    if stim:
+        raw.add_events([[100, 0, 11], [300, 0, 1], [500, 0, 12], [700, 0, 14]], "STI")
+    else:
+        raw.drop_channels(["STI"])
+        raw.set_annotations(mne.Annotations([1, 3, 5, 7], [0] * 4, labels))
+    monkeypatch.setattr(
+        dataset, "_get_single_subject_data", lambda subject: {"0": {"0": raw}}
+    )
+    epochs, y, metadata = P300(ignore_relabelling=ignore, tmax=0.3).get_data(
+        dataset, return_epochs=True
+    )
+    expected = ([11, 1, 12, 14] if stim else [11, 1, 11, 1]) if ignore else [1, 0, 1, 0]
+    assert epochs.events[:, 2].tolist() == expected
+    assert list(y) == labels
+    assert len(metadata) == 4
 
 
 def test_recordings_of_different_shapes_give_nested_trials():
