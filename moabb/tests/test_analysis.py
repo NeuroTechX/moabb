@@ -8,6 +8,7 @@ import pandas as pd
 import pytest
 import scipy.stats as stats
 from matplotlib.pyplot import Figure
+from sklearn.dummy import DummyClassifier
 
 import moabb.analysis.meta_analysis as ma
 from moabb import benchmark
@@ -672,6 +673,28 @@ class TestResults:
             np.unique(df["pipeline"]),
         )
         assert df.shape[0] == 6, df.shape[0]
+
+    def test_dataset_export_and_mutable_pipeline(self):
+        process = "process_pipeline"
+        pipeline = DummyClassifier(strategy="prior")
+        pipes = {"clf": pipeline}
+        dataset = d1["dataset"]
+        other = FakeDataset(["d3", "d4"])
+        self.obj.add({"clf": d1}, pipes, process)
+        self.obj.add({"clf": dict(d1, dataset=other)}, pipes, process)
+        all_rows = self.obj.to_dataframe(pipes, process)
+        selected = self.obj.to_dataframe(pipes, process, dataset_code=dataset.code)
+        pd.testing.assert_frame_equal(
+            selected, all_rows[all_rows.dataset == dataset.code].reset_index(drop=True)
+        )
+        assert len(selected) == 1 and len(all_rows) == 2
+
+        pipeline.set_params(strategy="most_frequent")
+        plan, cached = self.obj.batch_not_yet_computed_or_cached_df(
+            pipes, dataset, [d1["subject"]], process
+        )
+        assert cached is None
+        assert plan == {d1["subject"]: pipes}
 
     def test_add_results_without_carbon_emission(self):
         """Test adding results that don't have carbon_emission key."""

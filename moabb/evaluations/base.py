@@ -1515,9 +1515,11 @@ class BaseEvaluation(ABC):
 
             # Datasets sharing a pipeline digest share their results group.
             df = self.results.to_dataframe(
-                pipelines=pipelines, process_pipeline=process_pipeline
+                pipelines=pipelines,
+                process_pipeline=process_pipeline,
+                dataset_code=dataset.code,
             )
-            res_per_db.append(df[df["dataset"] == dataset.code])
+            res_per_db.append(df)
 
         return pd.concat(res_per_db, ignore_index=True)
 

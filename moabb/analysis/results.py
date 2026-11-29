@@ -1,4 +1,3 @@
-import functools
 import hashlib
 import importlib.util
 import os
@@ -65,7 +64,6 @@ def get_digest(obj):
     return hashlib.md5(get_string_rep(obj)).hexdigest()
 
 
-@functools.lru_cache(maxsize=512)
 def get_pipeline_digest(process_pipeline, clf_pipeline):
     full_pipeline = Pipeline(steps=[("process", process_pipeline), ("clf", clf_pipeline)])
     return get_digest(full_pipeline)
@@ -272,7 +270,7 @@ class Results:
                     cc_ds[old_len:new_len] = cc_names_batch
 
     @staticmethod
-    def _to_dataframe_from_file(f, digests=None, dataset_code=None):
+    def _to_dataframe_from_file(f, digests=None, dataset_code=None, cached_ids=None):
         df_list = []
         if digests is not None:
             digest_items = [(d, f[d]) for d in dict.fromkeys(digests) if d in f]
@@ -290,7 +288,7 @@ class Results:
 
             for dname, dset in dset_items:
                 array = dset["data"][:]
-                ids = dset["id"][:]
+                ids = cached_ids[_digest] if cached_ids is not None else dset["id"][:]
                 cols = [
                     c.decode() if isinstance(c, bytes) else str(c)
                     for c in dset.attrs["columns"]
@@ -325,7 +323,7 @@ class Results:
                 result[col] = np.nan
         return result
 
-    def to_dataframe(self, pipelines=None, process_pipeline=None):
+    def to_dataframe(self, pipelines=None, process_pipeline=None, *, dataset_code=None):
         # get the list of pipeline hash
         digests = None
         if pipelines is not None and process_pipeline is not None:
@@ -339,7 +337,9 @@ class Results:
             )
 
         with _open_lock_hdf5(self.filepath, "r") as f:
-            return self._to_dataframe_from_file(f, digests=digests)
+            return self._to_dataframe_from_file(
+                f, digests=digests, dataset_code=dataset_code
+            )
 
     def batch_not_yet_computed_or_cached_df(
         self, pipelines, dataset, subjects, process_pipeline
@@ -360,28 +360,26 @@ class Results:
         }
         dcode = dataset.code
         with _open_lock_hdf5(self.filepath, "r") as f:
+            cached_ids = {}
             computed_subjects = {}
-            for name, digest in digests.items():
-                if digest in f:
-                    pipe_grp = f[digest]
-                    if dcode in pipe_grp:
-                        dset = pipe_grp[dcode]
-                        computed_subjects[name] = {
-                            s.decode("utf-8") if isinstance(s, bytes) else str(s)
-                            for s in dset["id"][:, 0]
-                        }
-                    else:
-                        computed_subjects[name] = set()
-                else:
-                    computed_subjects[name] = set()
+            for digest in dict.fromkeys(digests.values()):
+                dset = f.get(f"{digest}/{dcode}")
+                if dset is None:
+                    computed_subjects[digest] = set()
+                    continue
+                ids = dset["id"][:]
+                cached_ids[digest] = ids
+                computed_subjects[digest] = {
+                    s.decode() if isinstance(s, bytes) else str(s) for s in ids[:, 0]
+                }
 
             work_plan = {}
             for subject in subjects:
                 subj_str = str(subject)
                 missing = {
                     name: pipelines[name]
-                    for name in pipelines
-                    if subj_str not in computed_subjects[name]
+                    for name, digest in digests.items()
+                    if subj_str not in computed_subjects[digest]
                 }
                 if missing:
                     work_plan[subject] = missing
@@ -390,7 +388,7 @@ class Results:
                 return work_plan, None
 
             cached_df = self._to_dataframe_from_file(
-                f, digests=list(digests.values()), dataset_code=dcode
+                f, digests=digests.values(), dataset_code=dcode, cached_ids=cached_ids
             )
             return work_plan, cached_df
 

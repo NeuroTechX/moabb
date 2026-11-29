@@ -2200,6 +2200,40 @@ class TestParallelProcess:
         assert after_counts[str(cached_target)] == before_counts[str(cached_target)]
         assert after_counts[str(missing_target)] == ds.n_sessions
 
+    def test_partial_and_complete_hits_return_selected_legacy_schema(self, tmp_path):
+        import h5py
+
+        ds = FakeDataset(["left_hand", "right_hand"], n_subjects=2, seed=42)
+        evaluation = ev.WithinSessionEvaluation(
+            paradigm=FakeImageryParadigm(), datasets=[ds], hdf5_path=str(tmp_path)
+        )
+        pipes = {"dummy": Dummy(strategy="most_frequent")}
+        ds.subject_list = [1]
+        evaluation.process(pipes)
+        with h5py.File(evaluation.results.filepath, "r+") as f:
+            group = next(iter(f.values()))
+            group.copy(ds.code, "unrelated")
+            other = group["unrelated"]
+            cols = list(other.attrs["columns"])
+            cols[0] = "other_score"
+            other.attrs.modify("columns", cols)
+            target = group[ds.code]
+            # Old files stored only score, time and samples.
+            data = target["data"][:, :3]
+            del target["data"]
+            target.create_dataset("data", data=data, maxshape=(None, 3))
+            del target.attrs["columns"]
+            target.attrs["columns"] = ["score", "time", "samples"]
+
+        ds.subject_list = [1, 2]
+        partial = evaluation.process(pipes)
+        complete = evaluation.process(pipes)
+        pd.testing.assert_frame_equal(partial, complete)
+        assert set(partial["subject"]) == {"1", "2"}
+        assert partial[["samples_test", "n_classes"]].isna().all().all()
+        assert "other_score" not in partial
+        assert "other_score" in evaluation.get_results()
+
     def test_learning_curve_parallel(self, tmp_path):
         """LearningCurve evaluation via parallel process()."""
         evaluation = ev.WithinSessionEvaluation(
