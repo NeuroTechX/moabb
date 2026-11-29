@@ -156,6 +156,22 @@ class TestStats:
         P = ma.compute_pvals_wilcoxon(self.return_df((60, 5)))
         assert np.allclose(np.tril(P), 0), P
 
+    @pytest.mark.parametrize("n_subjects", [12, 24, 51])
+    def test_wilcoxon_mixed_rank_patterns_match_scalar(self, n_subjects):
+        rows = np.arange(n_subjects)
+        scores = pd.DataFrame(
+            {"untied": rows / 64, "a": rows % 3 / 4, "b": rows % 3 / 4 + 0.25}
+        )
+        order = ["b", "untied", "a"]
+        actual = ma.compute_pvals_wilcoxon(scores, order)
+        for i, left in enumerate(order):
+            for j, right in enumerate(order):
+                if i != j:
+                    expected = stats.wilcoxon(
+                        scores[left] - scores[right], alternative="greater"
+                    ).pvalue
+                    assert actual[i, j] == np.clip(expected, ma._P_FLOOR, ma._P_CEIL)
+
     def test_perm_exhaustive(self):
         n_samples = 6
         data = (
