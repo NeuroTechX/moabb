@@ -26,7 +26,7 @@ from sklearn.model_selection import (
 from sklearn.pipeline import FunctionTransformer, Pipeline, make_pipeline
 from sklearn.utils.validation import check_is_fitted
 
-from moabb.analysis.results import get_digest, get_string_rep
+from moabb.analysis.results import get_digest, get_pipeline_digest, get_string_rep
 from moabb.datasets.compound_dataset import compound
 from moabb.datasets.fake import FakeDataset
 from moabb.evaluations import evaluations as ev
@@ -3096,6 +3096,45 @@ def test_results_pushed_per_subject_batch(tmp_path, monkeypatch):
     pipes["b"].set_params(functiontransformer__func=None)
     evaluation.process(pipes)
     assert [batch[0][0] for batch in pushed] == ["b"] * len(ds.subject_list)
+
+
+@pytest.mark.parametrize("print_changed_only", [True, False])
+def test_pipeline_digest_renders_each_step_once(monkeypatch, print_changed_only):
+    dataset = FakeDataset(["left_hand", "right_hand"], n_subjects=1)
+    process = FakeImageryParadigm().make_process_pipelines(dataset)[0]
+    clf = make_pipeline(FunctionTransformer(_identity), LDA())
+    render = sklearn.base.BaseEstimator.__repr__
+    calls = []
+
+    def counted(estimator, *args, **kwargs):
+        if estimator is clf:
+            calls.append(None)
+        return render(estimator, *args, **kwargs)
+
+    with sklearn.config_context(print_changed_only=print_changed_only):
+        keys = []
+        for tol in (0.01, 0.02):
+            clf.set_params(lineardiscriminantanalysis__tol=tol)
+            expected = get_digest(Pipeline([("process", process), ("clf", clf)]))
+            keys.append(get_pipeline_digest(process, clf))
+            assert keys[-1] == expected
+        assert keys[0] != keys[1]
+        monkeypatch.setattr(sklearn.base.BaseEstimator, "__repr__", counted)
+        get_pipeline_digest(process, clf)
+        assert len(calls) == 1
+
+
+def test_pipeline_digest_preserves_custom_repr():
+    class CustomStep:
+        def __init__(self):
+            self.calls = 0
+
+        def __repr__(self):
+            self.calls += 1
+            return f"step-{self.calls}"
+
+    expected = get_digest(Pipeline([("process", None), ("clf", CustomStep())]))
+    assert get_pipeline_digest(None, CustomStep()) == expected
 
 
 def test_batch_digests_are_computed_once_per_process(tmp_path, monkeypatch):

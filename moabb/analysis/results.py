@@ -64,9 +64,23 @@ def get_digest(obj):
     return hashlib.md5(get_string_rep(obj)).hexdigest()
 
 
+class _RenderedStep:
+    def __init__(self, step):
+        self.text = repr(step)
+
+    def __repr__(self):
+        return self.text
+
+
 def get_pipeline_digest(process_pipeline, clf_pipeline):
     full_pipeline = Pipeline(steps=[("process", process_pipeline), ("clf", clf_pipeline)])
-    return get_digest(full_pipeline)
+    params = full_pipeline.get_params()
+    # sklearn includes each estimator twice, in "steps" and under its own name.
+    for name, step in full_pipeline.steps:
+        if type(step).__repr__ is BaseEstimator.__repr__:
+            params[name] = _RenderedStep(step)
+    params["steps"] = [(name, params[name]) for name, _ in full_pipeline.steps]
+    return get_digest(params)
 
 
 class _EvaluationPipelines(dict):
