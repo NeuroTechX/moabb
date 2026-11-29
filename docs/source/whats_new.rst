@@ -101,6 +101,7 @@ Requirements
 
 Bugs
 ~~~~
+- Fix :class:`moabb.paradigms.SSVEP`, :class:`moabb.paradigms.FilterBankSSVEP`, :class:`moabb.paradigms.CVEP` and :class:`moabb.paradigms.FilterBankCVEP` raising ``TypeError`` when created with ``events`` and without ``n_classes`` (e.g. ``SSVEP(events=["13", "17"])``): the check of ``n_classes`` against the number of events compared ``None`` with an integer. ``n_classes=None`` now keeps every requested event, as it does for :class:`moabb.paradigms.MotorImagery` (:gh:`1369` by `Sriz Debnath`_).
 - Fix :func:`moabb.analysis.meta_analysis.compute_pvals_perm` p-values that were too small when permuted sums tie with the observed sum, which is common for accuracy-type scores: floating-point rounding dropped the ties from the count. The comparison now uses a tolerance relative to the summed absolute differences, so exact and randomized p-values correctly include tied permutations.
 - Fix :class:`moabb.evaluations.CrossSubjectEvaluation` raising ``ValueError`` when both ``n_splits`` and ``random_state`` are set. scikit-learn's ``GroupKFold`` refuses a seed while ``shuffle`` is False, so the seed is no longer passed in that case and the folds stay the same (by `ptlnextdoor`_).
 - Fix :class:`moabb.datasets.RomaniBF2025ERP` unpacking ``BIDS.zip`` outside its own cache folder, which left the loader unable to find subjects (:gh:`1372` by `Don Yin`_).
@@ -1335,5 +1336,6 @@ API changes
 .. _Yiheng Li: https://github.com/YihengLi-1
 .. _Niklas Kueper: https://github.com/nkueper
 .. _SID-6921: https://github.com/SID-6921
+.. _Sriz Debnath: https://github.com/Srizdebnath
 .. _ptlnextdoor: https://github.com/ptlnextdoor
 .. _Don Yin: https://github.com/Don-Yin
