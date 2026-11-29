@@ -244,6 +244,61 @@ def test_failed_refresh_retains_old_tree_and_can_retry(archive, monkeypatch, fai
     _assert_complete(root)
 
 
+@pytest.mark.parametrize("local_dir", [True, False])
+def test_refresh_keeps_local_files_on_file_directory_collision(archive, local_dir):
+    root, _ = archive
+    ds = schrag2026.Schrag2026Pediatric()
+    ds.data_path(1)
+    path = root / "P001/notes"
+    if local_dir:
+        path.mkdir()
+    notes = path / "local.txt" if local_dir else path
+    notes.write_text("my notes")
+    with zipfile.ZipFile(root / "P001.zip", "a") as zf:
+        zf.writestr("P001/notes" if local_dir else "P001/notes/index.txt", "new")
+    with pytest.raises(FileExistsError):
+        ds.data_path(1, force_update=True)
+    assert notes.read_text() == "my notes"
+    _assert_complete(root)
+
+
+@pytest.mark.parametrize(
+    "relative,fail_publish", [(True, True), (True, False), (False, False)]
+)
+def test_refresh_of_linked_subject_preserves_source(
+    archive, monkeypatch, relative, fail_publish
+):
+    root, _ = archive
+    cache = root / "P001"
+    source = root / "seed"
+    (source / "EEG").mkdir(parents=True)
+    (source / "EEG/game.xdf").write_bytes(b"original")
+    try:
+        cache.symlink_to(source.name if relative else source, target_is_directory=True)
+    except OSError as exc:
+        if getattr(exc, "winerror", None) == 1314:
+            pytest.skip("Creating directory symlinks requires a Windows privilege")
+        raise
+    ds = schrag2026.Schrag2026Pediatric()
+    if fail_publish:
+        replace = schrag2026.os.replace
+
+        def fail(src, dst):
+            if Path(dst) == cache and Path(src).name == cache.name:
+                raise OSError("publish interrupted")
+            return replace(src, dst)
+
+        monkeypatch.setattr(schrag2026.os, "replace", fail)
+        with pytest.raises(OSError, match="publish interrupted"):
+            ds.data_path(1, force_update=True)
+        assert cache.is_symlink() and cache.samefile(source)
+    else:
+        ds.data_path(1, force_update=True)
+        _assert_complete(root)
+        assert not cache.is_symlink()
+    assert (source / "EEG/game.xdf").read_bytes() == b"original"
+
+
 def test_failed_rollback_retains_previous_data_for_recovery(archive, monkeypatch, caplog):
     root, _ = archive
     eeg = root / "P001/EEG"

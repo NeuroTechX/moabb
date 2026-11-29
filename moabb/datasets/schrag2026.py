@@ -384,6 +384,7 @@ class Schrag2026Pediatric(BaseDataset):
             )
             staging = Path(mkdtemp(dir=root, prefix=f".P{subject:03d}-"))
             previous = staging / "previous"
+            keep_previous = True
             try:
                 staged_subject = staging / subject_dir.name
                 with zipfile.ZipFile(zip_path) as zf:
@@ -397,20 +398,20 @@ class Schrag2026Pediatric(BaseDataset):
                 if not _has_eeg(staged_subject):
                     raise FileNotFoundError(f"EEG recording missing in {zip_path.name}")
 
-                if subject_dir.exists():
-                    _keep_local_files(subject_dir, staged_subject)
+                if os.path.lexists(subject_dir):
+                    if subject_dir.is_dir():
+                        _keep_local_files(subject_dir, staged_subject)
                     os.replace(subject_dir, previous)
                 try:
                     os.replace(staged_subject, subject_dir)
                 except BaseException:
-                    if previous.exists():
+                    if os.path.lexists(previous):
                         os.replace(previous, subject_dir)
                     raise
                 # An automatic repair may replace a locally edited archive member.
-                if force_update and previous.exists():
-                    shutil.rmtree(previous)
+                keep_previous = not force_update
             finally:
-                if previous.exists():
+                if keep_previous and os.path.lexists(previous):
                     log.warning("Previous subject data retained at %s", previous)
                 else:
                     shutil.rmtree(staging)
@@ -449,12 +450,17 @@ def _keep_local_files(previous, current):
     """Carry extra files into a refresh without copying or modifying replaced recordings."""
     for source in previous.iterdir():
         target = current / source.name
-        if source.is_dir() and not source.is_symlink():
-            if target.is_dir():
+        directory = source.is_dir() and not source.is_symlink()
+        if target.exists():
+            if directory != target.is_dir():
+                raise FileExistsError(
+                    f"File and directory conflict during refresh: {source}"
+                )
+            if directory:
                 _keep_local_files(source, target)
-            elif not target.exists():
-                shutil.copytree(source, target, symlinks=True)
-        elif not target.exists():
+        elif directory:
+            shutil.copytree(source, target, symlinks=True)
+        else:
             shutil.copy2(source, target, follow_symlinks=False)
 
 
