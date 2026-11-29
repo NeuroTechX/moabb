@@ -291,14 +291,6 @@ html_theme_options = {
     # Do not fetch json_url at build time: offline/PR builds and the first
     # dev deployment (before versions.json is online) would only warn.
     "check_switcher": False,
-    "announcement": (
-        "<strong>Using MOABB in academic work?</strong> "
-        "<a class='moabb-announcement-cta' href='cite.html'>Cite MOABB</a> "
-        "<span class='moabb-announcement-secondary'>"
-        "DOI: <a href='https://doi.org/10.5281/zenodo.10034223'>10.5281/zenodo.10034223</a> · "
-        "Explore <a href='paper_results.html'>benchmark results</a>"
-        "</span>"
-    ),
     "show_version_warning_banner": True,
     "analytics": dict(google_analytics_id="G-5WJBKDMSTE"),
     "pygments_light_style": "tango",
@@ -371,7 +363,13 @@ ogp_social_cards = {
 }
 
 # Extra files to copy to build output root (robots.txt, llms.txt, etc.)
-html_extra_path = ["robots.txt", "llms.txt", "llms-full.txt", "google07a8f2e31a591297.html"]
+html_extra_path = [
+    "robots.txt",
+    "llms.txt",
+    "llms-full.txt",
+    "google07a8f2e31a591297.html",
+    "_redirects",
+]
 
 html_css_files = [
     "css/custom.css",

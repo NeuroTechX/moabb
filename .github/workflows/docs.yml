@@ -215,6 +215,9 @@ jobs:
           mkdir -p ~/.mne
           cd docs && make html
 
+      - name: Check rendered dataset pages
+        run: python docs/check_dataset_pages.py docs/build/html
+
       - name: Generate notebooks from examples (Colab)
         run: |
           set -euo pipefail
