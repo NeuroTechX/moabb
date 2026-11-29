@@ -1407,6 +1407,11 @@ class BaseEvaluation(ABC):
         subject is kept. With ``n_jobs > 1`` this is best effort: joblib can
         raise the worker error before the main process has consumed results
         that other workers already finished, and those are then lost.
+
+        The returned rows belong to the requested datasets and subjects.
+        Cross-subject cache rows identify the held-out subject. Use a distinct
+        ``suffix`` when changing the training cohort so the scores come from
+        models fitted on that cohort.
         """
 
         # check pipelines
