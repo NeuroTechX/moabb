@@ -3327,3 +3327,32 @@ def test_leave_one_device_out_routes_the_training_devices(tmp_path):
     # One fold per device; each model only saw the other device.
     seen = sorted(tuple(sorted(set(devices))) for devices in _EXTRA_CAPTURE)
     assert seen == [("Amp X",), ("Amp Y",)]
+
+
+def test_cross_subject_splitter_keeps_custom_cv_seed():
+    from moabb.evaluations.splitters import CrossSubjectSplitter
+
+    class ShufflingGroupKFold(GroupKFold):
+        def __init__(self, n_splits=2, *, shuffle=True, random_state=None):
+            super().__init__(
+                n_splits=n_splits, shuffle=shuffle, random_state=random_state
+            )
+
+    class CustomCV:
+        def __init__(self, shuffle=False, random_state=None):
+            self.shuffle = shuffle
+            self.random_state = random_state
+
+    class InheritedShufflingGroupKFold(ShufflingGroupKFold):
+        pass
+
+    for cv_class in [ShufflingGroupKFold, InheritedShufflingGroupKFold, CustomCV]:
+        splitter = CrossSubjectSplitter(cv_class=cv_class, random_state=42)
+        assert splitter._cv_kwargs["random_state"] == 42
+
+    shuffled = CrossSubjectSplitter(cv_class=GroupKFold, shuffle=True, random_state=17)
+    assert shuffled._cv_kwargs["random_state"] == 17
+    unshuffled = CrossSubjectSplitter(
+        cv_class=ShufflingGroupKFold, shuffle=False, random_state=42
+    )
+    assert "random_state" not in unshuffled._cv_kwargs

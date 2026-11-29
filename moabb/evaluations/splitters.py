@@ -9,6 +9,7 @@ import numpy as np
 import pandas as pd
 from sklearn.model_selection import (
     BaseCrossValidator,
+    GroupKFold,
     GroupShuffleSplit,
     LeaveOneGroupOut,
     StratifiedKFold,
@@ -881,8 +882,11 @@ class CrossSubjectSplitter(BaseCrossValidator):
 
         random_state_capability = _cv_keyword_capability(self.cv_class, "random_state")
         # GroupKFold accepts ``random_state`` but rejects it while ``shuffle`` is False.
-        unshuffled = _cv_keyword_capability(cv_class, "shuffle") is True and not (
-            self._cv_kwargs.get("shuffle", False)
+        unshuffled = issubclass(cv_class, GroupKFold) and not self._cv_kwargs.get(
+            "shuffle",
+            getattr(
+                inspect.signature(cv_class).parameters.get("shuffle"), "default", False
+            ),
         )
         if (
             random_state_capability is True
