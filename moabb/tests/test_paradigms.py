@@ -1045,7 +1045,9 @@ class TestSSVEP:
         assert X.shape[-1] == 3
         assert paradigm.filters == [[8.5, 9.5], [10.5, 11.5], [20.5, 21.5]]
 
-    @pytest.mark.parametrize("assignment", ["before", "after", "in_place", "equal", "array"])
+    @pytest.mark.parametrize(
+        "assignment", ["before", "after", "in_place", "equal", "array"]
+    )
     def test_FilterBankSSVEP_preserves_assigned_filters(self, assignment):
         paradigm = FilterBankSSVEP()
         first = FakeDataset(event_list=["13", "15"], paradigm="ssvep", n_subjects=1)
