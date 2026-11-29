@@ -75,7 +75,7 @@ class _RenderedStep:
 
 def _plain_classifier_pipeline(clf, process):
     """Keep user-defined parameter representations on their original path."""
-    if type(clf) is not Pipeline:
+    if type(clf) is not Pipeline or "get_params" in vars(clf):
         return False
     if process is not None:
         from moabb.datasets.preprocessing import FixedPipeline
@@ -85,8 +85,10 @@ def _plain_classifier_pipeline(clf, process):
 
     scalars = (type(None), bool, int, float, str, bytes, types.FunctionType)
     options = clf.get_params(deep=False)
-    steps = options.pop("steps")
-    if type(steps) is not list or any(type(v) not in scalars for v in options.values()):
+    steps = options["steps"]
+    if type(steps) is not list or any(
+        type(v) not in scalars for k, v in options.items() if k != "steps"
+    ):
         return False
     for entry in steps:
         if type(entry) is not tuple or len(entry) != 2:
@@ -98,6 +100,7 @@ def _plain_classifier_pipeline(clf, process):
             or not cls.__module__.startswith(("sklearn.", "moabb."))
             or cls.__repr__ is not BaseEstimator.__repr__
             or cls.get_params is not BaseEstimator.get_params
+            or "get_params" in vars(estimator)
             or any(
                 type(v) not in scalars for v in estimator.get_params(deep=False).values()
             )

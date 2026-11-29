@@ -3144,6 +3144,18 @@ def test_pipeline_digest_preserves_custom_repr():
         assert get_pipeline_digest(None, wrap(CustomStep())) == expected
 
 
+def test_pipeline_digest_preserves_instance_get_params(monkeypatch):
+    clf = make_pipeline(LDA())
+    get_params = clf.get_params
+    shallow = get_params(deep=False)
+    monkeypatch.setattr(
+        clf, "get_params", lambda deep=True: get_params() if deep else shallow
+    )
+    expected = get_digest(Pipeline([("process", None), ("clf", clf)]))
+    assert get_pipeline_digest(None, clf) == expected
+    assert shallow["steps"] is clf.steps
+
+
 def test_batch_digests_are_computed_once_per_process(tmp_path, monkeypatch):
     from unittest.mock import Mock
 
