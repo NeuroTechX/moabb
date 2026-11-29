@@ -24,6 +24,17 @@ log = logging.getLogger(__name__)
 _YAML_LOADER = getattr(yaml, "CFullLoader", yaml.FullLoader)
 
 
+def make_elastic_net(l1_ratio, **kwargs):
+    """Create a SAGA logistic regression with the requested L1/L2 mixing ratio."""
+    from sklearn.linear_model import LogisticRegression
+
+    model = LogisticRegression(solver="saga", l1_ratio=l1_ratio, **kwargs)
+    # Before scikit-learn 1.8, l1_ratio has no effect with the default L2 penalty.
+    if getattr(model, "penalty", None) == "l2":
+        model.set_params(penalty="elasticnet")
+    return model
+
+
 def create_pipeline_from_config(config):
     """Create a pipeline from a config file.
 

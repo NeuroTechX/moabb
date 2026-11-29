@@ -14,12 +14,12 @@ import matplotlib.pyplot as plt
 import seaborn as sns
 from pyriemann.estimation import Covariances
 from pyriemann.tangentspace import TangentSpace
-from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import Pipeline
 
 from moabb.datasets import BNCI2014_001
 from moabb.evaluations import WithinSessionEvaluation
 from moabb.paradigms import MotorImagery
+from moabb.pipelines.utils import make_elastic_net
 
 
 # Initialize parameter for the Band Pass filter
@@ -56,9 +56,7 @@ pipelines["VanillaEN"] = Pipeline(
         ("Tangent_Space", TangentSpace(metric="riemann")),
         (
             "LogistReg",
-            LogisticRegression(
-                l1_ratio=0.75, intercept_scaling=1000.0, solver="saga", max_iter=1000
-            ),
+            make_elastic_net(l1_ratio=0.75, intercept_scaling=1000.0, max_iter=1000),
         ),
     ]
 )
@@ -69,9 +67,7 @@ pipelines["GridSearchEN"] = Pipeline(
         ("Tangent_Space", TangentSpace(metric="riemann")),
         (
             "LogistReg",
-            LogisticRegression(
-                l1_ratio=0.70, intercept_scaling=1000.0, solver="saga", max_iter=1000
-            ),
+            make_elastic_net(l1_ratio=0.70, intercept_scaling=1000.0, max_iter=1000),
         ),
     ]
 )
