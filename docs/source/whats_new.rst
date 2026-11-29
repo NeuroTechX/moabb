@@ -100,6 +100,9 @@ Requirements
 
 Bugs
 ~~~~
+- Fix :func:`moabb.analysis.meta_analysis.compute_pvals_perm` p-values that were too small when permuted sums tie with the observed sum, which is common for accuracy-type scores: floating-point rounding dropped the ties from the count. The comparison now uses a tolerance relative to the summed absolute differences, so exact and randomized p-values correctly include tied permutations.
+- Fix :class:`moabb.evaluations.CrossSubjectEvaluation` raising ``ValueError`` when both ``n_splits`` and ``random_state`` are set. scikit-learn's ``GroupKFold`` refuses a seed while ``shuffle`` is False, so the seed is no longer passed in that case and the folds stay the same (by `ptlnextdoor`_).
+- Fix :class:`moabb.datasets.RomaniBF2025ERP` unpacking ``BIDS.zip`` outside its own cache folder, which left the loader unable to find subjects (:gh:`1372` by `Don Yin`_).
 - Importing :mod:`moabb.analysis.plotting` no longer changes the global matplotlib style of the whole process. It used to call ``seaborn.set_theme`` at import time, so every figure of a program that imported it got a serif font, grid lines and zero-length ticks (39 ``rcParams`` changed), which forced downstream tutorials, e.g. braindecode's, to call ``plt.rcdefaults()``. MOABB's plotting functions now apply the MOABB style only while they draw, through ``plt.rc_context``, and their figures are pixel-identical to before; ``moabb.analysis.style.set_moabb_defaults()`` still applies the style globally for anyone who wants it (:gh:`1370` by `Bruno Aristimunha`_).
 - Fix :class:`moabb.paradigms.MotorImagery` ignoring ``n_classes`` when ``events=None``: it returned every event of the dataset, so ``MotorImagery(n_classes=2)`` on a 4-class dataset gave 4 classes. It now keeps the first ``n_classes`` events, as :class:`moabb.paradigms.FilterBankMotorImagery` does. A paradigm created without ``n_classes`` still takes every event of each dataset; the neural-signature figures keep plotting every class (:gh:`1361` by `SID-6921`_).
 - Fix :class:`moabb.datasets.preprocessing.RawToEvents` failing with ``ValueError`` when an ``event_id`` value is a list of codes, e.g. ``{"left": [1, 3]}``. It now flattens the codes as :class:`~moabb.datasets.preprocessing.SetRawAnnotations` and :class:`~moabb.datasets.preprocessing.RawToEpochs` do (:gh:`1367` by `Kalle Mäkelä`_).
@@ -1333,3 +1336,5 @@ API changes
 .. _Niklas Kueper: https://github.com/nkueper
 .. _SID-6921: https://github.com/SID-6921
 .. _Kalle Mäkelä: https://github.com/kalomak
+.. _ptlnextdoor: https://github.com/ptlnextdoor
+.. _Don Yin: https://github.com/Don-Yin
