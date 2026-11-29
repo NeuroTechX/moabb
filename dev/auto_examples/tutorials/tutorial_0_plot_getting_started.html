@@ -118,8 +118,6 @@
     <link rel="search" title="Search" href="../../search.html" />
     <link rel="next" title="Tutorial 1: Simple Motor Imagery" href="tutorial_1_simple_example_motor_imagery.html" />
     <link rel="prev" title="Getting Started!" href="index.html" />
-    <link rel="canonical" href="https://moabb.neurotechx.com/docs/auto_examples/tutorials/tutorial_0_plot_getting_started.html" />
-
     
     
 
@@ -197,7 +195,14 @@
   <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
 </div>
 <aside class="bd-header-announcement" aria-label="Announcement">
-  <div class="bd-header-announcement__content"><strong>Using MOABB in academic work?</strong> <a class='moabb-announcement-cta' href='cite.html'>Cite MOABB</a> <span class='moabb-announcement-secondary'>DOI: <a href='https://doi.org/10.5281/zenodo.10034223'>10.5281/zenodo.10034223</a> · Explore <a href='paper_results.html'>benchmark results</a></span></div>
+  <div class="bd-header-announcement__content">
+    <strong>Using MOABB in academic work?</strong>
+    <a class="moabb-announcement-cta" href="../../cite.html">Cite MOABB</a>
+    <span class="moabb-announcement-secondary">
+      DOI: <a href="https://doi.org/10.5281/zenodo.10034223">10.5281/zenodo.10034223</a> ·
+      Explore <a href="../../paper_results.html">benchmark results</a>
+    </span>
+</div>
 </aside>
 
   
@@ -790,35 +795,31 @@ subjects. This also is the correct place to specify multiple threads.</p>
 </span><span class="p">)</span><span class="w">
 </span><a class="sphx-glr-backref-module-pandas sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://pandas.pydata.org/pandas-docs/stable/reference/api/pandas.DataFrame.html#pandas.DataFrame" title="pandas.DataFrame"><span class="n">results</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-moabb-evaluations-base sphx-glr-backref-type-py-method reference internal" href="../../generated/moabb.evaluations.base.BaseEvaluation.html#moabb.evaluations.base.BaseEvaluation.process" title="moabb.evaluations.base.BaseEvaluation.process"><span class="n">evaluation</span><span class="o">.</span><span class="n">process</span></a><span class="p">(</span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="dict"><span class="n">pipelines</span></a><span class="p">)</span><span class="w">
 </span></pre></div></div>
-<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>2026-11-29 15:45:20,825 INFO MainThread moabb.datasets.download Filling A01T.mat from the local NEMAR store instead of downloading https://lampx.tugraz.at/~bci/database/001-2014/A01T.mat.
-2026-11-29 15:45:21,324 INFO MainThread moabb.datasets.download Filling A01E.mat from the local NEMAR store instead of downloading https://lampx.tugraz.at/~bci/database/001-2014/A01E.mat.
-2026-11-29 15:45:23,215 INFO MainThread moabb.datasets.download Filling A02T.mat from the local NEMAR store instead of downloading https://lampx.tugraz.at/~bci/database/001-2014/A02T.mat.
-2026-11-29 15:45:23,679 INFO MainThread moabb.datasets.download Filling A02E.mat from the local NEMAR store instead of downloading https://lampx.tugraz.at/~bci/database/001-2014/A02E.mat.
-[codecarbon WARNING @ 15:45:24] Multiple instances of codecarbon are allowed to run at the same time.
+<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>[codecarbon WARNING @ 16:21:45] Multiple instances of codecarbon are allowed to run at the same time.
 /home/runner/work/moabb/moabb/moabb/evaluations/utils.py:634: FutureWarning: The save_to_* parameters are deprecated and will be removed in a future version. Use output_methods=[OutputMethod.CSV, ...] instead.
   tracker = EmissionsTracker(**self.codecarbon_config)
 /home/runner/work/moabb/moabb/moabb/evaluations/utils.py:634: FutureWarning: The save_to_* parameters are deprecated and will be removed in a future version. Use output_methods=[OutputMethod.CSV, ...] instead.
   tracker = EmissionsTracker(**self.codecarbon_config)
 /home/runner/work/moabb/moabb/moabb/evaluations/utils.py:634: FutureWarning: The save_to_* parameters are deprecated and will be removed in a future version. Use output_methods=[OutputMethod.CSV, ...] instead.
   tracker = EmissionsTracker(**self.codecarbon_config)
-2026-11-29 15:45:26,169 INFO MainThread moabb.evaluations.base AM+LDA | BNCI2014-001 | 1 | 0train: Score 0.729
-2026-11-29 15:45:26,169 INFO MainThread moabb.evaluations.base AM+LDA | BNCI2014-001 | 1 | 1test: Score 0.715
+2026-11-29 16:21:47,060 INFO MainThread moabb.evaluations.base AM+LDA | BNCI2014-001 | 1 | 0train: Score 0.729
+2026-11-29 16:21:47,060 INFO MainThread moabb.evaluations.base AM+LDA | BNCI2014-001 | 1 | 1test: Score 0.715
 /home/runner/work/moabb/moabb/moabb/evaluations/utils.py:634: FutureWarning: The save_to_* parameters are deprecated and will be removed in a future version. Use output_methods=[OutputMethod.CSV, ...] instead.
   tracker = EmissionsTracker(**self.codecarbon_config)
-2026-11-29 15:45:26,347 INFO MainThread moabb.evaluations.base AM+SVM | BNCI2014-001 | 1 | 0train: Score 0.743
-2026-11-29 15:45:26,347 INFO MainThread moabb.evaluations.base AM+SVM | BNCI2014-001 | 1 | 1test: Score 0.715
+2026-11-29 16:21:47,302 INFO MainThread moabb.evaluations.base AM+SVM | BNCI2014-001 | 1 | 0train: Score 0.743
+2026-11-29 16:21:47,303 INFO MainThread moabb.evaluations.base AM+SVM | BNCI2014-001 | 1 | 1test: Score 0.715
 /home/runner/work/moabb/moabb/moabb/evaluations/utils.py:634: FutureWarning: The save_to_* parameters are deprecated and will be removed in a future version. Use output_methods=[OutputMethod.CSV, ...] instead.
   tracker = EmissionsTracker(**self.codecarbon_config)
 /home/runner/work/moabb/moabb/moabb/evaluations/utils.py:634: FutureWarning: The save_to_* parameters are deprecated and will be removed in a future version. Use output_methods=[OutputMethod.CSV, ...] instead.
   tracker = EmissionsTracker(**self.codecarbon_config)
 /home/runner/work/moabb/moabb/moabb/evaluations/utils.py:634: FutureWarning: The save_to_* parameters are deprecated and will be removed in a future version. Use output_methods=[OutputMethod.CSV, ...] instead.
   tracker = EmissionsTracker(**self.codecarbon_config)
-2026-11-29 15:45:26,794 INFO MainThread moabb.evaluations.base AM+LDA | BNCI2014-001 | 2 | 0train: Score 0.597
-2026-11-29 15:45:26,794 INFO MainThread moabb.evaluations.base AM+LDA | BNCI2014-001 | 2 | 1test: Score 0.521
+2026-11-29 16:21:47,915 INFO MainThread moabb.evaluations.base AM+LDA | BNCI2014-001 | 2 | 0train: Score 0.597
+2026-11-29 16:21:47,915 INFO MainThread moabb.evaluations.base AM+LDA | BNCI2014-001 | 2 | 1test: Score 0.521
 /home/runner/work/moabb/moabb/moabb/evaluations/utils.py:634: FutureWarning: The save_to_* parameters are deprecated and will be removed in a future version. Use output_methods=[OutputMethod.CSV, ...] instead.
   tracker = EmissionsTracker(**self.codecarbon_config)
-2026-11-29 15:45:26,988 INFO MainThread moabb.evaluations.base AM+SVM | BNCI2014-001 | 2 | 0train: Score 0.500
-2026-11-29 15:45:26,988 INFO MainThread moabb.evaluations.base AM+SVM | BNCI2014-001 | 2 | 1test: Score 0.500
+2026-11-29 16:21:48,222 INFO MainThread moabb.evaluations.base AM+SVM | BNCI2014-001 | 2 | 0train: Score 0.500
+2026-11-29 16:21:48,222 INFO MainThread moabb.evaluations.base AM+SVM | BNCI2014-001 | 2 | 1test: Score 0.500
 </pre></div>
 </div>
 <p>Results are returned as a pandas DataFrame. When multiple metrics are
@@ -827,17 +828,16 @@ provided, MOABB adds a primary <cite>score</cite> plus one column per metric
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="nb">print</span><span class="p">(</span><a class="sphx-glr-backref-module-pandas sphx-glr-backref-type-py-method reference external" href="https://pandas.pydata.org/pandas-docs/stable/reference/api/pandas.DataFrame.head.html#pandas.DataFrame.head" title="pandas.DataFrame.head"><span class="n">results</span><span class="o">.</span><span class="n">head</span></a><span class="p">(</span><span class="p">)</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
 <div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>      score      time  ... pipeline                  codecarbon_task_name
-0  0.729167  0.010361  ...   AM+LDA  03f811df-8738-4dbc-8aad-1e4c468381e6
-1  0.715278  0.010157  ...   AM+LDA  29fdebb2-f40a-47ad-bbf6-b0e9a7706c8f
-2  0.597222  0.011260  ...   AM+LDA  c2e6f0d9-5ae9-4bc1-946a-5115df0a4c56
-3  0.520833  0.018765  ...   AM+LDA  94806d85-7c61-4f32-b9cb-e1488ca93b19
-4  0.743056  0.094758  ...   AM+SVM  42dfdab9-1063-4dc1-b17a-c1d1e033d1b1
+0  0.729167  0.012291  ...   AM+LDA  b2ec9513-e62a-46cc-be80-570098512bb4
+1  0.715278  0.011782  ...   AM+LDA  c6fab563-76e0-4d01-a646-420158aa2305
+2  0.597222  0.010309  ...   AM+LDA  1131d96a-7c64-4ccf-adb8-69f78aef8839
+3  0.520833  0.013431  ...   AM+LDA  3648532a-18ff-4d32-b59c-03e5ababc6bc
+4  0.743056  0.140981  ...   AM+SVM  edda8460-2b57-4ff0-874c-304a398919ab
 
 [5 rows x 15 columns]
 </pre></div>
 </div>
-<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 8.280 seconds)</p>
-<p><strong>Estimated memory usage:</strong>  730 MB</p>
+<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 8.870 seconds)</p>
 <div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-auto-examples-tutorials-tutorial-0-plot-getting-started-py">
 <div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
 <p><a class="reference download internal" download="" href="../../_downloads/cc78b19f551dfa48627d09f644ea18ad/tutorial_0_plot_getting_started.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">tutorial_0_plot_getting_started.ipynb</span></code></a></p>

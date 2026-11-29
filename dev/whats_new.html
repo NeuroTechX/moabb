@@ -119,8 +119,6 @@
     <link rel="index" title="Index" href="genindex.html" />
     <link rel="search" title="Search" href="search.html" />
     <link rel="prev" title="Citing MOABB and related publications" href="cite.html" />
-    <link rel="canonical" href="https://moabb.neurotechx.com/docs/whats_new.html" />
-
     
     
 
@@ -198,7 +196,14 @@
   <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
 </div>
 <aside class="bd-header-announcement" aria-label="Announcement">
-  <div class="bd-header-announcement__content"><strong>Using MOABB in academic work?</strong> <a class='moabb-announcement-cta' href='cite.html'>Cite MOABB</a> <span class='moabb-announcement-secondary'>DOI: <a href='https://doi.org/10.5281/zenodo.10034223'>10.5281/zenodo.10034223</a> · Explore <a href='paper_results.html'>benchmark results</a></span></div>
+  <div class="bd-header-announcement__content">
+    <strong>Using MOABB in academic work?</strong>
+    <a class="moabb-announcement-cta" href="cite.html">Cite MOABB</a>
+    <span class="moabb-announcement-secondary">
+      DOI: <a href="https://doi.org/10.5281/zenodo.10034223">10.5281/zenodo.10034223</a> ·
+      Explore <a href="paper_results.html">benchmark results</a>
+    </span>
+</div>
 </aside>
 
   
@@ -697,6 +702,7 @@ artifacts therefore remain manually readable in place.</p></li>
 <section id="bugs">
 <h2>Bugs<a class="headerlink" href="#bugs" title="Link to this heading">#</a></h2>
 <ul class="simple">
+<li><p>Link dataset pages to the MOABB catalogue with <code class="docutils literal notranslate"><span class="pre">includedInDataCatalog</span></code>, the field Google Dataset Search uses for catalogue membership. Dataset pages now publish the data licence when a licence URL is known. The old Lenaig2026 URL redirects to Gueho2026, and the citation and benchmark links work from nested pages (<a class="reference external" href="https://github.com/NeuroTechX/moabb/issues/1377">#1377</a> by <a class="reference external" href="https://github.com/m9h">Morgan Hough</a>).</p></li>
 <li><p>Use matching BIDS sidecars when counting EEG channels, and distinguish manufacturer-only and mixed amplifier descriptions in dataset summaries.</p></li>
 <li><p>Preserve complete Schrag2026 subject recordings across simultaneous downloads and failed refreshes. The local NEMAR store now resolves nested recordings at any depth, and assembling variable-shaped trials uses NumPy’s object iterator.</p></li>
 <li><p>Report per-subject trial counts in dataset metadata, document variation across subjects and cohorts, and distinguish protocol counts from released events (<a class="reference external" href="https://github.com/NeuroTechX/moabb/issues/1202">#1202</a>, <a class="reference external" href="https://github.com/NeuroTechX/moabb/issues/1363">#1363</a> by <a class="reference external" href="https://github.com/afnan-mojumder">Afnan Mojumder</a>).</p></li>

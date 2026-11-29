@@ -118,8 +118,6 @@
     <link rel="search" title="Search" href="../../search.html" />
     <link rel="next" title="Time-Resolved Decoding with SlidingEstimator" href="plot_sliding_estimator.html" />
     <link rel="prev" title="Riemannian Artifact Rejection as a Pre-processing Step" href="plot_riemannian_artifact_rejection.html" />
-    <link rel="canonical" href="https://moabb.neurotechx.com/docs/auto_examples/advanced_examples/plot_select_electrodes_resample.html" />
-
     
     
 
@@ -197,7 +195,14 @@
   <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
 </div>
 <aside class="bd-header-announcement" aria-label="Announcement">
-  <div class="bd-header-announcement__content"><strong>Using MOABB in academic work?</strong> <a class='moabb-announcement-cta' href='cite.html'>Cite MOABB</a> <span class='moabb-announcement-secondary'>DOI: <a href='https://doi.org/10.5281/zenodo.10034223'>10.5281/zenodo.10034223</a> · Explore <a href='paper_results.html'>benchmark results</a></span></div>
+  <div class="bd-header-announcement__content">
+    <strong>Using MOABB in academic work?</strong>
+    <a class="moabb-announcement-cta" href="../../cite.html">Cite MOABB</a>
+    <span class="moabb-announcement-secondary">
+      DOI: <a href="https://doi.org/10.5281/zenodo.10034223">10.5281/zenodo.10034223</a> ·
+      Explore <a href="../../paper_results.html">benchmark results</a>
+    </span>
+</div>
 </aside>
 
   
@@ -746,11 +751,11 @@ a sampling rate of 200 Hz.</p>
 </span><span class="nb">print</span><span class="p">(</span><a class="sphx-glr-backref-module-pandas sphx-glr-backref-type-py-method reference external" href="https://pandas.pydata.org/pandas-docs/stable/reference/api/pandas.DataFrame.head.html#pandas.DataFrame.head" title="pandas.DataFrame.head"><span class="n">results</span><span class="o">.</span><span class="n">head</span></a><span class="p">(</span><span class="p">)</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
 <div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>      score      time  samples  ...   dataset pipeline codecarbon_task_name
-0  0.834568  0.009007     90.0  ...  Zhou2016  csp+lda
-1  0.930000  0.008995    100.0  ...  Zhou2016  csp+lda
-2  0.922000  0.012357    100.0  ...  Zhou2016  csp+lda
-3  0.950000  0.009898    100.0  ...  Zhou2016  csp+lda
-4  0.902000  0.009917    100.0  ...  Zhou2016  csp+lda
+0  0.843813  0.014532    119.0  ...  Zhou2016  csp+lda
+1  0.934000  0.013321    100.0  ...  Zhou2016  csp+lda
+2  0.906000  0.015771    100.0  ...  Zhou2016  csp+lda
+3  0.837037  0.014954     90.0  ...  Zhou2016  csp+lda
+4  0.910000  0.014213    100.0  ...  Zhou2016  csp+lda
 
 [5 rows x 13 columns]
 </pre></div>
@@ -769,12 +774,12 @@ as well as the list of datasets with valid channels.</p>
 </span><a class="sphx-glr-backref-module-pandas sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://pandas.pydata.org/pandas-docs/stable/reference/api/pandas.DataFrame.html#pandas.DataFrame" title="pandas.DataFrame"><span class="n">results</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-moabb-evaluations-base sphx-glr-backref-type-py-method reference internal" href="../../generated/moabb.evaluations.base.BaseEvaluation.html#moabb.evaluations.base.BaseEvaluation.process" title="moabb.evaluations.base.BaseEvaluation.process"><span class="n">evaluation</span><span class="o">.</span><span class="n">process</span></a><span class="p">(</span><span class="p">{</span><span class="s2">&quot;</span><span class="s2">csp+lda</span><span class="s2">&quot;</span><span class="p">:</span> <a class="sphx-glr-backref-module-sklearn-pipeline sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://scikit-learn.org/stable/modules/generated/sklearn.pipeline.Pipeline.html#sklearn.pipeline.Pipeline" title="sklearn.pipeline.Pipeline"><span class="n">csp_lda</span></a><span class="p">,</span> <span class="s2">&quot;</span><span class="s2">ts+lr</span><span class="s2">&quot;</span><span class="p">:</span> <a class="sphx-glr-backref-module-sklearn-pipeline sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://scikit-learn.org/stable/modules/generated/sklearn.pipeline.Pipeline.html#sklearn.pipeline.Pipeline" title="sklearn.pipeline.Pipeline"><span class="n">ts_lr</span></a><span class="p">}</span><span class="p">)</span><span class="w">
 </span><span class="nb">print</span><span class="p">(</span><a class="sphx-glr-backref-module-pandas sphx-glr-backref-type-py-method reference external" href="https://pandas.pydata.org/pandas-docs/stable/reference/api/pandas.DataFrame.head.html#pandas.DataFrame.head" title="pandas.DataFrame.head"><span class="n">results</span><span class="o">.</span><span class="n">head</span></a><span class="p">(</span><span class="p">)</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
-<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>      score      time  samples  ...   dataset pipeline codecarbon_task_name
-0  0.814815  0.013579     90.0  ...  Zhou2016  csp+lda
-1  0.908000  0.013316    100.0  ...  Zhou2016  csp+lda
-2  0.922000  0.010807    100.0  ...  Zhou2016  csp+lda
-3  0.942000  0.011149    100.0  ...  Zhou2016  csp+lda
-4  0.855177  0.014568    119.0  ...  Zhou2016  csp+lda
+<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>     score      time  samples  ...   dataset pipeline codecarbon_task_name
+0  0.91800  0.013856    100.0  ...  Zhou2016  csp+lda
+1  0.91400  0.017353    100.0  ...  Zhou2016  csp+lda
+2  0.82716  0.016202     90.0  ...  Zhou2016  csp+lda
+3  0.90400  0.013279    100.0  ...  Zhou2016  csp+lda
+4  0.95400  0.017821    100.0  ...  Zhou2016  csp+lda
 
 [5 rows x 13 columns]
 </pre></div>
@@ -789,8 +794,7 @@ regression computed in the tangent space of the covariance matrices.</p>
 </span><a class="sphx-glr-backref-module-matplotlib-figure sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://matplotlib.org/stable/api/_as_gen/matplotlib.figure.Figure.html#matplotlib.figure.Figure" title="matplotlib.figure.Figure"><span class="n">fig</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-moabb-analysis-plotting sphx-glr-backref-type-py-function reference internal" href="../../generated/moabb.analysis.plotting.paired_plot.html#moabb.analysis.plotting.paired_plot" title="moabb.analysis.plotting.paired_plot"><span class="n">moabb_plt</span><span class="o">.</span><span class="n">paired_plot</span></a><span class="p">(</span><a class="sphx-glr-backref-module-pandas sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://pandas.pydata.org/pandas-docs/stable/reference/api/pandas.DataFrame.html#pandas.DataFrame" title="pandas.DataFrame"><span class="n">results</span></a><span class="p">,</span> <span class="s2">&quot;</span><span class="s2">csp+lda</span><span class="s2">&quot;</span><span class="p">,</span> <span class="s2">&quot;</span><span class="s2">ts+lr</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">chance_level</span><span class="o">=</span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="dict"><span class="n">chance_levels</span></a><span class="p">)</span><span class="w">
 </span><a class="sphx-glr-backref-module-matplotlib-pyplot sphx-glr-backref-type-py-function reference external" href="https://matplotlib.org/stable/api/_as_gen/matplotlib.pyplot.show.html#matplotlib.pyplot.show" title="matplotlib.pyplot.show"><span class="n">plt</span><span class="o">.</span><span class="n">show</span></a><span class="p">(</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
-<img src="../../_images/sphx_glr_plot_select_electrodes_resample_001.png" srcset="../../_images/sphx_glr_plot_select_electrodes_resample_001.png" alt="plot select electrodes resample" class = "sphx-glr-single-img"/><p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 29.682 seconds)</p>
-<p><strong>Estimated memory usage:</strong>  594 MB</p>
+<img src="../../_images/sphx_glr_plot_select_electrodes_resample_001.png" srcset="../../_images/sphx_glr_plot_select_electrodes_resample_001.png" alt="plot select electrodes resample" class = "sphx-glr-single-img"/><p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 37.144 seconds)</p>
 <div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-auto-examples-advanced-examples-plot-select-electrodes-resample-py">
 <div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
 <p><a class="reference download internal" download="" href="../../_downloads/657e87726c4d308a5b176dbb4277773e/plot_select_electrodes_resample.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">plot_select_electrodes_resample.ipynb</span></code></a></p>
