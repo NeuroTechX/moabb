@@ -367,6 +367,10 @@ class BaseProcessing(metaclass=MoabbMetaClass):
     def used_events(self, dataset):
         pass
 
+    def _epoch_event_id(self, dataset):
+        """Event codes emitted by the event extraction step."""
+        return self.used_events(dataset)
+
     def make_process_pipelines(
         self, dataset, return_epochs=False, return_raws=False, postprocess_pipeline=None
     ):
@@ -451,15 +455,15 @@ class BaseProcessing(metaclass=MoabbMetaClass):
         Refer to the arguments of :func:`get_data` for more information."""
         if return_epochs:
             labels_pipeline = make_fixed_pipeline(
-                EpochsToEvents(), EventsToLabels(event_id=self.used_events(dataset))
+                EpochsToEvents(), EventsToLabels(event_id=self._epoch_event_id(dataset))
             )
         elif return_raws:
             labels_pipeline = make_fixed_pipeline(
                 self._get_events_pipeline(dataset),
-                EventsToLabels(event_id=self.used_events(dataset)),
+                EventsToLabels(event_id=self._epoch_event_id(dataset)),
             )
         else:  # return array
-            labels_pipeline = EventsToLabels(event_id=self.used_events(dataset))
+            labels_pipeline = EventsToLabels(event_id=self._epoch_event_id(dataset))
         return labels_pipeline
 
     def get_data(  # noqa: C901
@@ -842,7 +846,7 @@ class BaseProcessing(metaclass=MoabbMetaClass):
                         (
                             "create epochs",
                             RawToEpochs(
-                                event_id=self.used_events(dataset),
+                                event_id=self._epoch_event_id(dataset),
                                 tmin=bmin,
                                 tmax=bmax,
                                 baseline=baseline,
