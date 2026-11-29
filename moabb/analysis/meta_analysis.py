@@ -204,6 +204,17 @@ def compute_pvals_wilcoxon(df, order=None):
     return out
 
 
+def _permutation_threshold(data):
+    """Lower the observed sum only by its floating-point rounding bound."""
+    true = data.sum(axis=0)
+    if not np.issubdtype(data.dtype, np.floating):
+        return true
+    n_eps = data.shape[0] * float(np.finfo(data.dtype).eps)
+    # Bound rounding in both the observed sum and each n-subject dot product.
+    gamma = n_eps / (1 - n_eps)
+    return true - 2 * gamma * np.abs(data).sum(axis=0)
+
+
 def _pairedttest_exact(data):
     """Exact paired t-test.
 
@@ -220,8 +231,10 @@ def _pairedttest_exact(data):
     pvals: ndarray of shape (n_pipelines, n_pipelines)
         pvalues
     """
+    if data.dtype == np.float16:
+        data = data.astype(np.float64)
     n_subj = data.shape[0]
-    true = data.sum(axis=0)
+    threshold = _permutation_threshold(data)
     nperms = 1 << n_subj
     bits = (
         np.arange(nperms, dtype=np.uint32)[:, None]
@@ -229,7 +242,7 @@ def _pairedttest_exact(data):
     ) & 1
     perms = np.where(bits, 1.0, -1.0).astype(data.dtype, copy=False)
     randperms = (perms @ data.reshape(n_subj, -1)).reshape(nperms, *data.shape[1:])
-    out = (randperms >= true).sum(axis=0, dtype=np.int32)
+    out = (randperms >= threshold).sum(axis=0, dtype=np.int32)
 
     # Correct for p-values equal to 1
     # as they are invalid p-values for Stouffer's method.
@@ -258,13 +271,15 @@ def _pairedttest_random(data, nperms, seed=None):
         pvalues
     """
     rng = check_random_state(seed)
+    if data.dtype == np.float16:
+        data = data.astype(np.float64)
     n_subj = data.shape[0]
-    true = data.sum(axis=0)
+    threshold = _permutation_threshold(data)
     perms = rng.choice(
         np.array([1, -1], dtype=data.dtype), size=(nperms, n_subj), replace=True
     )
     randperms = (perms @ data.reshape(n_subj, -1)).reshape(nperms, *data.shape[1:])
-    out = 1 + (randperms >= true).sum(axis=0, dtype=np.int32)
+    out = 1 + (randperms >= threshold).sum(axis=0, dtype=np.int32)
 
     # Correct p-values >= 1
     # as they are invalid p-values for Stouffer's method.
