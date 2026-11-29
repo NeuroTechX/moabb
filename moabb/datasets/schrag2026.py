@@ -8,9 +8,12 @@ from __future__ import annotations
 
 import csv
 import logging
+import os
 import re
+import shutil
 import zipfile
 from pathlib import Path
+from tempfile import mkdtemp
 
 import mne
 import numpy as np
@@ -356,47 +359,109 @@ class Schrag2026Pediatric(BaseDataset):
         if subject not in self.subject_list:
             raise ValueError(f"Invalid subject number: {subject}")
 
-        # A seeded NEMAR store (or an earlier extraction) already holds the
-        # subject tree; only download the ZIP when it is not there.
-        seeded_dir = (
-            Path(dl.get_dataset_path(_SIGN, path))
-            / f"MNE-{_SIGN.lower()}-data"
-            / f"P{subject:03d}"
-        )
-        if not force_update and (seeded_dir / "EEG").is_dir():
-            return str(seeded_dir)
+        from filelock import FileLock
 
-        # The Zenodo download URL ends in "/content", so name the file
-        # explicitly rather than letting it be derived from the URL.
-        archive = f"P{subject:03d}.zip"
-        zip_path = Path(
-            dl.data_dl(
-                _ZENODO_URL.format(subject=subject),
-                _SIGN,
-                path,
-                force_update,
-                verbose,
-                fname=archive,
+        root = Path(dl.get_dataset_path(_SIGN, path)) / f"MNE-{_SIGN.lower()}-data"
+        root.mkdir(parents=True, exist_ok=True)
+        subject_dir = root / f"P{subject:03d}"
+        # A populated, read-only data mount cannot create a lock or change files.
+        if not force_update and not os.access(root, os.W_OK) and _has_eeg(subject_dir):
+            return str(subject_dir)
+        # Lock the cache check and download too: force_update replaces the ZIP.
+        with FileLock(root / f"P{subject:03d}.lock"):
+            if not force_update and _has_eeg(subject_dir):
+                return str(subject_dir)
+
+            zip_path = Path(
+                dl.data_dl(
+                    _ZENODO_URL.format(subject=subject),
+                    _SIGN,
+                    path,
+                    force_update,
+                    verbose,
+                    fname=f"P{subject:03d}.zip",
+                )
             )
-        )
+            staging = Path(mkdtemp(dir=root, prefix=f".P{subject:03d}-"))
+            previous = staging / "previous"
+            keep_previous = True
+            try:
+                staged_subject = staging / subject_dir.name
+                with zipfile.ZipFile(zip_path) as zf:
+                    prefix = f"P{subject:03d}/"
+                    members = [i for i in zf.infolist() if i.filename.startswith(prefix)]
+                    if not members:
+                        raise FileNotFoundError(
+                            f"No entries under {prefix!r} in {zip_path.name}"
+                        )
+                    safe_extract_zip(zf, staging, members=members)
+                if not _has_eeg(staged_subject):
+                    raise FileNotFoundError(f"EEG recording missing in {zip_path.name}")
 
-        subject_dir = zip_path.parent / f"P{subject:03d}"
-        if force_update or not (subject_dir / "EEG").is_dir():
-            prefix = f"P{subject:03d}/"
-            # ponytail: plain extract, no temp-dir staging. Two workers
-            # unpacking the same subject concurrently could race; restore
-            # atomic os.replace staging if data_path ever runs in parallel.
-            with zipfile.ZipFile(zip_path) as zf:
-                members = [i for i in zf.infolist() if i.filename.startswith(prefix)]
-                if not members:
-                    raise FileNotFoundError(
-                        f"No entries under {prefix!r} in {zip_path.name}"
-                    )
-                safe_extract_zip(zf, zip_path.parent, members=members)
+                if os.path.lexists(subject_dir):
+                    _keep_local_files(subject_dir, staged_subject)
+                    os.replace(subject_dir, previous)
+                try:
+                    os.replace(staged_subject, subject_dir)
+                except BaseException:
+                    if os.path.lexists(previous):
+                        os.replace(previous, subject_dir)
+                    raise
+                # An automatic repair may replace a locally edited archive member.
+                keep_previous = not force_update
+            finally:
+                if keep_previous and os.path.lexists(previous):
+                    log.warning("Previous subject data retained at %s", previous)
+                else:
+                    shutil.rmtree(staging)
         return str(subject_dir)
 
 
 # ----- Helpers (module level so they're easy to read top-to-bottom) -----
+
+
+def _has_eeg(subject_dir):
+    if not any(
+        p.is_file() and p.stat().st_size for p in (subject_dir / "EEG").glob("*.xdf")
+    ):
+        return False
+    try:
+        with zipfile.ZipFile(subject_dir.with_suffix(".zip")) as archive:
+            members = archive.infolist()
+    except (FileNotFoundError, PermissionError, zipfile.BadZipFile):
+        return True  # A seeded recording can be used without a readable ZIP.
+
+    # An interrupted legacy extraction can contain a whole XDF but no movement labels.
+    sizes = {
+        path.relative_to(subject_dir.parent).as_posix(): path.stat().st_size
+        for path in subject_dir.rglob("*")
+        if path.is_file()
+    }
+    prefix = subject_dir.name + "/"
+    return all(
+        sizes.get(item.filename) == item.file_size
+        for item in members
+        if item.filename.startswith(prefix) and not item.is_dir()
+    )
+
+
+def _keep_local_files(previous, current):
+    """Carry extra files into a refresh without copying or modifying replaced recordings."""
+    for source in previous.iterdir():
+        target = current / source.name
+        source_is_dir = source.is_dir()
+        directory = source_is_dir and not source.is_symlink()
+        if target.exists():
+            if source_is_dir != target.is_dir():
+                raise FileExistsError(
+                    f"File and directory conflict during refresh: {source}"
+                )
+            if directory:
+                _keep_local_files(source, target)
+        elif directory:
+            shutil.copytree(source, target, symlinks=True)
+        else:
+            shutil.copy2(source, target, follow_symlinks=False)
 
 
 def _load_xdf_streams(fpath):
