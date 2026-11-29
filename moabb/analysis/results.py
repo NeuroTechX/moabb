@@ -3,9 +3,9 @@ import importlib.util
 import os
 import os.path as osp
 import re
+import types
 import warnings
 from datetime import datetime
-from types import FunctionType
 
 import numpy as np
 import pandas as pd
@@ -83,7 +83,7 @@ def _plain_classifier_pipeline(clf, process):
         if type(process) is not FixedPipeline:
             return False
 
-    scalars = (type(None), bool, int, float, str, bytes, FunctionType)
+    scalars = (type(None), bool, int, float, str, bytes, types.FunctionType)
     options = clf.get_params(deep=False)
     steps = options.pop("steps")
     if type(steps) is not list or any(type(v) not in scalars for v in options.values()):
