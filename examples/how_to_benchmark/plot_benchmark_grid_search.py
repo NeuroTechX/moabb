@@ -136,3 +136,39 @@ plt.show()
 # The default evaluation reuses saved scores on a repeat call. Use a fresh
 # ``suffix`` when changing the search grid or split so the new experiment
 # computes its own scores.
+#
+# To use the top-level :func:`moabb.benchmark` with a single pipeline, place
+# the per-trial transform before an inner search over the learned steps.
+# This computes the training covariances once per outer fold. The code below
+# uses MOABB's within-session AUC scorer and three shuffled inner folds.
+#
+# .. code-block:: python
+#
+#     from sklearn.model_selection import GridSearchCV, StratifiedKFold
+#
+#     from moabb import benchmark
+#     from moabb.datasets import BNCI2014_001
+#
+#     search = GridSearchCV(
+#         classifiers["CSP"],
+#         {
+#             "csp__nfilter": list(range(2, 9)),
+#             "svc__C": [0.5, 1, 1.5],
+#             "svc__kernel": ["rbf", "linear"],
+#         },
+#         scoring=LeftRightImagery().scoring,
+#         cv=StratifiedKFold(3, shuffle=True, random_state=42),
+#         n_jobs=1,
+#         return_train_score=True,
+#     )
+#     config = {
+#         "name": "CSP + SVM Grid",
+#         "paradigms": ["LeftRightImagery"],
+#         "pipeline": make_pipeline(Covariances(estimator="oas"), search),
+#     }
+#     scores = benchmark(
+#         pipelines=[config],
+#         evaluations=["WithinSession"],
+#         include_datasets=[BNCI2014_001(subjects=[1])],
+#         n_jobs=1,
+#     )
