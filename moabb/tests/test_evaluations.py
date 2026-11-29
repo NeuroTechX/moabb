@@ -2341,7 +2341,14 @@ class TestParallelProcess:
         assert "permutation" in results.columns
         assert "data_size" in results.columns
 
-    @pytest.mark.parametrize("cached", [pd.DataFrame(), pd.DataFrame({"subject": ["9"]})])
+    @pytest.mark.parametrize(
+        "cached",
+        [
+            pd.DataFrame(),
+            pd.DataFrame({"dataset": [dataset.code], "subject": ["9"]}),
+            pd.DataFrame({"dataset": pd.Series([pd.NA], dtype="string"), "subject": [1]}),
+        ],
+    )
     def test_process_recovers_from_empty_cached_dataframe(
         self, tmp_path, monkeypatch, cached
     ):
@@ -2358,7 +2365,7 @@ class TestParallelProcess:
         def fake_batch_or_cache(*args, **kwargs):
             state["calls"] += 1
             if state["calls"] == 1:
-                return {}, cached.assign(dataset=dataset.code)
+                return {}, cached
             return original(*args, **kwargs)
 
         monkeypatch.setattr(

@@ -76,7 +76,7 @@ def _dataset_result_rows(frame, dataset):
     keep = frame["dataset"] == dataset.code
     if "subject" in frame:
         keep &= frame["subject"].astype(str).isin(map(str, dataset.subject_list))
-    return frame if keep.all() else frame.loc[keep]
+    return frame.loc[keep]
 
 
 def _score_trialwise(estimator, X, y, scoring):
