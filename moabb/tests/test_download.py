@@ -1478,6 +1478,19 @@ def test_get_data_rechecks_nemar_if_cache_disappears(tmp_path, monkeypatch, prov
         dataset.get_data(subjects=[1], cache_config=cache_config)
 
 
+def test_store_lookup_prefers_deepest_matching_recording(tmp_path):
+    relative = Path("cohort/site/visit/sub-01/run/eeg.set")
+    shallow = tmp_path / "visit/sub-01/run/eeg.set"
+    deep = tmp_path / relative
+    for path in (shallow, deep):
+        path.parent.mkdir(parents=True)
+        path.touch()
+    url = f"https://example.com/deposit/{relative.as_posix()}"
+    with dl.active_sourcedata_store(tmp_path):
+        assert dl._store_lookup(url) == str(deep)
+        assert dl._store_lookup(url, fname="visit/sub-01/run/eeg.set") == str(shallow)
+
+
 def test_store_lookup_falls_back_to_url_tails_when_fname_differs(tmp_path, monkeypatch):
     """gh-1151 review: fname names the destination (experiment prefix, padded
     subject), the store keeps upstream names -- the URL tails must still hit."""

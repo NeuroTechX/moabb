@@ -321,3 +321,67 @@ def test_summary_row_from_bids_sidecars(tmp_path):
         "#Sessions": 1,
     }
     assert _compute_n_trials(row, "p300") == 60
+
+
+@pytest.mark.parametrize(
+    "channels,count_json,expected",
+    [
+        ("name\ttype\nFz\t eeg \nVEOG\teOg\n", 8, 1),
+        ("name\ttype\nVEOG\tEOG\nEKG\tECG\n", 8, 0),
+        ("name\nFz\nCz\nEKG\n", 2, 2),
+        ("name\ttype\nFz\tEEG\nCz\tn/a\n", 2, 2),
+    ],
+)
+def test_bids_summary_channel_count_precedence(tmp_path, channels, count_json, expected):
+    from moabb.datasets.base import summary_row_from_bids
+
+    eeg = tmp_path / "sub-01" / "eeg"
+    eeg.mkdir(parents=True)
+    stem = "sub-01_task-test"
+    (eeg / f"{stem}_events.tsv").write_text("onset\tduration\ttrial_type\n0\t1\tgo\n")
+    (eeg / f"{stem}_channels.tsv").write_text(channels)
+    (eeg / f"{stem}_eeg.json").write_text(
+        f'{{"SamplingFrequency": 256, "EEGChannelCount": {count_json}}}'
+    )
+    assert summary_row_from_bids(tmp_path)["#Chan"] == expected
+
+
+def test_bids_summary_uses_matching_recording_or_raw_header(tmp_path, monkeypatch):
+    import mne
+    import mne_bids
+    import numpy as np
+
+    from moabb.datasets.base import summary_row_from_bids
+
+    eeg = tmp_path / "sub-01" / "eeg"
+    eeg.mkdir(parents=True)
+    stem = "sub-01_task-test_run-01"
+    (eeg / f"{stem}_eeg.edf").touch()
+    (eeg / f"{stem}_events.tsv").write_text("onset\tduration\ttrial_type\n0\t1\tgo\n")
+    unrelated = "sub-01_task-test_run-02"
+    (eeg / f"{unrelated}_channels.tsv").write_text("name\ttype\nPz\tEEG\n")
+    (eeg / f"{unrelated}_eeg.json").write_text('{"SamplingFrequency": 999}')
+    names = ["Cz", "Pz", "hEo", "vEo", "EKG", "Trigger", "vEOGu", "EMG", "EMG2"]
+    types = ["eeg"] * 7 + ["emg", "misc"]
+    raw = mne.io.RawArray(np.zeros((len(names), 1)), mne.create_info(names, 250, types))
+
+    def read_header(bp, **kwargs):
+        assert bp.run == "01"
+        return raw
+
+    monkeypatch.setattr(mne_bids, "read_raw_bids", read_header)
+    row = summary_row_from_bids(tmp_path)
+    assert (row["#Chan"], row["Freq (Hz)"]) == (2, 250)
+
+
+def test_bids_summary_sidecar_only_recordings_stay_separate(tmp_path):
+    from moabb.datasets.base import summary_row_from_bids
+
+    eeg = tmp_path / "sub-01" / "eeg"
+    eeg.mkdir(parents=True)
+    (eeg / "sub-01_task-test_run-01_channels.tsv").write_text("name\ttype\nFz\tEEG\n")
+    (eeg / "sub-01_task-test_run-02_eeg.json").write_text(
+        '{"SamplingFrequency": 999, "EEGChannelCount": 64}'
+    )
+    row = summary_row_from_bids(tmp_path)
+    assert (row.get("#Chan"), row.get("Freq (Hz)")) in {(1, None), (64, 999)}

@@ -97,14 +97,12 @@ def _store_lookup(url, fname=None):
     store = _ACTIVE_STORE.get()
     if store is None:
         return None
-    tails = [PurePosixPath(fname).parts] if fname is not None else []
-    parts = PurePosixPath(urlparse(url).path).parts
-    # ponytail: four trailing segments cover every current dataset layout
-    # (Thielen2021: offline/sub-01/block_1/trainlabels.mat); deepen if a
-    # deposit ever nests further.
-    tails += [parts[i:] for i in range(max(len(parts) - 4, 0), len(parts))]
+    url_parts = PurePosixPath(urlparse(url).path.lstrip("/")).parts
+    tails = [url_parts[i:] for i in range(len(url_parts))]
+    if fname is not None:
+        tails.insert(0, PurePosixPath(fname).parts)
     for tail in tails:
-        if not tail:
+        if not tail or ".." in tail or Path(*tail).anchor:
             continue
         candidate = Path(store).joinpath(*tail)
         if not candidate.is_file() and len(tail) > 1 and not candidate.suffix:

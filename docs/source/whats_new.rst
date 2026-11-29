@@ -103,6 +103,9 @@ Requirements
 Bugs
 ~~~~
 - Link dataset pages to the MOABB catalogue with ``includedInDataCatalog``, the field Google Dataset Search uses for catalogue membership. Dataset pages now publish the data licence when a licence URL is known. The old Lenaig2026 URL redirects to Gueho2026, and the citation and benchmark links work from nested pages (:gh:`1377` by `Morgan Hough`_).
+- Use matching BIDS sidecars when counting EEG channels, and distinguish manufacturer-only and mixed amplifier descriptions in dataset summaries.
+- Preserve complete Schrag2026 subject recordings across simultaneous downloads and failed refreshes. The local NEMAR store now resolves nested recordings at any depth, and assembling variable-shaped trials uses NumPy's object iterator.
+
 - Report per-subject trial counts in dataset metadata, document variation across subjects and cohorts, and distinguish protocol counts from released events (:gh:`1202`, :gh:`1363` by `Afnan Mojumder`_).
 - Fix :class:`moabb.paradigms.FilterBankSSVEP` filtering every dataset with the bands of the first one it processed. With ``filters=None`` the bands are set around the event frequencies of the dataset, but ``prepare_process`` stored them in ``filters``, so the next dataset passed through the same paradigm instance (an evaluation or :func:`moabb.benchmark` over several datasets) kept the first dataset's bands and their number: after :class:`moabb.datasets.Kalunga2016` (13, 17 and 21 Hz), the 12 frequencies of :class:`moabb.datasets.Nakanishi2015` (9.25 to 14.75 Hz) were filtered at 13, 17 and 21 Hz only. The bands are now derived from the events of each dataset (:gh:`1368` by `Sriz Debnath`_).
 - Fix :class:`moabb.paradigms.SSVEP`, :class:`moabb.paradigms.FilterBankSSVEP`, :class:`moabb.paradigms.CVEP` and :class:`moabb.paradigms.FilterBankCVEP` raising ``TypeError`` when created with ``events`` and without ``n_classes`` (e.g. ``SSVEP(events=["13", "17"])``): the check of ``n_classes`` against the number of events compared ``None`` with an integer. ``n_classes=None`` now keeps every requested event, as it does for :class:`moabb.paradigms.MotorImagery` (:gh:`1369` by `Sriz Debnath`_).
@@ -1342,8 +1345,8 @@ API changes
 .. _Niklas Kueper: https://github.com/nkueper
 .. _Afnan Mojumder: https://github.com/afnan-mojumder
 .. _SID-6921: https://github.com/SID-6921
-.. _Morgan Hough: https://github.com/m9h
 .. _Kalle Mäkelä: https://github.com/kalomak
 .. _Sriz Debnath: https://github.com/Srizdebnath
 .. _ptlnextdoor: https://github.com/ptlnextdoor
 .. _Don Yin: https://github.com/Don-Yin
+.. _Morgan Hough: https://github.com/m9h

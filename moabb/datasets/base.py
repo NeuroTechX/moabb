@@ -383,24 +383,27 @@ def summary_row_from_bids(bids_root: str | Path, dataset: Any = None) -> dict[st
     n_sessions = _fmt_counts(ses_counts, getattr(ds, "n_sessions", 1) or 1)
     n_runs = _fmt_counts(run_counts, 1)
 
+    # A sidecar-only deposit can still identify a representative recording.
+    metadata_paths = bids_paths or mne_bids.find_matching_paths(
+        root=bids_root, suffixes=["channels", "eeg"], extensions=[".tsv", ".json"]
+    )
+
     def _sidecar(suffix: str, ext: str):
-        return (
-            bids_paths[0].find_matching_sidecar(
+        if metadata_paths:
+            return metadata_paths[0].find_matching_sidecar(
                 suffix=suffix, extension=ext, on_error="ignore"
             )
-            if bids_paths
-            else None
-        ) or next(bids_root.rglob(f"*_{suffix}{ext}"), None)
+        return None
 
     ch_tsv, eeg_json = _sidecar("channels", ".tsv"), _sidecar("eeg", ".json")
-    n_chan = sfreq = None
+    n_chan = sfreq = untyped_count = None
     if ch_tsv is not None and Path(ch_tsv).exists():
         ch_df = pd.read_csv(ch_tsv, sep="\t")
+        untyped_count = len(ch_df)
         if "type" in ch_df.columns:
-            t_up = ch_df["type"].astype(str).str.upper()
-            n_chan = int((t_up == "EEG").sum()) or int((t_up != "STIM").sum())
-        else:
-            n_chan = len(ch_df)
+            types = ch_df["type"].astype("string").str.strip().str.upper()
+            if types.notna().all() and not types.isin(["", "N/A"]).any():
+                n_chan = int(types.eq("EEG").sum())
     if eeg_json is not None and Path(eeg_json).exists():
         info_json = json.loads(Path(eeg_json).read_text(encoding="utf-8"))
         sfreq = info_json.get("SamplingFrequency")
@@ -415,13 +418,16 @@ def summary_row_from_bids(bids_root: str | Path, dataset: Any = None) -> dict[st
         raw = mne_bids.read_raw_bids(bids_paths[0], verbose="ERROR")
         sfreq = sfreq or raw.info["sfreq"]
         if n_chan is None:
-            ch_types = raw.get_channel_types()
-            # ponytail: name heuristic when _channels.tsv is absent; upgrade if BIDS sidecar is added
+            # shortcut: untyped raw headers require auxiliary name rules; prefer
+            # authoritative channel types when the deposit gains a BIDS sidecar.
             n_chan = sum(
-                1
-                for ch, t in zip(raw.ch_names, ch_types)
-                if t == "eeg" and not any(k in ch.upper() for k in ("EOG", "EMG", "ECG"))
-            ) or sum(1 for t in ch_types if t != "stim")
+                t == "eeg"
+                and ch.strip().upper() not in {"HEO", "VEO", "EKG", "TRIG", "TRIGGER"}
+                and not any(k in ch.upper() for k in ("EOG", "EMG", "ECG"))
+                for ch, t in zip(raw.ch_names, raw.get_channel_types())
+            )
+    if n_chan is None:
+        n_chan = untyped_count
 
     valid_labels = {str(k) for k in event_id} if event_id else None
     code_to_label = {
