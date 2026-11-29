@@ -1,18 +1,20 @@
+import logging
 import pickle
 import textwrap
 from importlib.resources import as_file, files
 from pathlib import Path
+from unittest.mock import Mock
 
 import numpy as np
 import pytest
 from joblib import Parallel, delayed
-from sklearn.base import clone
+from sklearn.base import BaseEstimator, clone
 
 from moabb.datasets.fake import FakeDataset
 from moabb.evaluations import WithinSessionEvaluation
 from moabb.paradigms.motor_imagery import FakeImageryParadigm
 from moabb.pipelines import get_benchmark_pipelines
-from moabb.pipelines.utils import parse_pipelines_from_directory
+from moabb.pipelines.utils import generate_paradigms, parse_pipelines_from_directory
 
 
 def test_reference_pipeline_resources_are_shipped():
@@ -35,6 +37,23 @@ def test_get_benchmark_pipelines_filters_by_paradigm():
     configs = get_benchmark_pipelines(paradigm="SSVEP")
     assert configs
     assert all("SSVEP" in config["paradigms"] for config in configs)
+
+
+def test_generate_paradigms_only_formats_debug_messages_when_enabled(monkeypatch, caplog):
+    configs = [{"name": "model", "paradigms": ["P300"], "pipeline": BaseEstimator()}]
+    render = Mock(return_value=b"params")
+    monkeypatch.setattr("moabb.pipelines.utils.get_string_rep", render)
+    logger = logging.getLogger(__name__)
+    with caplog.at_level(logging.INFO, logger=logger.name):
+        generate_paradigms(configs, logger=logger)
+        render.assert_not_called()
+    message = "Pipeline: \n\n b'params' \n"
+    with caplog.at_level(logging.DEBUG, logger=logger.name):
+        generate_paradigms(configs, logger=logger)
+        assert message in caplog.messages
+    custom_logger = Mock(spec=["debug"])
+    generate_paradigms(configs, logger=custom_logger)
+    custom_logger.debug.assert_called_once_with(message)
 
 
 def test_parse_pipelines_rejects_empty_directory(tmp_path):

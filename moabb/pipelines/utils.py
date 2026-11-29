@@ -314,7 +314,8 @@ def generate_paradigms(pipeline_configs, context=None, logger=log):
                     f"duplicate pipeline name '{config['name']}' for paradigm "
                     f"'{paradigm}'. each pipeline must have a unique name."
                 )
-            logger.debug("Pipeline: \n\n {} \n".format(get_string_rep(pipeline)))
+            if not hasattr(logger, "isEnabledFor") or logger.isEnabledFor(logging.DEBUG):
+                logger.debug("Pipeline: \n\n {} \n".format(get_string_rep(pipeline)))
             paradigms[paradigm][config["name"]] = pipeline
 
     return paradigms
