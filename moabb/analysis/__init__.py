@@ -30,11 +30,7 @@ def analyze(results, out_path, name="analysis", plot=False):
     """
     from mne.utils import _open_lock
 
-    from moabb.analysis import plotting as plt
-    from moabb.analysis.meta_analysis import (
-        compute_dataset_statistics,
-        find_significant_differences,
-    )
+    from moabb.analysis.meta_analysis import compute_dataset_statistics
 
     # input checks #
     if not isinstance(out_path, str):
@@ -43,12 +39,6 @@ def analyze(results, out_path, name="analysis", plot=False):
         raise IOError("Given directory does not exist")
     else:
         analysis_path = os.path.join(out_path, name)
-
-    unique_ids = [plt._simplify_names(x) for x in results.pipeline.unique()]
-    simplify = True
-    if len(unique_ids) != len(set(unique_ids)):
-        log.warning("Pipeline names are too similar, turning off name shortening")
-        simplify = False
 
     os.makedirs(analysis_path, exist_ok=True)
     # TODO: no good cross-platform way of recording CPU info?
@@ -63,6 +53,14 @@ def analyze(results, out_path, name="analysis", plot=False):
     stats = compute_dataset_statistics(results)
     stats.to_csv(os.path.join(analysis_path, "stats.csv"))
     if plot:
+        from moabb.analysis import plotting as plt
+        from moabb.analysis.meta_analysis import find_significant_differences
+
+        unique_ids = [plt._simplify_names(x) for x in results.pipeline.unique()]
+        simplify = True
+        if len(unique_ids) != len(set(unique_ids)):
+            log.warning("Pipeline names are too similar, turning off name shortening")
+            simplify = False
         P, T = find_significant_differences(stats)
         fig, color_dict = plt.score_plot(results)
         fig.savefig(os.path.join(analysis_path, "scores.pdf"))
