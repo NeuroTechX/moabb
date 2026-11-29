@@ -24,6 +24,7 @@ from mne import get_config, set_config
 from mne.utils import _url_to_local_path, verbose, warn
 from pooch import file_hash, retrieve
 from pooch.downloaders import choose_downloader
+from pooch.hashes import hash_matches
 from pooch.utils import unique_file_name
 from requests.exceptions import HTTPError
 
@@ -491,8 +492,13 @@ def data_dl(
     cached = destination.is_file()
     if not cached:
         destination.parent.mkdir(parents=True, exist_ok=True)
-    elif not force_update and known_hash is None:
-        known_hash = file_hash(str(destination))
+    elif not force_update:
+        if known_hash is None:
+            known_hash = file_hash(str(destination))
+        elif hash_matches(destination, known_hash):
+            return str(destination.parent.resolve() / destination.name)
+        else:
+            force_update = True
     fetch = functools.partial(
         _retrieve_with_physionet_fallback,
         url,
@@ -502,7 +508,7 @@ def data_dl(
         downloader=downloader,
     )
     if force_update and cached:
-        # Force a fresh transfer while keeping the old recording until it succeeds.
+        # Pooch's move may copy through a hard link on Windows. Replace the entry.
         parent = destination.parent.resolve()
         with TemporaryDirectory(dir=parent) as staging:
             refreshed = Path(fetch(path=staging))
