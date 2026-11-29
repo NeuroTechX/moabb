@@ -106,6 +106,11 @@ def _cc_icon_svg(icon_key, size=16):
 # ---------------------------------------------------------------------------
 
 _LICENSE_INFO = {
+    "cc-by-3.0": (
+        "CC BY 3.0",
+        "https://creativecommons.org/licenses/by/3.0/",
+        ["cc", "by"],
+    ),
     "cc-by-4.0": (
         "CC BY 4.0",
         "https://creativecommons.org/licenses/by/4.0/",
@@ -147,28 +152,24 @@ _LICENSE_INFO = {
         ["cc", "zero"],
     ),
     "odc-by-1.0": ("ODC-By 1.0", "https://opendatacommons.org/licenses/by/1-0/", []),
+    "lgpl-2.1-or-later": (
+        "LGPL 2.1 or later",
+        "https://spdx.org/licenses/LGPL-2.1-or-later.html",
+        [],
+    ),
     "gpl-3.0": ("GPL 3.0", "https://www.gnu.org/licenses/gpl-3.0.html", []),
+    "cc-by": ("CC BY", None, ["cc", "by"]),
     "unknown": ("Unknown", None, []),
 }
 
-# Aliases for non-standard license strings found in dataset metadata.
-_LICENSE_ALIASES = {
-    "creative commons attribution license": "cc-by-4.0",
-    "cc by": "cc-by-4.0",
-    "cc by 4.0": "cc-by-4.0",
-}
+# Alternate spellings used by the dataset metadata.
+_LICENSE_ALIASES = {"creative-commons-attribution-license": "cc-by", "cc0": "cc0-1.0"}
 
 
-def _normalize_license(raw):
-    """Normalize a raw license string to a ``_LICENSE_INFO`` key (or *None*)."""
-    if not raw:
-        return None
-    key = raw.strip().lower().replace(" ", "-")
-    if key in _LICENSE_INFO:
-        return key
-    # Try alias lookup: space-preserved form first, then hyphenated form.
-    alias_key = raw.strip().lower()
-    return _LICENSE_ALIASES.get(alias_key) or _LICENSE_ALIASES.get(key)
+def _license_info(raw):
+    """Return the licence label, URL and icons for a dataset's recorded terms."""
+    key = (raw or "").strip().lower().replace(" ", "-")
+    return _LICENSE_INFO.get(_LICENSE_ALIASES.get(key, key))
 
 
 def _is_concrete_dataset(obj):
@@ -1572,10 +1573,9 @@ def _make_header_html(
         chips.append(f'<span class="ds-chip ds-chip-muted">{dur_display} s trials</span>')
 
     # License chip
-    license_raw = info.get("license")
-    license_key = _normalize_license(license_raw)
-    if license_key:
-        display_name, license_url, icon_keys = _LICENSE_INFO[license_key]
+    license_info = _license_info(info.get("license"))
+    if license_info:
+        display_name, license_url, icon_keys = license_info
         icons_html = "".join(_cc_icon_svg(k) for k in icon_keys)
         if license_url:
             chips.append(
@@ -2196,6 +2196,10 @@ def autodoc_process_docstring(app, what, name, obj, options, lines):
     info = _get_dataset_info(obj)
     if not info:
         return
+    if app.env.docname == f"generated/{name}":
+        license_info = _license_info(info["license"])
+        if license_info and license_info[1]:
+            app.env.metadata[app.env.docname]["moabb-dataset-license"] = license_info[1]
     source_url = _get_dataset_source_url(obj)
 
     # --- Extract description lines for teaser (before restructuring) ---

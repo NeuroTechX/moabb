@@ -51,7 +51,7 @@ Motor Imagery Datasets
 
 .. autosummary::
     :toctree: generated/
-    :template: class.rst
+    :template: dataset.rst
 
     AlexMI
     Leelakittisin2025
@@ -163,7 +163,7 @@ tag with motor imagery and can be decoded with the existing
 
 .. autosummary::
     :toctree: generated/
-    :template: class.rst
+    :template: dataset.rst
 
     AguileraRodriguez2025
     Nguyen2017_L
@@ -184,7 +184,7 @@ word generation, music imagery.
 
 .. autosummary::
     :toctree: generated/
-    :template: class.rst
+    :template: dataset.rst
 
     Shin2017B
     BNCI2024_001
@@ -196,7 +196,7 @@ ERP/P300 Datasets
 
 .. autosummary::
     :toctree: generated/
-    :template: class.rst
+    :template: dataset.rst
 
     BI2012
     BI2013a
@@ -275,7 +275,7 @@ SSVEP Datasets
 
 .. autosummary::
     :toctree: generated/
-    :template: class.rst
+    :template: dataset.rst
 
     Kalunga2016
     Nakanishi2015
@@ -302,7 +302,7 @@ c-VEP Datasets
 
 .. autosummary::
     :toctree: generated/
-    :template: class.rst
+    :template: dataset.rst
 
     Thielen2015
     Thielen2021
@@ -319,7 +319,7 @@ Resting State Datasets
 
 .. autosummary::
     :toctree: generated/
-    :template: class.rst
+    :template: dataset.rst
 
     Cattan2019_PHMD
     Hinss2021
@@ -332,7 +332,7 @@ Compound Datasets
 
 .. autosummary::
     :toctree: generated/
-    :template: class.rst
+    :template: dataset.rst
 
     BI2014a_Il
     BI2014b_Il

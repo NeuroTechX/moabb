@@ -1,0 +1,53 @@
+"""Check the dataset metadata and navigation in a Sphinx HTML build."""
+
+import json
+import sys
+from pathlib import Path
+
+from bs4 import BeautifulSoup
+
+
+def read_page(path):
+    return BeautifulSoup(path.read_bytes(), "html.parser")
+
+
+def structured_data(page):
+    records = [
+        json.loads(tag.string)
+        for tag in page.select('script[type="application/ld+json"]')
+    ]
+    return {record["@type"]: record for record in records}
+
+
+def check_pages(root):
+    generated = root / "generated"
+    alex_path = generated / "moabb.datasets.AlexMI.html"
+    alex = read_page(alex_path)
+    dataset = structured_data(alex)["Dataset"]
+    catalog = structured_data(read_page(root / "dataset_summary.html"))["DataCatalog"]
+    assert dataset["includedInDataCatalog"] == {
+        key: catalog[key] for key in ("@type", "name", "url")
+    }
+    assert "isPartOf" not in dataset
+    assert (
+        dataset["license"]
+        == alex.select_one("a.ds-chip-license")["href"]
+        == "https://creativecommons.org/licenses/by-sa/4.0/"
+    )
+
+    unknown = read_page(generated / "moabb.datasets.EPFLP300.html")
+    assert "license" not in structured_data(unknown)["Dataset"]
+    utility = read_page(generated / "moabb.datasets.utils.dataset_search.html")
+    assert "Dataset" not in structured_data(utility)
+
+    install = root / "install" / "install.html"
+    cite = read_page(install).select_one("a.moabb-announcement-cta")["href"]
+    assert (install.parent / cite).resolve() == (root / "cite.html").resolve()
+    previous = read_page(generated / "moabb.datasets.Lenaig2026.html")
+    target = previous.select_one('meta[http-equiv="refresh"]')["content"]
+    assert target == "0; url=moabb.datasets.Gueho2026.html"
+    assert (generated / "moabb.datasets.Gueho2026.html").is_file()
+
+
+if __name__ == "__main__":
+    check_pages(Path(sys.argv[1]))
