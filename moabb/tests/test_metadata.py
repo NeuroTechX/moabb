@@ -1130,3 +1130,49 @@ class TestLoaderChannelCategorization:
         assert out.get_channel_types(
             picks=["Cz", "hEOG_L", "vEOG_U", "EMG_1", "EMG_ref"]
         ) == ["eeg", "eog", "eog", "emg", "emg"]
+
+
+@pytest.mark.parametrize(
+    "name", ["Nguyen2017_V", "Nguyen2017_S", "Nguyen2017_L", "Nguyen2017_SL"]
+)
+def test_nguyen_counts_loader_events(name, monkeypatch):
+    from moabb.datasets import nguyen2017
+
+    dataset = getattr(datasets_module, name)()
+    # Each source MAT cell is one acquired trial. Preserve the 100 trials per
+    # class while using one EEG channel to keep the synthetic recording small.
+    cells = np.empty((len(dataset.event_id), 100), dtype=object)
+    cells.fill(np.zeros((1, 5 * 256)))
+    monkeypatch.setattr(nguyen2017, "_CH_NAMES", ["Cz"])
+    monkeypatch.setattr(
+        nguyen2017,
+        "loadmat",
+        lambda *args, **kwargs: {"eeg_data_wrt_task_rep_no_eog_256Hz_last_beep": cells},
+    )
+    raw = dataset._mat_to_raw("synthetic.mat")
+    codes = raw.get_data(picks="stim")[0]
+    info = dataset.metadata.data_structure
+    assert info.n_trials == np.count_nonzero(codes)
+    assert info.n_trials_per_class == {
+        label: np.count_nonzero(codes == code) for label, code in dataset.event_id.items()
+    }
+
+
+@pytest.mark.parametrize(("cohort", "per_block"), [("2C", 40), ("3C", 60)])
+def test_yang_trial_count_by_cohort(cohort, per_block):
+    dataset = datasets_module.Yang2025(paradigm_type=cohort)
+    # Yang et al. recorded five blocks on each of three days for both cohorts.
+    assert dataset.metadata.data_structure.n_trials == 3 * 5 * per_block
+    assert dataset.metadata.experiment.events == dataset.event_id
+    assert dataset.metadata.participants.n_subjects == len(dataset.subject_list)
+    assert datasets_module.Yang2025.METADATA.data_structure.n_trials == 600
+
+
+def test_bnci_counts_unequal_sessions_and_unknown_rest():
+    # Competition IV dataset 2b: two screening and three feedback sessions.
+    assert (
+        datasets_module.BNCI2014_004.METADATA.data_structure.n_trials == 2 * 120 + 3 * 160
+    )
+    grasp = datasets_module.BNCI2020_001.METADATA.data_structure
+    assert "rest" not in grasp.n_trials_per_class
+    assert isinstance(grasp.n_trials, str)

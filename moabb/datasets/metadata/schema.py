@@ -285,8 +285,11 @@ class DataStructureMetadata:
     Parameters
     ----------
     n_trials : int | Dict[str, int] | str, optional
-        Total number of trials per subject.
-        Can be a single integer, split counts by subset, or a textual summary.
+        Total number of trials **per subject**, summed over sessions and runs
+        for the default loader configuration. Count the events available for
+        epoching. For variable counts, describe the variation or identify the
+        statistic (e.g., mean or median) in ``trials_context``. Report protocol
+        counts separately there when the released event counts are unknown.
     n_trials_per_class : Dict[str, int], optional
         Number of trials per class.
     n_blocks : int, optional
@@ -294,7 +297,8 @@ class DataStructureMetadata:
     block_duration_s : float, optional
         Duration of each block in seconds.
     trials_context : str, optional
-        Context description of trial structure.
+        Context description of trial structure (including dataset-wide totals
+        or per-run/per-block breakdowns).
     """
 
     n_trials: Optional[int | Dict[str, int] | str] = None
