@@ -2234,6 +2234,36 @@ class TestParallelProcess:
         assert "other_score" not in partial
         assert "other_score" in evaluation.get_results()
 
+    def test_custom_results_export_receives_all_datasets(self, tmp_path):
+        import h5py
+
+        from moabb.analysis import Results
+
+        class CustomResults(Results):
+            def to_dataframe(self, pipelines=None, process_pipeline=None):
+                df = super().to_dataframe(pipelines, process_pipeline)
+                return df.assign(exported_datasets=df["dataset"].nunique())
+
+        ds = FakeDataset(["left_hand", "right_hand"], n_subjects=2, seed=42)
+        evaluation = ev.WithinSessionEvaluation(
+            paradigm=FakeImageryParadigm(), datasets=[ds], hdf5_path=str(tmp_path)
+        )
+        evaluation.results = CustomResults(
+            type(evaluation), type(evaluation.paradigm), hdf5_path=str(tmp_path)
+        )
+        pipes = {"dummy": Dummy(strategy="most_frequent")}
+        ds.subject_list = [1]
+        fresh = evaluation.process(pipes)
+        assert fresh["exported_datasets"].eq(1).all()
+        with h5py.File(evaluation.results.filepath, "r+") as f:
+            group = next(iter(f.values()))
+            group.copy(ds.code, "unrelated")
+        ds.subject_list = [1, 2]
+        partial = evaluation.process(pipes)
+        assert set(partial["dataset"]) == {ds.code}
+        assert set(partial["subject"]) == {"1", "2"}
+        assert partial["exported_datasets"].eq(2).all()
+
     def test_learning_curve_parallel(self, tmp_path):
         """LearningCurve evaluation via parallel process()."""
         evaluation = ev.WithinSessionEvaluation(

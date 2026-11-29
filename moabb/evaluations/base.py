@@ -1515,12 +1515,13 @@ class BaseEvaluation(ABC):
                     self._log_result(res)
                 self._push_results_batch(batch, result_pipelines, process_pipeline)
 
-            # Datasets sharing a pipeline digest share their results group.
-            df = self.results.to_dataframe(
-                pipelines=result_pipelines,
-                process_pipeline=process_pipeline,
-                dataset_code=dataset.code,
-            )
+            export = self.results.to_dataframe
+            if getattr(export, "__func__", None) is Results.to_dataframe:
+                df = export(result_pipelines, process_pipeline, dataset_code=dataset.code)
+            else:
+                # Custom exporters historically see all datasets before filtering.
+                df = export(pipelines=pipelines, process_pipeline=process_pipeline)
+                df = df[df["dataset"] == dataset.code]
             res_per_db.append(df)
 
         return pd.concat(res_per_db, ignore_index=True)
