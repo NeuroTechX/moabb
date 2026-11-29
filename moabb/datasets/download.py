@@ -411,7 +411,9 @@ def data_path(url, sign, path=None, force_update=False, update_path=True, verbos
 
 
 @verbose
-def data_dl(url, sign, path=None, force_update=False, verbose=None, fname=None):
+def data_dl(
+    url, sign, path=None, force_update=False, verbose=None, fname=None, *, known_hash=None
+):
     """Download file from url to specified path.
 
     This function should replace data_path as the MNE will not support the download
@@ -440,12 +442,14 @@ def data_dl(url, sign, path=None, force_update=False, verbose=None, fname=None):
         the filename. Pass this for APIs whose download URLs do not: DSpace
         serves every bitstream from ``.../bitstreams/<uuid>/content``, so
         URL-derived naming would store each one as ``content``.
+    known_hash : str | None
+        Published checksum for Pooch to verify on downloads and cache hits.
+        Defaults to SHA-256 unless prefixed with an algorithm, e.g. ``md5:``.
 
     Returns
     -------
-    path : list of str
-        Local path to the given data file. This path is contained inside a list
-        of length one, for compatibility.
+    path : str
+        Absolute path to the local data file.
     """
     path = Path(get_dataset_path(sign, path))
     key_dest = "MNE-{:s}-data".format(sign.lower())
@@ -488,8 +492,7 @@ def data_dl(url, sign, path=None, force_update=False, verbose=None, fname=None):
         if destination.is_file():
             destination.unlink()
         destination.parent.mkdir(parents=True, exist_ok=True)
-        known_hash = None
-    else:
+    elif known_hash is None:
         known_hash = file_hash(str(destination))
     dlpath = _retrieve_with_physionet_fallback(
         url,
