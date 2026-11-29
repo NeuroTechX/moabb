@@ -111,6 +111,41 @@ def to_result_input(pnames, dsets):
     return dict(zip(pnames, dsets))
 
 
+def test_analyze_computes_combined_statistics_only_for_plots(tmp_path, monkeypatch):
+    from unittest.mock import Mock
+
+    from matplotlib import pyplot as plt
+
+    from moabb.analysis import analyze
+
+    results = pd.DataFrame(
+        [
+            (pipeline, "D", subject, 0.5 + (subject + 1) * offset)
+            for subject in range(4)
+            for pipeline, offset in (("A", 0.01), ("B", 0.02))
+        ],
+        columns=["pipeline", "dataset", "subject", "score"],
+    )
+    combine = Mock(wraps=ma.find_significant_differences)
+    monkeypatch.setattr(ma, "find_significant_differences", combine)
+    analyze(results, str(tmp_path), name="tables", plot=False)
+    combine.assert_not_called()
+    figures = set(plt.get_fignums())
+    try:
+        analyze(results, str(tmp_path), name="plots", plot=True)
+    finally:
+        for figure in set(plt.get_fignums()) - figures:
+            plt.close(figure)
+    combine.assert_called_once()
+    for filename in ("data.csv", "stats.csv"):
+        assert (tmp_path / "tables" / filename).read_bytes() == (
+            tmp_path / "plots" / filename
+        ).read_bytes()
+    for filename in ("scores.pdf", "ordering.pdf"):
+        assert (tmp_path / "plots" / filename).is_file()
+        assert not (tmp_path / "tables" / filename).exists()
+
+
 class TestStats:
     def return_df(self, shape):
         size = shape[0] * shape[1]

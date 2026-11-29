@@ -62,8 +62,8 @@ def analyze(results, out_path, name="analysis", plot=False):
 
     stats = compute_dataset_statistics(results)
     stats.to_csv(os.path.join(analysis_path, "stats.csv"))
-    P, T = find_significant_differences(stats)
     if plot:
+        P, T = find_significant_differences(stats)
         fig, color_dict = plt.score_plot(results)
         fig.savefig(os.path.join(analysis_path, "scores.pdf"))
         fig = plt.summary_plot(P, T, simplify=simplify)
