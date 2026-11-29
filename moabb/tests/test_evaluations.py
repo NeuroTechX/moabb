@@ -3133,8 +3133,15 @@ def test_pipeline_digest_preserves_custom_repr():
             self.calls += 1
             return f"step-{self.calls}"
 
-    expected = get_digest(Pipeline([("process", None), ("clf", CustomStep())]))
-    assert get_pipeline_digest(None, CustomStep()) == expected
+        def __call__(self, X):
+            return X
+
+    for wrap in (
+        lambda step: step,
+        lambda step: make_pipeline(FunctionTransformer(step)),
+    ):
+        expected = get_digest(Pipeline([("process", None), ("clf", wrap(CustomStep()))]))
+        assert get_pipeline_digest(None, wrap(CustomStep())) == expected
 
 
 def test_batch_digests_are_computed_once_per_process(tmp_path, monkeypatch):

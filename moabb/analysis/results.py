@@ -5,6 +5,7 @@ import os.path as osp
 import re
 import warnings
 from datetime import datetime
+from types import FunctionType
 
 import numpy as np
 import pandas as pd
@@ -72,14 +73,46 @@ class _RenderedStep:
         return self.text
 
 
+def _plain_classifier_pipeline(clf, process):
+    """Keep user-defined parameter representations on their original path."""
+    if type(clf) is not Pipeline:
+        return False
+    if process is not None:
+        from moabb.datasets.preprocessing import FixedPipeline
+
+        if type(process) is not FixedPipeline:
+            return False
+
+    scalars = (type(None), bool, int, float, str, bytes, FunctionType)
+    options = clf.get_params(deep=False)
+    steps = options.pop("steps")
+    if type(steps) is not list or any(type(v) not in scalars for v in options.values()):
+        return False
+    for entry in steps:
+        if type(entry) is not tuple or len(entry) != 2:
+            return False
+        name, estimator = entry
+        cls = type(estimator)
+        if (
+            type(name) is not str
+            or not cls.__module__.startswith(("sklearn.", "moabb."))
+            or cls.__repr__ is not BaseEstimator.__repr__
+            or cls.get_params is not BaseEstimator.get_params
+            or any(
+                type(v) not in scalars for v in estimator.get_params(deep=False).values()
+            )
+        ):
+            return False
+    return True
+
+
 def get_pipeline_digest(process_pipeline, clf_pipeline):
     full_pipeline = Pipeline(steps=[("process", process_pipeline), ("clf", clf_pipeline)])
     params = full_pipeline.get_params()
-    # sklearn includes each estimator twice, in "steps" and under its own name.
-    for name, step in full_pipeline.steps:
-        if type(step).__repr__ is BaseEstimator.__repr__:
-            params[name] = _RenderedStep(step)
-    params["steps"] = [(name, params[name]) for name, _ in full_pipeline.steps]
+    if _plain_classifier_pipeline(clf_pipeline, process_pipeline):
+        # sklearn renders this classifier in both "steps" and "clf".
+        params["clf"] = _RenderedStep(clf_pipeline)
+        params["steps"] = [("process", process_pipeline), ("clf", params["clf"])]
     return get_digest(params)
 
 
