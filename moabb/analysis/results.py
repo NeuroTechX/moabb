@@ -370,6 +370,13 @@ class Results:
             Dataframe for selected pipelines when ``work_plan`` is empty.
             ``None`` when there is still work to do.
         """
+        return self._read_work_plan(
+            pipelines, dataset, subjects, process_pipeline, load_scores=True
+        )
+
+    def _read_work_plan(
+        self, pipelines, dataset, subjects, process_pipeline, *, load_scores
+    ):
         digests = _pipeline_digests(pipelines, process_pipeline, pipelines)
         dcode = dataset.code
         with _open_lock_hdf5(self.filepath, "r") as f:
@@ -380,8 +387,10 @@ class Results:
                 if dset is None:
                     computed_subjects[digest] = set()
                     continue
-                ids = dset["id"][:]
-                cached_ids[digest] = ids
+                ids = dset["id"]
+                if load_scores:
+                    ids = ids[:]
+                    cached_ids[digest] = ids
                 computed_subjects[digest] = {
                     s.decode() if isinstance(s, bytes) else str(s) for s in ids[:, 0]
                 }
@@ -397,7 +406,7 @@ class Results:
                 if missing:
                     work_plan[subject] = missing
 
-            if work_plan:
+            if work_plan or not load_scores:
                 return work_plan, None
 
             cached_df = self._to_dataframe_from_file(
@@ -426,9 +435,17 @@ class Results:
             that still need computation. Subjects with all pipelines computed
             are omitted.
         """
-        work_plan, _ = self.batch_not_yet_computed_or_cached_df(
-            pipelines, dataset, subjects, process_pipeline
-        )
+        lookup = self.batch_not_yet_computed_or_cached_df
+        # A replacement may delegate the plan to another result store.
+        if (
+            getattr(lookup, "__func__", None) is not _BATCH_CACHE_LOOKUP
+            or getattr(lookup, "__self__", None) is not self
+        ):
+            work_plan, _ = lookup(pipelines, dataset, subjects, process_pipeline)
+        else:
+            work_plan, _ = self._read_work_plan(
+                pipelines, dataset, subjects, process_pipeline, load_scores=False
+            )
         return work_plan
 
     def not_yet_computed(self, pipelines, dataset, subj, process_pipeline):
@@ -503,8 +520,5 @@ class Results:
 
 
 # Keep the original methods so class-level replacements also use the extension path.
-_RESULT_HOOKS = (
-    Results.batch_not_yet_computed_or_cached_df,
-    Results.add,
-    Results.to_dataframe,
-)
+_BATCH_CACHE_LOOKUP = Results.batch_not_yet_computed_or_cached_df
+_RESULT_HOOKS = (_BATCH_CACHE_LOOKUP, Results.add, Results.to_dataframe)

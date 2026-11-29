@@ -725,6 +725,91 @@ class TestResults:
         )
         assert len(not_yet_computed) == 0
 
+    def test_work_plan_reads_subjects_only(self, monkeypatch):
+        import h5py
+
+        from moabb.analysis import results
+
+        cached = DummyClassifier(strategy="prior")
+        other = DummyClassifier(strategy="most_frequent")
+        pipes = {"cached": cached, "alias": cached, "other": other}
+        dataset, process = d1["dataset"], "process_pipeline"
+        self.obj.add({"cached": [d1, d2], "other": d1}, pipes, process)
+        subjects = [1, 2, "missing"]
+        expected, frame = self.obj.batch_not_yet_computed_or_cached_df(
+            pipes, dataset, subjects, process
+        )
+        assert frame is None
+
+        reads, opens = [], []
+        getitem, open_file = h5py.Dataset.__getitem__, results._open_lock_hdf5
+
+        def read(ds, selection):
+            reads.append((ds.name.rsplit("/", 1)[-1], selection))
+            return getitem(ds, selection)
+
+        def open_result(path, mode):
+            opens.append(mode)
+            return open_file(path, mode)
+
+        def no_frame(*args, **kwargs):
+            pytest.fail("constructed a DataFrame to plan work")
+
+        monkeypatch.setattr(h5py.Dataset, "__getitem__", read)
+        monkeypatch.setattr(results, "_open_lock_hdf5", open_result)
+        monkeypatch.setattr(pd.DataFrame, "__init__", no_frame)
+        assert self.obj.batch_not_yet_computed(pipes, dataset, [1], process) == {}
+        actual = self.obj.batch_not_yet_computed(pipes, dataset, subjects, process)
+        assert list(actual) == list(expected) == [2, "missing"]
+        for subject in expected:
+            assert list(actual[subject]) == list(expected[subject])
+            assert all(actual[subject][name] is pipes[name] for name in expected[subject])
+        assert reads == [("id", (slice(None), 0))] * 4
+        assert opens == ["r", "r"]
+
+    @pytest.mark.parametrize("target", ["subclass", "instance", "class"])
+    def test_plan_delegates_to_combined_hook(self, monkeypatch, target):
+        store = self.obj
+        pipes, subjects, dataset, process = {}, [1], d1["dataset"], "process_pipeline"
+        plan = {1: {"custom": object()}}
+
+        def lookup(self, pipelines, ds, selected, process_pipeline):
+            assert self is store and pipelines is pipes and ds is dataset
+            assert selected is subjects and process_pipeline is process
+            return plan, None
+
+        if target == "subclass":
+
+            class CustomResults(Results):
+                batch_not_yet_computed_or_cached_df = lookup
+
+            store = CustomResults(DummyEvaluation, DummyParadigm, suffix="test")
+        elif target == "instance":
+
+            def instance_lookup(pipelines, ds, selected, process_pipeline):
+                return lookup(store, pipelines, ds, selected, process_pipeline)
+
+            monkeypatch.setattr(
+                store, "batch_not_yet_computed_or_cached_df", instance_lookup
+            )
+        else:
+            monkeypatch.setattr(Results, "batch_not_yet_computed_or_cached_df", lookup)
+        assert store.batch_not_yet_computed(pipes, dataset, subjects, process) is plan
+
+    def test_work_plan_uses_rebound_store(self, tmp_path, monkeypatch):
+        other = Results(DummyEvaluation, DummyParadigm, hdf5_path=tmp_path)
+        pipes = to_pipeline_dict(["cached"])
+        other.add({"cached": d1}, pipes, "process_pipeline")
+        monkeypatch.setattr(
+            self.obj,
+            "batch_not_yet_computed_or_cached_df",
+            other.batch_not_yet_computed_or_cached_df,
+        )
+        assert (
+            self.obj.batch_not_yet_computed(pipes, d1["dataset"], [1], "process_pipeline")
+            == {}
+        )
+
     def test_can_add_multiple_pipelines(self):
         _in = to_result_input(["a", "b", "c"], [d1, d1, d2])
         self.obj.add(_in, to_pipeline_dict(["a", "b", "c"]), "process_pipeline")
