@@ -4,6 +4,7 @@ import tempfile
 import unittest
 from math import ceil
 
+import mne
 import numpy as np
 import pandas as pd
 import pytest
@@ -1744,6 +1745,33 @@ def _two_systems():
         code="CompoundDatasetTwoSystems",
         interval=a.interval,
     )
+
+
+@pytest.mark.parametrize("ignore", [False, True])
+@pytest.mark.parametrize("stim", [False, True])
+def test_p300_grouped_codes_reach_labels_and_epochs(monkeypatch, ignore, stim):
+    dataset = FakeDataset(["Target", "NonTarget"], paradigm="p300", n_subjects=1)
+    # Code 1 is also the output Target code, but is a recorded NonTarget.
+    dataset.event_id = {"Target": [11, 12], "NonTarget": [1, 14]}
+    raw = mne.io.RawArray(
+        np.zeros((2, 1200)), mne.create_info(["Cz", "STI"], 100, ["eeg", "stim"])
+    )
+    labels = ["Target", "NonTarget", "Target", "NonTarget"]
+    if stim:
+        raw.add_events([[100, 0, 11], [300, 0, 1], [500, 0, 12], [700, 0, 14]], "STI")
+    else:
+        raw.drop_channels(["STI"])
+        raw.set_annotations(mne.Annotations([1, 3, 5, 7], [0] * 4, labels))
+    monkeypatch.setattr(
+        dataset, "_get_single_subject_data", lambda subject: {"0": {"0": raw}}
+    )
+    epochs, y, metadata = P300(ignore_relabelling=ignore, tmax=0.3).get_data(
+        dataset, return_epochs=True
+    )
+    expected = ([11, 1, 12, 14] if stim else [11, 1, 11, 1]) if ignore else [1, 0, 1, 0]
+    assert epochs.events[:, 2].tolist() == expected
+    assert list(y) == labels
+    assert len(metadata) == 4
 
 
 def test_recordings_of_different_shapes_give_nested_trials():

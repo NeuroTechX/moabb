@@ -564,16 +564,27 @@ class FixedTransformer(TransformerMixin, BaseEstimator):
         )
 
 
+def _event_codes(value):
+    return value if isinstance(value, (list, tuple, np.ndarray)) else (value,)
+
+
 def _get_event_id_values(event_id):
     if not event_id:
         return []
-    out = []
-    for val in event_id.values():
-        if isinstance(val, (list, tuple, np.ndarray)):
-            out.extend(int(x) for x in val)
-        else:
-            out.append(int(val))
-    return out
+    return [int(code) for value in event_id.values() for code in _event_codes(value)]
+
+
+def _annotation_event_id(event_id):
+    # A class-name annotation carries no information about its original trigger.
+    # Use the first configured code to represent the class in MNE's events array.
+    mapping = {}
+    for name, value in event_id.items():
+        codes = _event_codes(value)
+        if len(codes):
+            if not isinstance(codes[0], (int, np.integer)):
+                raise ValueError("Annotation event codes must be integers.")
+            mapping[name] = int(codes[0])
+    return mapping
 
 
 def _get_stim_channels(info):
@@ -594,14 +605,9 @@ def _format_event_names(event_id):
 
 
 def _compute_events_desc(event_id):
-    ret = {}
-    for ev in event_id:
-        codes = event_id[ev]
-        if not isinstance(codes, list):
-            codes = [codes]
-        for code in codes:
-            ret[code] = ev
-    return ret
+    return {
+        code: name for name, value in event_id.items() for code in _event_codes(value)
+    }
 
 
 def _is_preserved_annotation(description) -> bool:
@@ -697,13 +703,8 @@ class SetRawAnnotations(FixedTransformer):
                     "No stim channel nor annotations found, skipping setting annotations."
                 )
                 return raw
-            if not all(isinstance(mrk, int) for mrk in self.event_id.values()):
-                raise ValueError(
-                    "When no stim channel is present, event_id values must be integers (not lists)."
-                )
-
             events, _ = mne.events_from_annotations(
-                raw, event_id=self.event_id, verbose=False
+                raw, event_id=_annotation_event_id(self.event_id), verbose=False
             )
         else:
             events = mne.find_events(
@@ -752,7 +753,9 @@ class RawToEvents(FixedTransformer):
     Parameters
     ----------
     event_id : dict
-        Mapping of event names to codes.
+        Mapping of event names to a code or a list of codes. A stimulus
+        channel retains the recorded code. When only a class-name annotation
+        is available, its first configured code represents the class.
     interval : tuple of (float, float)
         Dataset interval.
     overlap : float | None
@@ -763,7 +766,7 @@ class RawToEvents(FixedTransformer):
 
     def __init__(
         self,
-        event_id: dict[str, int],
+        event_id: dict[str, Union[int, List[int]]],
         interval: Tuple[float, float],
         overlap=None,
         window_length=None,
@@ -811,7 +814,7 @@ class RawToEvents(FixedTransformer):
         else:
             try:
                 events, _ = mne.events_from_annotations(
-                    raw, event_id=self.event_id, verbose=False
+                    raw, event_id=_annotation_event_id(self.event_id), verbose=False
                 )
                 offset = int(self.interval[0] * raw.info["sfreq"])
                 events[:, 0] -= offset  # return the original events onset
@@ -823,7 +826,8 @@ class RawToEvents(FixedTransformer):
 
     def transform(self, raw, y=None):
         events = self._find_events(raw)
-        events = _unsafe_pick_events(events, list(self.event_id.values()))
+        include = _get_event_id_values(self.event_id)
+        events = _unsafe_pick_events(events, include)
         if self.overlap is not None and len(events) >= 1:
             sfreq = raw.info["sfreq"]
             events = _generate_sliding_window_events(
@@ -834,12 +838,20 @@ class RawToEvents(FixedTransformer):
                 self.interval,
                 tmin=self.tmin,
             )
-            events = _unsafe_pick_events(events, list(self.event_id.values()))
+            events = _unsafe_pick_events(events, include)
         return events
 
 
+def _is_binary_p300(event_id):
+    return (
+        event_id.keys() == {"Target", "NonTarget"}
+        and isinstance(event_id["Target"], list)
+        and isinstance(event_id["NonTarget"], list)
+    )
+
+
 class RawToEventsP300(RawToEvents):
-    """P300-specific :class:`RawToEvents` that may merge stimulus codes with :func:`mne.merge_events`."""
+    """Extract P300 events and optionally merge target and non-target trigger codes."""
 
     def __init__(self, event_id, interval, ignore_relabelling=False):
         self.ignore_relabelling = ignore_relabelling
@@ -850,20 +862,13 @@ class RawToEventsP300(RawToEvents):
 
     def transform(self, raw, y=None):
         events = self._find_events(raw)
-        event_id = self.event_id
-        if (
-            not self.ignore_relabelling
-            and "Target" in event_id
-            and "NonTarget" in event_id
-            and isinstance(event_id["Target"], list)
-            and isinstance(event_id["NonTarget"], list)
-        ):
-            event_id_new = {"Target": 1, "NonTarget": 0}
-            events = mne.merge_events(events, event_id["Target"], 1)
-            events = mne.merge_events(events, event_id["NonTarget"], 0)
-            event_id = event_id_new
-        ret = _unsafe_pick_events(events, _get_event_id_values(self.event_id))
-        return ret
+        if self.ignore_relabelling or not _is_binary_p300(self.event_id):
+            return _unsafe_pick_events(events, _get_event_id_values(self.event_id))
+        target = np.isin(events[:, 2], self.event_id["Target"])
+        keep = target | np.isin(events[:, 2], self.event_id["NonTarget"])
+        events = events[keep]
+        events[:, 2] = target[keep]
+        return events
 
 
 class RawToFixedIntervalEvents(FixedTransformer):
@@ -951,7 +956,7 @@ class RawToEpochs(FixedTransformer):
 
     def __init__(
         self,
-        event_id: Dict[str, int],
+        event_id: Dict[str, Union[int, List[int]]],
         tmin: float,
         tmax: float,
         baseline: Tuple[float, float],
