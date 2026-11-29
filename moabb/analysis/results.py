@@ -1,4 +1,3 @@
-import functools
 import hashlib
 import importlib.util
 import os
@@ -65,10 +64,30 @@ def get_digest(obj):
     return hashlib.md5(get_string_rep(obj)).hexdigest()
 
 
-@functools.lru_cache(maxsize=512)
 def get_pipeline_digest(process_pipeline, clf_pipeline):
     full_pipeline = Pipeline(steps=[("process", process_pipeline), ("clf", clf_pipeline)])
     return get_digest(full_pipeline)
+
+
+class _EvaluationPipelines(dict):
+    """Snapshot the input digests for one dataset's planning, writes and export."""
+
+    def __init__(self, pipelines, process_pipeline, dataset_code):
+        super().__init__(pipelines)
+        self.dataset_code = dataset_code
+        self.process_pipeline = process_pipeline
+        self.digests = _pipeline_digests(pipelines, process_pipeline, pipelines)
+
+
+def _pipeline_digests(pipelines, process_pipeline, names):
+    if (
+        isinstance(pipelines, _EvaluationPipelines)
+        and process_pipeline is pipelines.process_pipeline
+    ):
+        return {name: pipelines.digests[name] for name in names}
+    return {
+        name: get_pipeline_digest(process_pipeline, pipelines[name]) for name in names
+    }
 
 
 class Results:
@@ -137,18 +156,14 @@ class Results:
         )
 
         os.makedirs(osp.dirname(self.filepath), exist_ok=True)
-        self.filepath = self.filepath
 
-        if overwrite:
-            with _open_lock_hdf5(self.filepath, "w") as f:
-                f.attrs["create_time"] = np.bytes_(
-                    "{:%Y-%m-%d, %H:%M}".format(datetime.now())
-                )
-        elif not osp.isfile(self.filepath):
-            with _open_lock_hdf5(self.filepath, "w") as f:
-                f.attrs["create_time"] = np.bytes_(
-                    "{:%Y-%m-%d, %H:%M}".format(datetime.now())
-                )
+        if overwrite or not osp.isfile(self.filepath):
+            # Another writer may populate the file before we obtain the lock.
+            with _open_lock_hdf5(self.filepath, "w" if overwrite else "a") as f:
+                if "create_time" not in f.attrs:
+                    f.attrs["create_time"] = np.bytes_(
+                        datetime.now().strftime("%Y-%m-%d, %H:%M")
+                    )
 
     def add(self, results, pipelines, process_pipeline):  # noqa: C901
         """Add results."""
@@ -175,10 +190,7 @@ class Results:
         else:
             n_cols = 5
 
-        digests = {
-            name: get_pipeline_digest(process_pipeline, pipelines[name])
-            for name in results
-        }
+        digests = _pipeline_digests(pipelines, process_pipeline, results)
         add_cols_tuple = tuple(self.additional_columns)
         n_add_cols = len(add_cols_tuple)
 
@@ -272,7 +284,7 @@ class Results:
                     cc_ds[old_len:new_len] = cc_names_batch
 
     @staticmethod
-    def _to_dataframe_from_file(f, digests=None, dataset_code=None):
+    def _to_dataframe_from_file(f, digests=None, dataset_code=None, cached_ids=None):
         df_list = []
         if digests is not None:
             digest_items = [(d, f[d]) for d in dict.fromkeys(digests) if d in f]
@@ -290,7 +302,7 @@ class Results:
 
             for dname, dset in dset_items:
                 array = dset["data"][:]
-                ids = dset["id"][:]
+                ids = cached_ids[_digest] if cached_ids is not None else dset["id"][:]
                 cols = [
                     c.decode() if isinstance(c, bytes) else str(c)
                     for c in dset.attrs["columns"]
@@ -329,17 +341,21 @@ class Results:
         # get the list of pipeline hash
         digests = None
         if pipelines is not None and process_pipeline is not None:
-            digests = [
-                get_pipeline_digest(process_pipeline, pipelines[name])
-                for name in pipelines
-            ]
+            digests = _pipeline_digests(pipelines, process_pipeline, pipelines).values()
         elif pipelines is not None or process_pipeline is not None:
             raise ValueError(
                 "Either both of none of pipelines and process_pipeline must be specified."
             )
 
         with _open_lock_hdf5(self.filepath, "r") as f:
-            return self._to_dataframe_from_file(f, digests=digests)
+            dataset_code = (
+                pipelines.dataset_code
+                if isinstance(pipelines, _EvaluationPipelines)
+                else None
+            )
+            return self._to_dataframe_from_file(
+                f, digests=digests, dataset_code=dataset_code
+            )
 
     def batch_not_yet_computed_or_cached_df(
         self, pipelines, dataset, subjects, process_pipeline
@@ -354,34 +370,29 @@ class Results:
             Dataframe for selected pipelines when ``work_plan`` is empty.
             ``None`` when there is still work to do.
         """
-        digests = {
-            name: get_pipeline_digest(process_pipeline, pipeline)
-            for name, pipeline in pipelines.items()
-        }
+        digests = _pipeline_digests(pipelines, process_pipeline, pipelines)
         dcode = dataset.code
         with _open_lock_hdf5(self.filepath, "r") as f:
+            cached_ids = {}
             computed_subjects = {}
-            for name, digest in digests.items():
-                if digest in f:
-                    pipe_grp = f[digest]
-                    if dcode in pipe_grp:
-                        dset = pipe_grp[dcode]
-                        computed_subjects[name] = {
-                            s.decode("utf-8") if isinstance(s, bytes) else str(s)
-                            for s in dset["id"][:, 0]
-                        }
-                    else:
-                        computed_subjects[name] = set()
-                else:
-                    computed_subjects[name] = set()
+            for digest in dict.fromkeys(digests.values()):
+                dset = f.get(f"{digest}/{dcode}")
+                if dset is None:
+                    computed_subjects[digest] = set()
+                    continue
+                ids = dset["id"][:]
+                cached_ids[digest] = ids
+                computed_subjects[digest] = {
+                    s.decode() if isinstance(s, bytes) else str(s) for s in ids[:, 0]
+                }
 
             work_plan = {}
             for subject in subjects:
                 subj_str = str(subject)
                 missing = {
                     name: pipelines[name]
-                    for name in pipelines
-                    if subj_str not in computed_subjects[name]
+                    for name, digest in digests.items()
+                    if subj_str not in computed_subjects[digest]
                 }
                 if missing:
                     work_plan[subject] = missing
@@ -390,7 +401,7 @@ class Results:
                 return work_plan, None
 
             cached_df = self._to_dataframe_from_file(
-                f, digests=list(digests.values()), dataset_code=dcode
+                f, digests=digests.values(), dataset_code=dcode, cached_ids=cached_ids
             )
             return work_plan, cached_df
 
@@ -489,3 +500,11 @@ class Results:
                     # if dataset, check for subject
                     dset = pipe_grp[dataset.code]
                     return str(subject).encode("utf-8") in dset["id"][:, 0]
+
+
+# Keep the original methods so class-level replacements also use the extension path.
+_RESULT_HOOKS = (
+    Results.batch_not_yet_computed_or_cached_df,
+    Results.add,
+    Results.to_dataframe,
+)

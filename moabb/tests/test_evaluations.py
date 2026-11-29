@@ -2200,6 +2200,108 @@ class TestParallelProcess:
         assert after_counts[str(cached_target)] == before_counts[str(cached_target)]
         assert after_counts[str(missing_target)] == ds.n_sessions
 
+    def test_partial_and_complete_hits_return_selected_legacy_schema(self, tmp_path):
+        import h5py
+
+        ds = FakeDataset(["left_hand", "right_hand"], n_subjects=2, seed=42)
+        evaluation = ev.WithinSessionEvaluation(
+            paradigm=FakeImageryParadigm(), datasets=[ds], hdf5_path=str(tmp_path)
+        )
+        pipes = {"dummy": Dummy(strategy="most_frequent")}
+        ds.subject_list = [1]
+        evaluation.process(pipes)
+        with h5py.File(evaluation.results.filepath, "r+") as f:
+            group = next(iter(f.values()))
+            group.copy(ds.code, "unrelated")
+            other = group["unrelated"]
+            cols = list(other.attrs["columns"])
+            cols[0] = "other_score"
+            other.attrs.modify("columns", cols)
+            target = group[ds.code]
+            # Old files stored only score, time and samples.
+            data = target["data"][:, :3]
+            del target["data"]
+            target.create_dataset("data", data=data, maxshape=(None, 3))
+            del target.attrs["columns"]
+            target.attrs["columns"] = ["score", "time", "samples"]
+
+        ds.subject_list = [1, 2]
+        partial = evaluation.process(pipes)
+        complete = evaluation.process(pipes)
+        pd.testing.assert_frame_equal(partial, complete)
+        assert set(partial["subject"]) == {"1", "2"}
+        assert partial[["samples_test", "n_classes"]].isna().all().all()
+        assert "other_score" not in partial
+        assert "other_score" in evaluation.get_results()
+
+    def test_custom_results_export_receives_all_datasets(self, tmp_path):
+        import h5py
+
+        from moabb.analysis import Results
+
+        class CustomResults(Results):
+            def batch_not_yet_computed_or_cached_df(self, pipelines, *args):
+                assert pipelines is pipes
+                pipelines.setdefault("dummy", Dummy(strategy="most_frequent"))
+                return super().batch_not_yet_computed_or_cached_df(pipelines, *args)
+
+            def add(self, results, pipelines, process_pipeline):
+                assert pipelines is pipes
+                return super().add(results, pipelines, process_pipeline)
+
+            def to_dataframe(self, pipelines=None, process_pipeline=None):
+                assert pipelines is pipes
+                df = super().to_dataframe(pipelines, process_pipeline)
+                return df.assign(exported_datasets=df["dataset"].nunique())
+
+        ds = FakeDataset(["left_hand", "right_hand"], n_subjects=2, seed=42)
+        evaluation = ev.WithinSessionEvaluation(
+            paradigm=FakeImageryParadigm(), datasets=[ds], hdf5_path=str(tmp_path)
+        )
+        evaluation.results = CustomResults(
+            type(evaluation), type(evaluation.paradigm), hdf5_path=str(tmp_path)
+        )
+        pipes = {}
+        ds.subject_list = [1]
+        fresh = evaluation.process(pipes)
+        assert fresh["exported_datasets"].eq(1).all()
+        with h5py.File(evaluation.results.filepath, "r+") as f:
+            group = next(iter(f.values()))
+            group.copy(ds.code, "unrelated")
+        ds.subject_list = [1, 2]
+        partial = evaluation.process(pipes)
+        assert set(partial["dataset"]) == {ds.code}
+        assert set(partial["subject"]) == {"1", "2"}
+        assert partial["exported_datasets"].eq(2).all()
+
+    def test_replaced_export_and_evaluation_write_receive_original_pipelines(
+        self, tmp_path, monkeypatch
+    ):
+        from moabb.analysis import Results
+
+        original_export = Results.to_dataframe
+
+        def export(store, pipelines=None, process_pipeline=None):
+            assert pipelines is pipes
+            return original_export(store, pipelines, process_pipeline).assign(custom=True)
+
+        class CustomEvaluation(ev.WithinSessionEvaluation):
+            def _push_results_batch(self, results, pipelines, process_pipeline):
+                assert pipelines is pipes
+                return super()._push_results_batch(results, pipelines, process_pipeline)
+
+        ds = FakeDataset(["left_hand", "right_hand"], n_subjects=1, seed=42)
+        pipes = {"dummy": Dummy(strategy="prior")}
+        for evaluation_class in (CustomEvaluation, ev.WithinSessionEvaluation):
+            evaluation = evaluation_class(
+                paradigm=FakeImageryParadigm(), datasets=[ds], hdf5_path=str(tmp_path)
+            )
+            if evaluation_class is ev.WithinSessionEvaluation:
+                monkeypatch.setattr(Results, "to_dataframe", export)
+            result = evaluation.process(pipes)
+            assert len(result) == ds.n_sessions
+        assert result["custom"].all()
+
     def test_learning_curve_parallel(self, tmp_path):
         """LearningCurve evaluation via parallel process()."""
         evaluation = ev.WithinSessionEvaluation(
@@ -2968,6 +3070,7 @@ def test_results_pushed_per_subject_batch(tmp_path, monkeypatch):
     original_add = evaluation.results.add
 
     def spy_add(results, pipelines, process_pipeline):
+        assert pipelines is pipes
         pushed.append(
             sorted(
                 {
@@ -2988,6 +3091,30 @@ def test_results_pushed_per_subject_batch(tmp_path, monkeypatch):
         (name, str(s)) for name in pipes for s in ds.subject_list
     )
     assert len(results) == 3 * 2 * 2  # subjects x sessions x pipelines
+
+    pushed.clear()
+    pipes["b"].set_params(functiontransformer__func=None)
+    evaluation.process(pipes)
+    assert [batch[0][0] for batch in pushed] == ["b"] * len(ds.subject_list)
+
+
+def test_batch_digests_are_computed_once_per_process(tmp_path, monkeypatch):
+    from unittest.mock import Mock
+
+    import moabb.analysis.results as results_module
+
+    ds = FakeDataset(["left_hand", "right_hand"], n_subjects=3, seed=7)
+    evaluation = ev.WithinSessionEvaluation(
+        paradigm=FakeImageryParadigm(), datasets=[ds], hdf5_path=str(tmp_path)
+    )
+    pipes = {"a": Dummy(strategy="prior"), "b": Dummy(strategy="most_frequent")}
+    digest = Mock(wraps=results_module.get_pipeline_digest)
+    monkeypatch.setattr(results_module, "get_pipeline_digest", digest)
+    evaluation.process(pipes)
+    assert digest.call_count == len(pipes)
+    pipes["a"].set_params(strategy="stratified", random_state=42)
+    evaluation.process(pipes)
+    assert digest.call_count == 2 * len(pipes)
 
 
 def test_streamed_results_match_without_return_as(tmp_path, monkeypatch):
