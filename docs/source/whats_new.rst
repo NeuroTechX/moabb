@@ -100,6 +100,7 @@ Requirements
 
 Bugs
 ~~~~
+- Fix :func:`moabb.analysis.meta_analysis.compute_pvals_perm` p-values that were too small when permuted sums tie with the observed sum, which is common for accuracy-type scores: floating-point rounding dropped the ties from the count. The comparison now uses a tolerance relative to the summed absolute differences, so exact and randomized p-values correctly include tied permutations.
 - Fix :class:`moabb.evaluations.CrossSubjectEvaluation` raising ``ValueError`` when both ``n_splits`` and ``random_state`` are set. scikit-learn's ``GroupKFold`` refuses a seed while ``shuffle`` is False, so the seed is no longer passed in that case and the folds stay the same (by `ptlnextdoor`_).
 - Fix :class:`moabb.datasets.RomaniBF2025ERP` unpacking ``BIDS.zip`` outside its own cache folder, which left the loader unable to find subjects (:gh:`1372` by `Don Yin`_).
 - Importing :mod:`moabb.analysis.plotting` no longer changes the global matplotlib style of the whole process. It used to call ``seaborn.set_theme`` at import time, so every figure of a program that imported it got a serif font, grid lines and zero-length ticks (39 ``rcParams`` changed), which forced downstream tutorials, e.g. braindecode's, to call ``plt.rcdefaults()``. MOABB's plotting functions now apply the MOABB style only while they draw, through ``plt.rc_context``, and their figures are pixel-identical to before; ``moabb.analysis.style.set_moabb_defaults()`` still applies the style globally for anyone who wants it (:gh:`1370` by `Bruno Aristimunha`_).
