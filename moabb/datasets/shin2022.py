@@ -175,9 +175,7 @@ class Shin2022(BaseDataset):
             detected_paradigm="imagery", imagery_tasks=["right_hand", "left_hand"]
         ),
         data_structure=DataStructureMetadata(
-            n_trials=2640,
-            trials_context="10 subjects x 11 runs x 24 trials (12 left / 12 right)",
-            n_trials_per_class={"right_hand": 12, "left_hand": 12},
+            trials_context="The paper reports 10 runs x 24 trials (12 per class). Whether the archive contains an additional distinct NT0 run is unconfirmed."
         ),
         signal_processing=SignalProcessingMetadata(
             frequency_bands={"alpha": [8.0, 12.0]},
