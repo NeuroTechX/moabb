@@ -8,6 +8,7 @@ import pandas as pd
 import pytest
 import scipy.stats as stats
 from matplotlib.pyplot import Figure
+from sklearn.dummy import DummyClassifier
 
 import moabb.analysis.meta_analysis as ma
 from moabb import benchmark
@@ -110,6 +111,41 @@ def to_result_input(pnames, dsets):
     return dict(zip(pnames, dsets))
 
 
+def test_analyze_computes_combined_statistics_only_for_plots(tmp_path, monkeypatch):
+    from unittest.mock import Mock
+
+    from matplotlib import pyplot as plt
+
+    from moabb.analysis import analyze
+
+    results = pd.DataFrame(
+        [
+            (pipeline, "D", subject, 0.5 + (subject + 1) * offset)
+            for subject in range(4)
+            for pipeline, offset in (("A", 0.01), ("B", 0.02))
+        ],
+        columns=["pipeline", "dataset", "subject", "score"],
+    )
+    combine = Mock(wraps=ma.find_significant_differences)
+    monkeypatch.setattr(ma, "find_significant_differences", combine)
+    analyze(results, str(tmp_path), name="tables", plot=False)
+    combine.assert_not_called()
+    figures = set(plt.get_fignums())
+    try:
+        analyze(results, str(tmp_path), name="plots", plot=True)
+    finally:
+        for figure in set(plt.get_fignums()) - figures:
+            plt.close(figure)
+    combine.assert_called_once()
+    for filename in ("data.csv", "stats.csv"):
+        assert (tmp_path / "tables" / filename).read_bytes() == (
+            tmp_path / "plots" / filename
+        ).read_bytes()
+    for filename in ("scores.pdf", "ordering.pdf"):
+        assert (tmp_path / "plots" / filename).is_file()
+        assert not (tmp_path / "tables" / filename).exists()
+
+
 class TestStats:
     def return_df(self, shape):
         size = shape[0] * shape[1]
@@ -120,6 +156,22 @@ class TestStats:
         P = ma.compute_pvals_wilcoxon(self.return_df((60, 5)))
         assert np.allclose(np.tril(P), 0), P
 
+    @pytest.mark.parametrize("n_subjects", [12, 24, 51])
+    def test_wilcoxon_mixed_rank_patterns_match_scalar(self, n_subjects):
+        rows = np.arange(n_subjects)
+        scores = pd.DataFrame(
+            {"untied": rows / 64, "a": rows % 3 / 4, "b": rows % 3 / 4 + 0.25}
+        )
+        order = ["b", "untied", "a"]
+        actual = ma.compute_pvals_wilcoxon(scores, order)
+        for i, left in enumerate(order):
+            for j, right in enumerate(order):
+                if i != j:
+                    expected = stats.wilcoxon(
+                        scores[left] - scores[right], alternative="greater"
+                    ).pvalue
+                    assert actual[i, j] == np.clip(expected, ma._P_FLOOR, ma._P_CEIL)
+
     def test_perm_exhaustive(self):
         n_samples = 6
         data = (
@@ -129,6 +181,12 @@ class TestStats:
         pvals = ma.compute_pvals_perm(data)
         assert np.all(pvals == 1 - 1 / n_perms), (
             f"P-values should be equal to 1 - 1/n_perms {pvals}"
+        )
+
+    def test_exact_permutations_with_cancelling_differences(self):
+        scores = pd.DataFrame({"a": [0, 1, 0, 1], "b": [1, 0, 1, 0]})
+        np.testing.assert_array_equal(
+            ma.compute_pvals_perm(scores), np.array([[15, 11], [11, 15]]) / 16
         )
 
     def test_perm_exhaustive_counts_tied_permutations(self):
@@ -618,6 +676,31 @@ class TestLowestSubjectScores:
             )
 
 
+def test_concurrent_cache_initialization_preserves_scores(tmp_path, monkeypatch):
+    from moabb.analysis import results
+
+    open_file = results._open_lock_hdf5
+
+    def open_after_first_writer(path, mode):
+        # Another evaluation wins the lock after both saw a missing file.
+        monkeypatch.setattr(results, "_open_lock_hdf5", open_file)
+        first = Results(DummyEvaluation, DummyParadigm, hdf5_path=tmp_path)
+        first.add({"a": d1}, to_pipeline_dict(["a"]), "process_pipeline")
+        with open_file(path, "r+") as f:
+            f.attrs["create_time"] = "original creation time"
+        return open_file(path, mode)
+
+    monkeypatch.setattr(results, "_open_lock_hdf5", open_after_first_writer)
+    second = Results(DummyEvaluation, DummyParadigm, hdf5_path=tmp_path)
+    np.testing.assert_allclose(second.to_dataframe()["score"], [d1["score"]])
+    with open_file(second.filepath, "r") as f:
+        assert f.attrs["create_time"] == "original creation time"
+
+    reset = Results(DummyEvaluation, DummyParadigm, hdf5_path=tmp_path, overwrite=True)
+    with open_file(reset.filepath, "r") as f:
+        assert len(f) == 0
+
+
 class TestResults:
     def setup_method(self, method):
         self.obj = Results(
@@ -672,6 +755,30 @@ class TestResults:
             np.unique(df["pipeline"]),
         )
         assert df.shape[0] == 6, df.shape[0]
+
+    def test_dataset_export_and_mutable_pipeline(self):
+        process = "process_pipeline"
+        pipeline = DummyClassifier(strategy="prior")
+        pipes = {"clf": pipeline}
+        dataset = d1["dataset"]
+        other = FakeDataset(["d3", "d4"])
+        self.obj.add({"clf": d1}, pipes, process)
+        self.obj.add({"clf": dict(d1, dataset=other)}, pipes, process)
+        all_rows = self.obj.to_dataframe(pipes, process)
+        _, selected = self.obj.batch_not_yet_computed_or_cached_df(
+            pipes, dataset, [d1["subject"]], process
+        )
+        pd.testing.assert_frame_equal(
+            selected, all_rows[all_rows.dataset == dataset.code].reset_index(drop=True)
+        )
+        assert len(selected) == 1 and len(all_rows) == 2
+
+        pipeline.set_params(strategy="most_frequent")
+        plan, cached = self.obj.batch_not_yet_computed_or_cached_df(
+            pipes, dataset, [d1["subject"]], process
+        )
+        assert cached is None
+        assert plan == {d1["subject"]: pipes}
 
     def test_add_results_without_carbon_emission(self):
         """Test adding results that don't have carbon_emission key."""

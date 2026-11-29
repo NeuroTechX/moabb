@@ -191,15 +191,22 @@ def compute_pvals_wilcoxon(df, order=None):
             has_ties = (abs_sorted[1:] == abs_sorted[:-1]).any(axis=0)
         else:
             has_ties = np.zeros(d_act.shape[1], dtype=bool)
-        batchable = ~has_zero & ~has_ties
+        # SciPy chooses the automatic method across the whole input array.
+        # Group pairs by zeros and tied ranks to match its one-pair decisions.
+        untied = ~has_zero & ~has_ties
+        groups = [untied]
         p_act = np.empty(d_act.shape[1])
-        if batchable.any():
-            p_act[batchable] = stats.wilcoxon(
-                d_act[:, batchable], alternative="greater", axis=0
-            ).pvalue
-        if (~batchable).any():
-            for idx in np.flatnonzero(~batchable):
-                p_act[idx] = stats.wilcoxon(d_act[:, idx], alternative="greater")[1]
+        if d_act.shape[0] > 13:
+            groups.extend((has_ties & ~has_zero, has_zero))
+        else:
+            # For small tied samples SciPy may enumerate all sign permutations.
+            for idx in np.flatnonzero(~untied):
+                p_act[idx] = stats.wilcoxon(d_act[:, idx], alternative="greater").pvalue
+        for group in groups:
+            if group.any():
+                p_act[group] = stats.wilcoxon(
+                    d_act[:, group], alternative="greater", axis=0
+                ).pvalue
         out[active] = np.clip(p_act, _P_FLOOR, _P_CEIL)
     return out
 
@@ -234,8 +241,11 @@ def _pairedttest_exact(data):
     if data.dtype == np.float16:
         data = data.astype(np.float64)
     n_subj = data.shape[0]
-    threshold = _permutation_threshold(data)
     nperms = 1 << n_subj
+    if not np.any(data):
+        # Every sign assignment ties, including in single-pipeline reports.
+        return np.full(data.shape[1:], (nperms - 1) / nperms)
+    threshold = _permutation_threshold(data)
     bits = (
         np.arange(nperms, dtype=np.uint32)[:, None]
         >> np.arange(n_subj - 1, -1, -1, dtype=np.uint32)
