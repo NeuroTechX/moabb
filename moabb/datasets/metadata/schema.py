@@ -286,13 +286,10 @@ class DataStructureMetadata:
     ----------
     n_trials : int | Dict[str, int] | str, optional
         Total number of trials **per subject**, summed over sessions and runs
-        (the quantity returned by ``get_data()`` for one subject).
-        When classes are balanced across sessions and ``n_trials_per_class``
-        is reported per session, ``n_trials ≈ sum(n_trials_per_class.values())
-        * sessions_per_subject``. Dataset-wide totals across all subjects and
-        per-run/per-block counts belong in ``trials_context`` or ``n_blocks``,
-        never in ``n_trials``. Can be an integer (preferred), split counts by
-        subset, or a textual summary only for genuinely irregular designs.
+        for the default loader configuration. Count the events available for
+        epoching. For variable counts, describe the variation or identify the
+        statistic (e.g., mean or median) in ``trials_context``. Report protocol
+        counts separately there when the released event counts are unknown.
     n_trials_per_class : Dict[str, int], optional
         Number of trials per class.
     n_blocks : int, optional

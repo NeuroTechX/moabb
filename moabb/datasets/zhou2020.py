@@ -295,7 +295,9 @@ def _make_metadata(cohort=None):
         ),
         data_structure=DataStructureMetadata(
             n_trials=7 * 6 * 40,
-            trials_context=(f"{which} x 7 sessions x 6 runs x 40 trials = {n_trials}"),
+            trials_context=(
+                f"Nominal protocol: {which} x 7 sessions x 6 runs x 40 trials = {n_trials}; the number of runs is approximate."
+            ),
         ),
         signal_processing=SignalProcessingMetadata(
             classifiers=["SVM"],

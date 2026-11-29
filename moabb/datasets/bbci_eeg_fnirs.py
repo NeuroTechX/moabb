@@ -544,7 +544,7 @@ class Shin2017A(BaseShin2017):
         ),
         data_structure=DataStructureMetadata(
             n_trials=60,
-            n_trials_per_class={"left_hand": 10, "right_hand": 10},
+            n_trials_per_class={"left_hand": 30, "right_hand": 30},
             n_blocks=10,
             trials_context="3 sessions x 20 trials (10 per class per session, 30 total per class). 10 blocks per session, each block containing 2 trials (one left, one right hand MI) randomized",
         ),
@@ -864,7 +864,7 @@ class Shin2017B(BaseShin2017):
         ),
         data_structure=DataStructureMetadata(
             n_trials=60,
-            n_trials_per_class={"mental_arithmetic": 10, "rest": 10},
+            n_trials_per_class={"subtraction": 30, "rest": 30},
             trials_context="3 sessions x 20 trials (10 per condition per session, 30 total per condition). Each session: 1 min pre-experiment rest + 20 trials + 1 min post-experiment rest. Trial: 2s visual instruction + 10s task + 15-17s random rest",
         ),
         abstract="Open access dataset for hybrid brain-computer interfaces using EEG and NIRS. Includes two experiments: (1) left vs right hand motor imagery, (2) mental arithmetic vs resting state. Dataset validated using baseline signal analysis showing hybrid approach enhances discrimination of mental states. Also includes motion artifacts and physiological data for wide range of validation approaches.",

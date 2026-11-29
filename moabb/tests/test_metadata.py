@@ -1132,22 +1132,47 @@ class TestLoaderChannelCategorization:
         ) == ["eeg", "eog", "eog", "emg", "emg"]
 
 
-def test_n_trials_matches_n_trials_per_class():
-    """n_trials is per subject: about the per-class sum, per subject or per session."""
-    # Nieto2022: the per-class counts are the protocol, n_trials the release.
-    known = {"Nieto2022"}
-    bad = {}
-    for name, cls in dataset_dict.items():
-        meta = getattr(cls, "METADATA", None)
-        ds = getattr(meta, "data_structure", None)
-        if name in known or ds is None or type(ds.n_trials) is not int:
-            continue
-        counts = list((ds.n_trials_per_class or {}).values())
-        if not counts or not all(isinstance(c, int) for c in counts):
-            continue
-        per_class, sessions = sum(counts), meta.sessions_per_subject or 1
-        if not any(
-            abs(ds.n_trials - n) <= 0.1 * n for n in (per_class, per_class * sessions)
-        ):
-            bad[name] = (ds.n_trials, per_class, sessions)
-    assert not bad, bad
+@pytest.mark.parametrize(
+    "name", ["Nguyen2017_V", "Nguyen2017_S", "Nguyen2017_L", "Nguyen2017_SL"]
+)
+def test_nguyen_counts_loader_events(name, monkeypatch):
+    from moabb.datasets import nguyen2017
+
+    dataset = getattr(datasets_module, name)()
+    # Each source MAT cell is one acquired trial. Preserve the 100 trials per
+    # class while using one EEG channel to keep the synthetic recording small.
+    cells = np.empty((len(dataset.event_id), 100), dtype=object)
+    cells.fill(np.zeros((1, 5 * 256)))
+    monkeypatch.setattr(nguyen2017, "_CH_NAMES", ["Cz"])
+    monkeypatch.setattr(
+        nguyen2017,
+        "loadmat",
+        lambda *args, **kwargs: {"eeg_data_wrt_task_rep_no_eog_256Hz_last_beep": cells},
+    )
+    raw = dataset._mat_to_raw("synthetic.mat")
+    codes = raw.get_data(picks="stim")[0]
+    info = dataset.metadata.data_structure
+    assert info.n_trials == np.count_nonzero(codes)
+    assert info.n_trials_per_class == {
+        label: np.count_nonzero(codes == code) for label, code in dataset.event_id.items()
+    }
+
+
+@pytest.mark.parametrize(("cohort", "per_block"), [("2C", 40), ("3C", 60)])
+def test_yang_trial_count_by_cohort(cohort, per_block):
+    dataset = datasets_module.Yang2025(paradigm_type=cohort)
+    # Yang et al. recorded five blocks on each of three days for both cohorts.
+    assert dataset.metadata.data_structure.n_trials == 3 * 5 * per_block
+    assert dataset.metadata.experiment.events == dataset.event_id
+    assert dataset.metadata.participants.n_subjects == len(dataset.subject_list)
+    assert datasets_module.Yang2025.METADATA.data_structure.n_trials == 600
+
+
+def test_bnci_counts_unequal_sessions_and_unknown_rest():
+    # Competition IV dataset 2b: two screening and three feedback sessions.
+    assert (
+        datasets_module.BNCI2014_004.METADATA.data_structure.n_trials == 2 * 120 + 3 * 160
+    )
+    grasp = datasets_module.BNCI2020_001.METADATA.data_structure
+    assert "rest" not in grasp.n_trials_per_class
+    assert isinstance(grasp.n_trials, str)

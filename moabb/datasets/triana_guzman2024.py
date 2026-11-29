@@ -100,7 +100,7 @@ class TrianaGuzman2024(OpenNeuroMirrorMixin, BaseBIDSDataset):
 
     The data is hosted on OpenNeuro in BIDS format (.set files).
     Both offline and online phases are recorded in a single
-    continuous file per subject. By default, only offline MI task
+    continuous file per subject. By default, only MI and idle task
     markers (events 1-4) are used for epoching.
 
     Per participant the offline phase holds six runs of 30 trials
@@ -113,8 +113,8 @@ class TrianaGuzman2024(OpenNeuroMirrorMixin, BaseBIDSDataset):
     Parameters
     ----------
     use_all_events : bool
-        If True, include both MI and idle events (4 classes).
-        If False (default), include only MI events (2 classes).
+        If True (default), include both MI and idle events (4 classes).
+        If False, include only MI events (2 classes).
 
     References
     ----------
@@ -306,8 +306,8 @@ class TrianaGuzman2024(OpenNeuroMirrorMixin, BaseBIDSDataset):
             imagery_duration_s=4.0,
         ),
         data_structure=DataStructureMetadata(
-            n_trials=240,
-            trials_context="32 subjects x 240 trials (180 offline + 60 online)",
+            n_trials="239 for subject 22, 240 for all other subjects",
+            trials_context="OpenNeuro events.tsv, values 1-4: 60 per class, except sub-022 has 59 imagery_sit_to_stand events.",
         ),
         signal_processing=SignalProcessingMetadata(
             classifiers=["RLDA"],

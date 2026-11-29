@@ -1951,7 +1951,7 @@ class Cattan2019_VR(BaseDataset):
         ),
         data_structure=DataStructureMetadata(
             n_trials=1440,
-            n_trials_per_class={"target": 120, "non_target": 600},
+            n_trials_per_class={"Target": 240, "NonTarget": 1200},
             n_blocks=12,
             trials_context="per session: 12 blocks × 5 repetitions × 12 flashes per repetition (2 target, 10 non-target)",
         ),

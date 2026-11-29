@@ -352,7 +352,7 @@ class Schirrmeister2017(BaseDataset):
                 "feet": 260,
             },
             n_blocks=13,
-            trials_context="13 runs per subject, 80 trials per run (4 seconds each), 3-4 seconds inter-trial interval, pseudo-randomized presentation with all 4 classes shown every 4 trials; the released data keep 963.1 ± 150.9 trials per subject",
+            trials_context="MOABB benchmark median: 1040 events per subject. Protocol: 13 runs, 80 trials per run (4 seconds each), 3-4 seconds inter-trial interval, pseudo-randomized presentation with all 4 classes shown every 4 trials; the released data keep 963.1 ± 150.9 trials per subject",
         ),
         data_processed=False,
         file_format="EDF",

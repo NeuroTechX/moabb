@@ -245,9 +245,9 @@ class EPFLP300(BaseDataset):
         ),
         data_structure=DataStructureMetadata(
             n_trials=3240,
-            n_trials_per_class={"target": 135, "non-target": 675},
+            n_trials_per_class={"target": 540, "non-target": 2700},
             n_blocks=None,
-            trials_context="per session: 135 target and 675 non-target flashes; 4 sessions",
+            trials_context="Means over four sessions: 3240 flashes (810 per session, 135 target and 675 non-target). The MOABB benchmark median is 3290.",
         ),
         data_processed=False,
         file_format="MATLAB",

@@ -634,8 +634,8 @@ class GuttmannFlury2025_MI(BaseDataset):
             imagery_duration_s=4.0,
         ),
         data_structure=DataStructureMetadata(
-            n_trials=80,
-            trials_context="63 sessions x 40 trials = 2520; 1-3 sessions per subject, n_trials is 2 sessions x 40 (MI only, default)",
+            n_trials="40, 80 or 120 trials depending on the number of sessions",
+            trials_context="63 sessions x 40 trials = 2520; 1-3 sessions per subject (MI only, default)",
         ),
         signal_processing=SignalProcessingMetadata(
             classifiers=None,
@@ -762,9 +762,9 @@ class GuttmannFlury2025_ME(BaseDataset):
             imagery_duration_s=4.0,
         ),
         data_structure=DataStructureMetadata(
-            n_trials=80,
+            n_trials="40 trials per available session, except ME041 with 39",
             trials_context=(
-                "40 trials per session, 1-3 sessions per subject; n_trials is 2 sessions x 40 "
+                "40 trials per session, 1-3 sessions per subject "
                 "(2,519 total across 31 subjects; initial trial of ME041 is missing in EEG)"
             ),
         ),
@@ -872,8 +872,8 @@ class GuttmannFlury2025_SSVEP(BaseDataset):
             detected_paradigm="ssvep", stimulus_frequencies_hz=[10.0, 11.0, 12.0, 13.0]
         ),
         data_structure=DataStructureMetadata(
-            n_trials=80,
-            trials_context="63 sessions x 40 trials = 2520; 1-3 sessions per subject, n_trials is 2 sessions x 40 (paper: 'the other tasks had 40 trials'; 10 per frequency)",
+            n_trials="40, 80 or 120 trials depending on the number of sessions",
+            trials_context="63 sessions x 40 trials = 2520; 1-3 sessions per subject (paper: 'the other tasks had 40 trials'; 10 per frequency)",
         ),
         bci_application=BCIApplicationMetadata(
             applications=["communication"], environment="laboratory"
@@ -1045,8 +1045,7 @@ class GuttmannFlury2025_P300(BaseDataset):
             detected_paradigm="p300", n_targets=36, n_repetitions=3
         ),
         data_structure=DataStructureMetadata(
-            n_trials=80,
-            trials_context="63 sessions x 40 trials = 2520; 1-3 sessions per subject, n_trials is 2 sessions x 40 (P300-4L default)",
+            trials_context="40 cued letters per default 4L session, 1-3 sessions per subject. The loader emits Target and NonTarget flash events; their per-subject totals are undocumented."
         ),
         bci_application=BCIApplicationMetadata(
             applications=["speller", "communication"], environment="laboratory"

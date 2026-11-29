@@ -502,8 +502,8 @@ class BNCI2020_001(BNCIBaseDataset):
             imagery_duration_s=None,
         ),
         data_structure=DataStructureMetadata(
-            n_trials=241,
-            n_trials_per_class={"palmar_grasp": 80, "lateral_grasp": 80, "rest": 81},
+            n_trials="160 grasp trials plus an undocumented number of rest events",
+            n_trials_per_class={"palmar_grasp": 80, "lateral_grasp": 80},
             n_blocks=4,
             block_duration_s=None,
             trials_context="per subject: 80 per grasp over 4 runs of 20, plus rest",

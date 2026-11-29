@@ -7,6 +7,7 @@ Data DOI: 10.25452/figshare.plus.22671172
 
 import logging
 import zipfile
+from dataclasses import replace
 from pathlib import Path
 
 import mne
@@ -243,6 +244,20 @@ class Yang2025(BaseDataset):
         elif paradigm_type == "3C":
             subj_list = list(range(1, 12))
             events = dict(_EVENTS_3C)
+            self.METADATA = replace(
+                self.METADATA,
+                participants=replace(
+                    self.METADATA.participants, n_subjects=len(subj_list)
+                ),
+                experiment=replace(
+                    self.METADATA.experiment,
+                    events=events,
+                    class_labels=list(events),
+                    n_classes=len(events),
+                ),
+                data_structure=replace(self.METADATA.data_structure, n_trials=900),
+            )
+            self.metadata = self.METADATA
         else:
             raise ValueError(f"paradigm_type must be '2C' or '3C', got {paradigm_type!r}")
 
