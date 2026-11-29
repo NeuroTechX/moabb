@@ -882,11 +882,18 @@ class CrossSubjectSplitter(BaseCrossValidator):
 
         random_state_capability = _cv_keyword_capability(self.cv_class, "random_state")
         # GroupKFold accepts ``random_state`` but rejects it while ``shuffle`` is False.
-        unshuffled = issubclass(cv_class, GroupKFold) and not self._cv_kwargs.get(
-            "shuffle",
-            getattr(
-                inspect.signature(cv_class).parameters.get("shuffle"), "default", False
-            ),
+        unshuffled = (
+            issubclass(cv_class, GroupKFold)
+            and random_state_capability is True
+            and not (
+                self._cv_kwargs["shuffle"]
+                if "shuffle" in self._cv_kwargs
+                else getattr(
+                    inspect.signature(cv_class).parameters.get("shuffle"),
+                    "default",
+                    False,
+                )
+            )
         )
         if (
             random_state_capability is True
