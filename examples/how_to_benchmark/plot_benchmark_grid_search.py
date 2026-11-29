@@ -92,3 +92,47 @@ chance_levels = chance_by_chance(results, alpha=[0.05, 0.01])
 
 score_plot(results, chance_level=chance_levels)
 plt.show()
+
+###############################################################################
+# Sharing trial covariances during a grid search
+# ---------------------------------------------
+#
+# If every classifier uses the same per-trial covariance estimator, compute
+# each covariance once with the evaluation's ``postprocess_pipeline``. The
+# resulting matrices are inputs to every fold and search candidate. CSP learns
+# from training labels, and tangent space learns a reference matrix from the
+# training trials. Keep both steps inside their respective pipelines.
+#
+# .. code-block:: python
+#
+#     from pyriemann.estimation import Covariances
+#     from pyriemann.spatialfilters import CSP
+#     from pyriemann.tangentspace import TangentSpace
+#     from sklearn.pipeline import make_pipeline
+#     from sklearn.svm import SVC
+#
+#     from moabb.datasets import PhysionetMI
+#     from moabb.evaluations import WithinSessionEvaluation
+#     from moabb.paradigms import LeftRightImagery
+#
+#     evaluation = WithinSessionEvaluation(
+#         paradigm=LeftRightImagery(),
+#         datasets=[PhysionetMI(subjects=[1, 2], imagined=True, executed=False)],
+#         random_state=42,
+#         suffix="imagery-oas-grid-v1",
+#     )
+#     classifiers = {
+#         "CSP": make_pipeline(CSP(), SVC()),
+#         "Tangent space": make_pipeline(TangentSpace(), SVC()),
+#     }
+#     grids = {
+#         "CSP": {"csp__nfilter": [2, 4, 6], "svc__C": [0.5, 1, 1.5]},
+#         "Tangent space": {"svc__C": [0.5, 1, 1.5]},
+#     }
+#     scores = evaluation.process(
+#         classifiers, param_grid=grids, postprocess_pipeline=Covariances(estimator="oas")
+#     )
+#
+# The default evaluation reuses saved scores on a repeat call. Use a fresh
+# ``suffix`` when changing the search grid or split so the new experiment
+# computes its own scores.
