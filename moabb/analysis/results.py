@@ -380,7 +380,8 @@ class Results:
         digests = _pipeline_digests(pipelines, process_pipeline, pipelines)
         dcode = dataset.code
         with _open_lock_hdf5(self.filepath, "r") as f:
-            cached_ids = {}
+            cached_ids = {} if load_scores else None
+            score_groups = []
             computed_subjects = {}
             for digest in dict.fromkeys(digests.values()):
                 dset = f.get(f"{digest}/{dcode}")
@@ -391,6 +392,8 @@ class Results:
                 if load_scores:
                     ids = ids[:]
                     cached_ids[digest] = ids
+                else:
+                    score_groups.append((dset, ids.shape))
                 computed_subjects[digest] = {
                     s.decode() if isinstance(s, bytes) else str(s) for s in ids[:, 0]
                 }
@@ -406,7 +409,12 @@ class Results:
                 if missing:
                     work_plan[subject] = missing
 
-            if work_plan or not load_scores:
+            if work_plan:
+                return work_plan, None
+            # For suspect shapes, let the normal reader report the original error.
+            if not load_scores and all(
+                _score_rows_match(group, shape) for group, shape in score_groups
+            ):
                 return work_plan, None
 
             cached_df = self._to_dataframe_from_file(
@@ -436,9 +444,11 @@ class Results:
             are omitted.
         """
         lookup = self.batch_not_yet_computed_or_cached_df
-        # A replacement may delegate the plan to another result store.
+        # Extensions may customize export validation or delegate to another store.
         if (
-            getattr(lookup, "__func__", None) is not _BATCH_CACHE_LOOKUP
+            type(self) is not Results
+            or self._to_dataframe_from_file is not _CACHE_FRAME_READER
+            or getattr(lookup, "__func__", None) is not _BATCH_CACHE_LOOKUP
             or getattr(lookup, "__self__", None) is not self
         ):
             work_plan, _ = lookup(pipelines, dataset, subjects, process_pipeline)
@@ -519,6 +529,16 @@ class Results:
                     return str(subject).encode("utf-8") in dset["id"][:, 0]
 
 
+def _score_rows_match(group, id_shape):
+    data_shape = getattr(group.get("data"), "shape", None) or ()
+    return (
+        len(id_shape) == len(data_shape) == 2
+        and id_shape[1] >= 2
+        and data_shape[0] == id_shape[0]
+    )
+
+
 # Keep the original methods so class-level replacements also use the extension path.
 _BATCH_CACHE_LOOKUP = Results.batch_not_yet_computed_or_cached_df
+_CACHE_FRAME_READER = Results._to_dataframe_from_file
 _RESULT_HOOKS = (_BATCH_CACHE_LOOKUP, Results.add, Results.to_dataframe)

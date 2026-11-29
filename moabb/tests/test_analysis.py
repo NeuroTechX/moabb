@@ -767,6 +767,61 @@ class TestResults:
         assert reads == [("id", (slice(None), 0))] * 4
         assert opens == ["r", "r"]
 
+    @pytest.mark.parametrize(
+        "damage, error", [("missing", KeyError), ("short", ValueError)]
+    )
+    def test_complete_plan_rejects_missing_score_rows(self, damage, error):
+        import h5py
+
+        pipes, dataset, process = (
+            to_pipeline_dict(["a"]),
+            d1["dataset"],
+            "process_pipeline",
+        )
+        self.obj.add({"a": [d1, d2]}, pipes, process)
+        with h5py.File(self.obj.filepath, "r+") as f:
+            group = next(iter(f.values()))[dataset.code]
+            if damage == "missing":
+                del group["data"]
+            else:
+                group["data"].resize(1, axis=0)
+        with pytest.raises(error) as expected:
+            self.obj.batch_not_yet_computed_or_cached_df(pipes, dataset, [1, 2], process)
+        with pytest.raises(error) as actual:
+            self.obj.batch_not_yet_computed(pipes, dataset, [1, 2], process)
+        assert str(actual.value) == str(expected.value)
+        assert self.obj.batch_not_yet_computed(pipes, dataset, [1, 3], process) == {
+            3: pipes
+        }
+
+    @pytest.mark.parametrize("target", ["subclass", "instance", "class"])
+    def test_plan_delegates_to_custom_frame_reader(self, monkeypatch, target):
+        calls = []
+
+        def read(*args, **kwargs):
+            calls.append(kwargs["dataset_code"])
+            return pd.DataFrame()
+
+        store = self.obj
+        if target == "subclass":
+
+            class CustomResults(Results):
+                _to_dataframe_from_file = staticmethod(read)
+
+            store = CustomResults(DummyEvaluation, DummyParadigm, suffix="test")
+        elif target == "instance":
+            monkeypatch.setattr(store, "_to_dataframe_from_file", read)
+        else:
+            monkeypatch.setattr(Results, "_to_dataframe_from_file", staticmethod(read))
+        pipes, dataset, process = (
+            to_pipeline_dict(["a"]),
+            d1["dataset"],
+            "process_pipeline",
+        )
+        store.add({"a": d1}, pipes, process)
+        assert store.batch_not_yet_computed(pipes, dataset, [1], process) == {}
+        assert calls == [dataset.code]
+
     @pytest.mark.parametrize("target", ["subclass", "instance", "class"])
     def test_plan_delegates_to_combined_hook(self, monkeypatch, target):
         store = self.obj
