@@ -1307,6 +1307,20 @@ class TestData:
 
 
 class TestBIDSDataset:
+    def test_summary_honors_initialized_search_hook(self, cached_dataset_root):
+        class FilteredLocalBIDS(LocalBIDSDataset):
+            def _get_path_search_params(self, subject):
+                params = super()._get_path_search_params(subject)
+                if subject is None and hasattr(self, "subject_list"):
+                    params["subjects"] = self.subject_list[-1]
+                return params
+
+        dataset = FilteredLocalBIDS(
+            cached_dataset_root, events={"fake1": 1}, interval=[0, 3], paradigm="imagery"
+        )
+        assert dataset.subject_list == ["1", "2"]
+        assert dataset._summary_table["#Subj"] == 1
+
     @pytest.fixture(scope="class")
     def cached_dataset_root(self, tmpdir_factory):
         root = tmpdir_factory.mktemp("fake_bids")
@@ -1319,9 +1333,13 @@ class TestBIDSDataset:
         return root / "MNE-BIDS-fake-dataset-imagery-2-2--60--120--fake1-fake2--c3-cz-c4"
 
     @pytest.mark.filterwarnings("ignore:Converting data files to EDF.*:RuntimeWarning")
-    def test_local_bids_dataset(self, cached_dataset_root, caplog):
+    def test_local_bids_dataset(self, cached_dataset_root, caplog, monkeypatch):
+        import mne_bids
+
         from moabb.analysis.plotting import _get_dataset_parameters
 
+        discover = Mock(wraps=mne_bids.find_matching_paths)
+        monkeypatch.setattr(mne_bids, "find_matching_paths", discover)
         with caplog.at_level(logging.WARNING):
             dataset = LocalBIDSDataset(
                 cached_dataset_root,
@@ -1329,6 +1347,7 @@ class TestBIDSDataset:
                 interval=[0, 3],
                 paradigm="imagery",
             )
+        discover.assert_called_once()
         assert dataset._summary_table == {
             "#Subj": 2,
             "#Chan": 3,
