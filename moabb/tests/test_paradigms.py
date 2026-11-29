@@ -1045,19 +1045,26 @@ class TestSSVEP:
         assert X.shape[-1] == 3
         assert paradigm.filters == [[8.5, 9.5], [10.5, 11.5], [20.5, 21.5]]
 
-    @pytest.mark.parametrize("prepare_first", [False, True])
-    @pytest.mark.parametrize("in_place", [False, True])
-    def test_FilterBankSSVEP_preserves_assigned_filters(self, prepare_first, in_place):
+    @pytest.mark.parametrize("assignment", ["before", "after", "in_place", "equal", "array"])
+    def test_FilterBankSSVEP_preserves_assigned_filters(self, assignment):
         paradigm = FilterBankSSVEP()
-        dataset = FakeDataset(event_list=["13", "15"], paradigm="ssvep", n_subjects=1)
-        if prepare_first:
-            paradigm.prepare_process(dataset)
-        if in_place and prepare_first:
+        first = FakeDataset(event_list=["13", "15"], paradigm="ssvep", n_subjects=1)
+        second = FakeDataset(event_list=["17", "21"], paradigm="ssvep", n_subjects=1)
+        if assignment != "before":
+            paradigm.prepare_process(first)
+        if assignment == "in_place":
             paradigm.filters[:] = [(4, 40)]
+        elif assignment == "equal":
+            paradigm.filters = [band[:] for band in paradigm.filters]
+        elif assignment == "array":
+            paradigm.filters = np.array([[4, 40]])
         else:
             paradigm.filters = [(4, 40)]
-        paradigm.prepare_process(dataset)
-        assert paradigm.filters == [(4, 40)]
+        assigned = paradigm.filters
+        expected = np.array(assigned).copy()
+        paradigm.prepare_process(second)
+        assert paradigm.filters is assigned
+        np.testing.assert_array_equal(paradigm.filters, expected)
 
     def test_FilterBankSSVEP_filters(self):
         # can work with filter bank

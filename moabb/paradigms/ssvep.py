@@ -51,6 +51,7 @@ class BaseSSVEP(BaseParadigm):
 
         self.n_classes = n_classes
         self._auto_filters = None
+        self._auto_filters_reference = None
         if self.events is None:
             log.warning(
                 "Choosing the first "
@@ -115,7 +116,10 @@ class BaseSSVEP(BaseParadigm):
         event_id = self.used_events(dataset)
 
         # get filters
-        if self.filters is None or self.filters == self._auto_filters:
+        if self.filters is None or (
+            self.filters is self._auto_filters_reference
+            and self.filters == self._auto_filters
+        ):
             self.filters = [
                 [float(f) - 0.5, float(f) + 0.5]
                 for f in event_id.keys()
@@ -123,6 +127,7 @@ class BaseSSVEP(BaseParadigm):
             ]
             # Keep a copy so explicit assignment or in-place edits take precedence.
             self._auto_filters = [band[:] for band in self.filters]
+            self._auto_filters_reference = self.filters
 
     @property
     def datasets(self):
