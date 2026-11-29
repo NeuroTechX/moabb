@@ -44,8 +44,10 @@ class Dzianok2022(OpenNeuroMirrorMixin, BaseDataset):
     oddball task with three letters: a rare target (``þ``, about 12%), a rare
     distractor (``Þ``, about 12%) and a frequent standard (``p``, about 76%).
     Each stimulus was shown for 200 ms with a 1200-1600 ms ISI. The
-    participant pressed a key for the target only. A session has 660 stimuli
-    in about 22 min, with breaks, stored as one BrainVision file.
+    participant pressed a key for the target only. The protocol specifies 660
+    stimuli in about 22 min, with breaks, stored as one BrainVision file.
+    Recordings contain 659-775 stimuli; subjects 23, 24, 37 and 38 differ
+    from the nominal count.
 
     EEG was recorded at 1000 Hz from 127 actiCAP active electrodes with an
     actiCHamp amplifier, referenced to FCz with ground at FPz. The data has no
@@ -113,7 +115,7 @@ class Dzianok2022(OpenNeuroMirrorMixin, BaseDataset):
             trial_duration=1.0,
             study_design=(
                 "3-stimulus visual oddball: rare target (12%), rare distractor "
-                "(12%), frequent standard (76%); 660 stimuli, 200 ms each, "
+                "(12%), frequent standard (76%); nominally 660 stimuli, 200 ms each, "
                 "1200-1600 ms ISI; key press to targets only."
             ),
             feedback_type="none",
@@ -152,11 +154,12 @@ class Dzianok2022(OpenNeuroMirrorMixin, BaseDataset):
             detected_paradigm="p300", isi_ms=1400.0
         ),
         data_structure=DataStructureMetadata(
-            n_trials=660,
-            n_trials_per_class={"Target": 81, "NonTarget": 579},
+            n_trials="659-775 per subject (nominally 660)",
             trials_context=(
-                "660 stimuli per subject: 81 targets, 81 distractors and "
-                "498 standards (distractors and standards are NonTarget)."
+                "Nominal protocol: 81 targets, 81 distractors and 498 standards "
+                "per subject (579 NonTarget). Public BrainVision markers confirm "
+                "these counts for 38 subjects. Exceptions (Target/NonTarget): "
+                "sub-23 86/606, sub-24 and sub-37 81/578, sub-38 96/679."
             ),
         ),
         bci_application=BCIApplicationMetadata(
