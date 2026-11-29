@@ -4,7 +4,7 @@ import logging
 
 from moabb.datasets import utils
 from moabb.datasets.fake import FakeDataset
-from moabb.datasets.preprocessing import RawToEventsP300
+from moabb.datasets.preprocessing import RawToEventsP300, _is_binary_p300
 from moabb.paradigms.base import BaseParadigm
 
 
@@ -65,6 +65,12 @@ class BaseP300(BaseParadigm):
 
         # we should verify list of channels, somehow
         return ret
+
+    def _epoch_event_id(self, dataset):
+        event_id = self.used_events(dataset)
+        if not self.ignore_relabelling and _is_binary_p300(event_id):
+            return {"Target": 1, "NonTarget": 0}
+        return event_id
 
     def _get_events_pipeline(self, dataset):
         event_id = self.used_events(dataset)
