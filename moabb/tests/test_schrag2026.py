@@ -1,0 +1,209 @@
+"""Offline extraction, retry and concurrency checks using real ZIP archives."""
+
+import zipfile
+from concurrent.futures import ThreadPoolExecutor, TimeoutError
+from pathlib import Path
+from threading import Event
+from unittest.mock import Mock
+
+import pytest
+
+from moabb.datasets import schrag2026
+
+
+@pytest.fixture
+def archive(tmp_path, monkeypatch):
+    root = tmp_path / "MNE-schrag2026-data"
+    root.mkdir()
+    zip_path = root / "P001.zip"
+    with zipfile.ZipFile(zip_path, "w") as zf:
+        zf.writestr("P001/EEG/game.xdf", b"new EEG")
+        zf.writestr("P001/Movements/game.csv", b"new movements")
+        zf.writestr("P002/EEG/other.xdf", b"other subject")
+    monkeypatch.setattr(schrag2026.dl, "get_dataset_path", lambda *args: tmp_path)
+    download = Mock(return_value=str(zip_path))
+    monkeypatch.setattr(schrag2026.dl, "data_dl", download)
+    return root, download
+
+
+def _assert_complete(root):
+    subject = root / "P001"
+    assert (subject / "EEG/game.xdf").read_bytes() == b"new EEG"
+    assert (subject / "Movements/game.csv").read_bytes() == b"new movements"
+    assert not (root / "P002").exists()
+
+
+def test_failed_extraction_is_not_a_cache_hit_on_retry(archive, monkeypatch):
+    root, download = archive
+    extract = schrag2026.safe_extract_zip
+
+    def fail_after_first_member(zf, dest, members):
+        extract(zf, dest, members=members[:1])
+        raise OSError("interrupted extraction")
+
+    monkeypatch.setattr(schrag2026, "safe_extract_zip", fail_after_first_member)
+    with pytest.raises(OSError, match="interrupted"):
+        schrag2026.Schrag2026Pediatric().data_path(1)
+    assert not (root / "P001/EEG").exists()
+    monkeypatch.setattr(schrag2026, "safe_extract_zip", extract)
+    schrag2026.Schrag2026Pediatric().data_path(1)
+    _assert_complete(root)
+    assert download.call_count == 2
+
+
+@pytest.mark.parametrize(
+    "refresh, second_refresh", [(False, False), (True, False), (True, True)]
+)
+def test_concurrent_call_waits_for_complete_extraction(
+    archive, monkeypatch, refresh, second_refresh
+):
+    root, download = archive
+    if refresh:
+        (root / "P001/EEG").mkdir(parents=True)
+        (root / "P001/EEG/game.xdf").write_bytes(b"old EEG")
+    started, release, second_started = Event(), Event(), Event()
+    extract = schrag2026.safe_extract_zip
+
+    def pause_after_first_member(zf, dest, members):
+        extract(zf, dest, members=members[:1])
+        started.set()
+        assert release.wait(5)
+        extract(zf, dest, members=members)
+
+    monkeypatch.setattr(schrag2026, "safe_extract_zip", pause_after_first_member)
+
+    def second_call():
+        second_started.set()
+        return schrag2026.Schrag2026Pediatric().data_path(1, force_update=second_refresh)
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        first = pool.submit(
+            schrag2026.Schrag2026Pediatric().data_path, 1, force_update=refresh
+        )
+        try:
+            assert started.wait(5)
+            second = pool.submit(second_call)
+            assert second_started.wait(5)
+            with pytest.raises(TimeoutError):
+                second.result(timeout=0.1)
+        finally:
+            release.set()
+        assert first.result(timeout=5) == second.result(timeout=5)
+    _assert_complete(root)
+    assert download.call_count == 1 + int(second_refresh)
+
+
+def test_seeded_cache_and_force_refresh_preserve_unrelated_files(archive):
+    root, download = archive
+    eeg = root / "P001/EEG"
+    eeg.mkdir(parents=True)
+    source = root / "seeded.xdf"
+    source.write_bytes(b"seeded EEG")
+    (eeg / "game.xdf").hardlink_to(source)
+    (eeg / "user-notes.txt").write_text("keep me")
+    (root / "unrelated.txt").write_text("also keep me")
+    ds = schrag2026.Schrag2026Pediatric()
+    assert ds.data_path(1) == str(eeg.parent)
+    download.assert_not_called()
+    ds.data_path(1, force_update=True)
+    _assert_complete(root)
+    assert source.read_bytes() == b"seeded EEG"
+    assert (eeg / "user-notes.txt").read_text() == "keep me"
+    assert (root / "unrelated.txt").read_text() == "also keep me"
+    assert download.call_args.args[3] is True
+
+
+@pytest.mark.parametrize("unsafe", ["P001/../../escaped.txt", "P001/EEG/link"])
+def test_unsafe_archive_does_not_change_existing_cache(archive, unsafe):
+    root, _ = archive
+    eeg = root / "P001/EEG"
+    eeg.mkdir(parents=True)
+    (eeg / "game.xdf").write_bytes(b"old EEG")
+    with zipfile.ZipFile(root / "P001.zip", "a") as zf:
+        info = zipfile.ZipInfo(unsafe)
+        if unsafe.endswith("link"):
+            info.create_system = 3
+            info.external_attr = 0o120777 << 16
+        zf.writestr(info, b"outside")
+    with pytest.raises(ValueError, match="Unsafe"):
+        schrag2026.Schrag2026Pediatric().data_path(1, force_update=True)
+    assert (eeg / "game.xdf").read_bytes() == b"old EEG"
+    assert not (root.parent / "escaped.txt").exists()
+
+
+def test_missing_subject_or_eeg_is_not_published(archive):
+    root, _ = archive
+    for name in ["P002/EEG/other.xdf", "P001/Movements/game.csv"]:
+        with zipfile.ZipFile(root / "P001.zip", "w") as zf:
+            zf.writestr(name, b"data")
+        with pytest.raises(FileNotFoundError):
+            schrag2026.Schrag2026Pediatric().data_path(1)
+        assert not (root / "P001").exists()
+
+
+def test_refresh_requires_an_eeg_recording_in_the_new_archive(archive):
+    root, _ = archive
+    ds = schrag2026.Schrag2026Pediatric()
+    ds.data_path(1)
+    with zipfile.ZipFile(root / "P001.zip", "w") as zf:
+        zf.writestr("P001/EEG/notes.txt", "incomplete release")
+    with pytest.raises(FileNotFoundError, match="EEG recording"):
+        ds.data_path(1, force_update=True)
+    _assert_complete(root)
+    assert not (root / "P001/EEG/notes.txt").exists()
+
+
+@pytest.mark.parametrize("failure", ["fetch", "extract", "publish"])
+def test_failed_refresh_retains_old_tree_and_can_retry(archive, monkeypatch, failure):
+    root, download = archive
+    eeg = root / "P001/EEG"
+    eeg.mkdir(parents=True)
+    (eeg / "game.xdf").write_bytes(b"old EEG")
+    extract = schrag2026.safe_extract_zip
+    replace = schrag2026.os.replace
+
+    def fail_extract(zf, dest, members):
+        extract(zf, dest, members=members[:1])
+        raise OSError("injected failure")
+
+    def fail_publish(src, dst):
+        if Path(src).name == "P001" and Path(src).parent.name.startswith(".P001-"):
+            raise OSError("injected failure")
+        return replace(src, dst)
+
+    with monkeypatch.context() as patch:
+        if failure == "fetch":
+            download.side_effect = OSError("injected failure")
+        elif failure == "extract":
+            patch.setattr(schrag2026, "safe_extract_zip", fail_extract)
+        else:
+            patch.setattr(schrag2026.os, "replace", fail_publish)
+        with pytest.raises(OSError, match="injected"):
+            schrag2026.Schrag2026Pediatric().data_path(1, force_update=True)
+    assert (eeg / "game.xdf").read_bytes() == b"old EEG"
+    assert not (root / "P001/Movements").exists()
+    assert not list(root.glob(".P001-*"))
+    download.side_effect = None
+    schrag2026.Schrag2026Pediatric().data_path(1, force_update=True)
+    _assert_complete(root)
+
+
+def test_failed_rollback_retains_previous_data_for_recovery(archive, monkeypatch, caplog):
+    root, _ = archive
+    eeg = root / "P001/EEG"
+    eeg.mkdir(parents=True)
+    (eeg / "game.xdf").write_bytes(b"old EEG")
+    replace = schrag2026.os.replace
+
+    def fail_publish_and_restore(src, dst):
+        if Path(dst) == root / "P001":
+            raise OSError("cannot publish or restore")
+        return replace(src, dst)
+
+    monkeypatch.setattr(schrag2026.os, "replace", fail_publish_and_restore)
+    with pytest.raises(OSError, match="cannot publish"):
+        schrag2026.Schrag2026Pediatric().data_path(1, force_update=True)
+    backups = list(root.glob(".P001-*/previous/EEG/game.xdf"))
+    assert len(backups) == 1
+    assert backups[0].read_bytes() == b"old EEG"
+    assert "Previous subject data retained at" in caplog.text

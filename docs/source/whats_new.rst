@@ -100,6 +100,9 @@ Requirements
 
 Bugs
 ~~~~
+- Use matching BIDS sidecars when counting EEG channels, and distinguish manufacturer-only and mixed amplifier descriptions in dataset summaries.
+- Preserve complete Schrag2026 subject recordings across simultaneous downloads and failed refreshes. The local NEMAR store now resolves nested recordings at any depth, and assembling variable-shaped trials uses NumPy's object iterator.
+
 - Fix :func:`moabb.analysis.meta_analysis.compute_pvals_perm` p-values that were too small when permuted sums tie with the observed sum, which is common for accuracy-type scores: floating-point rounding dropped the ties from the count. The comparison now uses a tolerance relative to the summed absolute differences, so exact and randomized p-values correctly include tied permutations.
 - Fix :class:`moabb.evaluations.CrossSubjectEvaluation` raising ``ValueError`` when both ``n_splits`` and ``random_state`` are set. scikit-learn's ``GroupKFold`` refuses a seed while ``shuffle`` is False, so the seed is no longer passed in that case and the folds stay the same (by `ptlnextdoor`_).
 - Fix :class:`moabb.datasets.RomaniBF2025ERP` unpacking ``BIDS.zip`` outside its own cache folder, which left the loader unable to find subjects (:gh:`1372` by `Don Yin`_).

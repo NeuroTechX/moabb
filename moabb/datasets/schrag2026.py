@@ -8,9 +8,12 @@ from __future__ import annotations
 
 import csv
 import logging
+import os
 import re
+import shutil
 import zipfile
 from pathlib import Path
+from tempfile import mkdtemp
 
 import mne
 import numpy as np
@@ -356,47 +359,74 @@ class Schrag2026Pediatric(BaseDataset):
         if subject not in self.subject_list:
             raise ValueError(f"Invalid subject number: {subject}")
 
-        # A seeded NEMAR store (or an earlier extraction) already holds the
-        # subject tree; only download the ZIP when it is not there.
-        seeded_dir = (
-            Path(dl.get_dataset_path(_SIGN, path))
-            / f"MNE-{_SIGN.lower()}-data"
-            / f"P{subject:03d}"
-        )
-        if not force_update and (seeded_dir / "EEG").is_dir():
-            return str(seeded_dir)
+        from filelock import FileLock
 
-        # The Zenodo download URL ends in "/content", so name the file
-        # explicitly rather than letting it be derived from the URL.
-        archive = f"P{subject:03d}.zip"
-        zip_path = Path(
-            dl.data_dl(
-                _ZENODO_URL.format(subject=subject),
-                _SIGN,
-                path,
-                force_update,
-                verbose,
-                fname=archive,
+        root = Path(dl.get_dataset_path(_SIGN, path)) / f"MNE-{_SIGN.lower()}-data"
+        root.mkdir(parents=True, exist_ok=True)
+        subject_dir = root / f"P{subject:03d}"
+        # Lock the cache check and download too: force_update replaces the ZIP.
+        with FileLock(root / f"P{subject:03d}.lock"):
+            if not force_update and (subject_dir / "EEG").is_dir():
+                return str(subject_dir)
+
+            zip_path = Path(
+                dl.data_dl(
+                    _ZENODO_URL.format(subject=subject),
+                    _SIGN,
+                    path,
+                    force_update,
+                    verbose,
+                    fname=f"P{subject:03d}.zip",
+                )
             )
-        )
+            staging = Path(mkdtemp(dir=root, prefix=f".P{subject:03d}-"))
+            previous = staging / "previous"
+            try:
+                staged_subject = staging / subject_dir.name
+                with zipfile.ZipFile(zip_path) as zf:
+                    prefix = f"P{subject:03d}/"
+                    members = [i for i in zf.infolist() if i.filename.startswith(prefix)]
+                    if not members:
+                        raise FileNotFoundError(
+                            f"No entries under {prefix!r} in {zip_path.name}"
+                        )
+                    safe_extract_zip(zf, staging, members=members)
+                if not any(p.is_file() for p in (staged_subject / "EEG").glob("*.xdf")):
+                    raise FileNotFoundError(f"EEG recording missing in {zip_path.name}")
 
-        subject_dir = zip_path.parent / f"P{subject:03d}"
-        if force_update or not (subject_dir / "EEG").is_dir():
-            prefix = f"P{subject:03d}/"
-            # ponytail: plain extract, no temp-dir staging. Two workers
-            # unpacking the same subject concurrently could race; restore
-            # atomic os.replace staging if data_path ever runs in parallel.
-            with zipfile.ZipFile(zip_path) as zf:
-                members = [i for i in zf.infolist() if i.filename.startswith(prefix)]
-                if not members:
-                    raise FileNotFoundError(
-                        f"No entries under {prefix!r} in {zip_path.name}"
-                    )
-                safe_extract_zip(zf, zip_path.parent, members=members)
+                if subject_dir.exists():
+                    _keep_local_files(subject_dir, staged_subject)
+                    os.replace(subject_dir, previous)
+                try:
+                    os.replace(staged_subject, subject_dir)
+                except BaseException:
+                    if previous.exists():
+                        os.replace(previous, subject_dir)
+                    raise
+                if previous.exists():
+                    shutil.rmtree(previous)
+            finally:
+                if previous.exists():
+                    log.warning("Previous subject data retained at %s", previous)
+                else:
+                    shutil.rmtree(staging)
         return str(subject_dir)
 
 
 # ----- Helpers (module level so they're easy to read top-to-bottom) -----
+
+
+def _keep_local_files(previous, current):
+    """Carry extra files into a refresh without copying or modifying replaced recordings."""
+    for source in previous.iterdir():
+        target = current / source.name
+        if source.is_dir() and not source.is_symlink():
+            if target.is_dir():
+                _keep_local_files(source, target)
+            elif not target.exists():
+                shutil.copytree(source, target, symlinks=True)
+        elif not target.exists():
+            shutil.copy2(source, target, follow_symlinks=False)
 
 
 def _load_xdf_streams(fpath):

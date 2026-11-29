@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import abc
 import logging
+from itertools import chain
 from operator import methodcaller
 from typing import List, Literal, Optional, Tuple
 
@@ -78,20 +79,16 @@ def _stack_trials(X):
     result is a nested object array of shape ``(n_trials,)`` whose elements
     are the ``(n_channels, n_times)`` arrays of each trial, as recorded.
     """
-    if len({x.shape[1:] for x in X}) == 1:
+    shapes = {x.shape[1:] for x in X}
+    if len(shapes) == 1:
         return np.concatenate(X, axis=0)
-    shapes = sorted({x.shape[1:] for x in X})
     log.warning(
         "Recordings have different trial shapes %s: returning an object array "
         "of shape (n_trials,) with one array per trial. Pipelines must accept "
         "trials of different shapes.",
-        shapes,
+        sorted(shapes),
     )
-    trials = np.empty(sum(len(x) for x in X), dtype=object)
-    # ponytail: element-wise fill, numpy would broadcast same-shaped trials; replace if numpy adds ragged array constructor
-    for i, trial in enumerate(t for x in X for t in x):
-        trials[i] = trial
-    return trials
+    return np.fromiter(chain.from_iterable(X), dtype=object, count=sum(map(len, X)))
 
 
 def _normalize_scorer(scorer):

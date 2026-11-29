@@ -1130,3 +1130,30 @@ class TestLoaderChannelCategorization:
         assert out.get_channel_types(
             picks=["Cz", "hEOG_L", "vEOG_U", "EMG_1", "EMG_ref"]
         ) == ["eeg", "eog", "eog", "emg", "emg"]
+
+
+@pytest.mark.parametrize(
+    "hardware,expected",
+    [
+        ("Neuracle 64-channel wireless EEG", "Neuracle (model not given)"),
+        ("Neuracle BRK-NSW 2.0", "Neuracle BRK-NSW 2.0"),
+        ("NeuSenW (Neuracle)", "Neuracle NeuSen"),
+        ("ZhenTec EEG system", "ZhenTec (model not given)"),
+        ("ZhenTec NT1 wireless multichannel EEG acquisition system", "ZhenTec NT1"),
+        ("BioSemi", "BioSemi (model not given)"),
+        ("Biosemi ActiveTwo", "BioSemi ActiveTwo"),
+        ("OpenBCI", "OpenBCI (model not given)"),
+        ("Emotiv", "Emotiv (model not given)"),
+        ("mBrainTrain", "mBrainTrain (model not given)"),
+        ("EGI", "EGI (model not given)"),
+        ("BioSemi Experimental Amp", "BioSemi Experimental Amp"),
+        (
+            "BrainAmp (Brain Product GmbH) + Smarting wireless amplifier (mBrainTrain)",
+            "BrainAmp (Brain Product GmbH) + Smarting wireless amplifier (mBrainTrain)",
+        ),
+    ],
+)
+def test_device_family_requires_model_evidence(hardware, expected):
+    from moabb.datasets.metadata.devices import canonical_device
+
+    assert canonical_device(hardware) == expected
