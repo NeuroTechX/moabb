@@ -399,8 +399,7 @@ class Schrag2026Pediatric(BaseDataset):
                     raise FileNotFoundError(f"EEG recording missing in {zip_path.name}")
 
                 if os.path.lexists(subject_dir):
-                    if subject_dir.is_dir():
-                        _keep_local_files(subject_dir, staged_subject)
+                    _keep_local_files(subject_dir, staged_subject)
                     os.replace(subject_dir, previous)
                 try:
                     os.replace(staged_subject, subject_dir)
@@ -450,9 +449,10 @@ def _keep_local_files(previous, current):
     """Carry extra files into a refresh without copying or modifying replaced recordings."""
     for source in previous.iterdir():
         target = current / source.name
-        directory = source.is_dir() and not source.is_symlink()
+        source_is_dir = source.is_dir()
+        directory = source_is_dir and not source.is_symlink()
         if target.exists():
-            if directory != target.is_dir():
+            if source_is_dir != target.is_dir():
                 raise FileExistsError(
                     f"File and directory conflict during refresh: {source}"
                 )

@@ -262,19 +262,40 @@ def test_refresh_keeps_local_files_on_file_directory_collision(archive, local_di
     _assert_complete(root)
 
 
+def test_refresh_preserves_file_at_subject_path(archive):
+    root, _ = archive
+    subject = root / "P001"
+    subject.write_bytes(b"local file")
+    with pytest.raises(NotADirectoryError):
+        schrag2026.Schrag2026Pediatric().data_path(1, force_update=True)
+    assert subject.read_bytes() == b"local file"
+
+
 @pytest.mark.parametrize(
-    "relative,fail_publish", [(True, True), (True, False), (False, False)]
+    "relative,fail_publish,link_eeg",
+    [
+        (True, True, False),
+        (True, False, False),
+        (False, False, False),
+        (True, False, True),
+    ],
 )
 def test_refresh_of_linked_subject_preserves_source(
-    archive, monkeypatch, relative, fail_publish
+    archive, monkeypatch, relative, fail_publish, link_eeg
 ):
     root, _ = archive
     cache = root / "P001"
     source = root / "seed"
     (source / "EEG").mkdir(parents=True)
     (source / "EEG/game.xdf").write_bytes(b"original")
+    link = cache
+    target = source.name if relative else source
+    if link_eeg:
+        cache.mkdir()
+        link = cache / "EEG"
+        target = Path("..") / source.name / "EEG"
     try:
-        cache.symlink_to(source.name if relative else source, target_is_directory=True)
+        link.symlink_to(target, target_is_directory=True)
     except OSError as exc:
         if getattr(exc, "winerror", None) == 1314:
             pytest.skip("Creating directory symlinks requires a Windows privilege")
