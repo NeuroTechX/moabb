@@ -683,7 +683,9 @@ class TestResults:
         self.obj.add({"clf": d1}, pipes, process)
         self.obj.add({"clf": dict(d1, dataset=other)}, pipes, process)
         all_rows = self.obj.to_dataframe(pipes, process)
-        selected = self.obj.to_dataframe(pipes, process, dataset_code=dataset.code)
+        _, selected = self.obj.batch_not_yet_computed_or_cached_df(
+            pipes, dataset, [d1["subject"]], process
+        )
         pd.testing.assert_frame_equal(
             selected, all_rows[all_rows.dataset == dataset.code].reset_index(drop=True)
         )

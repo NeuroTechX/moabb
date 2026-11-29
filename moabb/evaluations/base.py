@@ -20,7 +20,7 @@ from sklearn.preprocessing import LabelEncoder
 from sklearn.utils.metadata_routing import get_routing_for_object
 
 from moabb.analysis import Results
-from moabb.analysis.results import _EvaluationPipelines
+from moabb.analysis.results import _RESULT_HOOKS, _EvaluationPipelines
 from moabb.datasets.base import (  # noqa: F401 - CacheConfig used in type hints
     BaseDataset,
     CacheConfig,
@@ -1484,7 +1484,12 @@ class BaseEvaluation(ABC):
                 postprocess_pipeline=postprocess_pipeline,
             )[0]
 
-            result_pipelines = _EvaluationPipelines(pipelines, process_pipeline)
+            # Extensions receive the caller's mutable pipeline mapping.
+            result_pipelines = pipelines
+            if _uses_builtin_result_hooks(self):
+                result_pipelines = _EvaluationPipelines(
+                    pipelines, process_pipeline, dataset.code
+                )
             work_plan, cached_df = self.results.batch_not_yet_computed_or_cached_df(
                 result_pipelines, dataset, dataset.subject_list, process_pipeline
             )
@@ -1515,12 +1520,10 @@ class BaseEvaluation(ABC):
                     self._log_result(res)
                 self._push_results_batch(batch, result_pipelines, process_pipeline)
 
-            export = self.results.to_dataframe
-            if getattr(export, "__func__", None) is Results.to_dataframe:
-                df = export(result_pipelines, process_pipeline, dataset_code=dataset.code)
-            else:
-                # Custom exporters historically see all datasets before filtering.
-                df = export(pipelines=pipelines, process_pipeline=process_pipeline)
+            df = self.results.to_dataframe(
+                pipelines=result_pipelines, process_pipeline=process_pipeline
+            )
+            if result_pipelines is pipelines:
                 df = df[df["dataset"] == dataset.code]
             res_per_db.append(df)
 
@@ -1628,3 +1631,19 @@ class BaseEvaluation(ABC):
         )
         self.search = is_search
         return result
+
+
+_BATCH_WRITE = BaseEvaluation._push_results_batch
+
+
+def _uses_builtin_result_hooks(evaluation):
+    write = evaluation._push_results_batch
+    if (
+        type(evaluation.results) is not Results
+        or getattr(write, "__func__", None) is not _BATCH_WRITE
+    ):
+        return False
+    return all(
+        getattr(getattr(evaluation.results, hook.__name__), "__func__", None) is hook
+        for hook in _RESULT_HOOKS
+    )

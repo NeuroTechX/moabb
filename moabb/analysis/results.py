@@ -72,8 +72,9 @@ def get_pipeline_digest(process_pipeline, clf_pipeline):
 class _EvaluationPipelines(dict):
     """Snapshot the input digests for one dataset's planning, writes and export."""
 
-    def __init__(self, pipelines, process_pipeline):
+    def __init__(self, pipelines, process_pipeline, dataset_code):
         super().__init__(pipelines)
+        self.dataset_code = dataset_code
         self.process_pipeline = process_pipeline
         self.digests = _pipeline_digests(pipelines, process_pipeline, pipelines)
 
@@ -340,7 +341,7 @@ class Results:
                 result[col] = np.nan
         return result
 
-    def to_dataframe(self, pipelines=None, process_pipeline=None, *, dataset_code=None):
+    def to_dataframe(self, pipelines=None, process_pipeline=None):
         # get the list of pipeline hash
         digests = None
         if pipelines is not None and process_pipeline is not None:
@@ -351,6 +352,11 @@ class Results:
             )
 
         with _open_lock_hdf5(self.filepath, "r") as f:
+            dataset_code = (
+                pipelines.dataset_code
+                if isinstance(pipelines, _EvaluationPipelines)
+                else None
+            )
             return self._to_dataframe_from_file(
                 f, digests=digests, dataset_code=dataset_code
             )
@@ -498,3 +504,11 @@ class Results:
                     # if dataset, check for subject
                     dset = pipe_grp[dataset.code]
                     return str(subject).encode("utf-8") in dset["id"][:, 0]
+
+
+# Keep the original methods so class-level replacements also use the extension path.
+_RESULT_HOOKS = (
+    Results.batch_not_yet_computed_or_cached_df,
+    Results.add,
+    Results.to_dataframe,
+)

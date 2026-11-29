@@ -2240,7 +2240,17 @@ class TestParallelProcess:
         from moabb.analysis import Results
 
         class CustomResults(Results):
+            def batch_not_yet_computed_or_cached_df(self, pipelines, *args):
+                assert pipelines is pipes
+                pipelines.setdefault("dummy", Dummy(strategy="most_frequent"))
+                return super().batch_not_yet_computed_or_cached_df(pipelines, *args)
+
+            def add(self, results, pipelines, process_pipeline):
+                assert pipelines is pipes
+                return super().add(results, pipelines, process_pipeline)
+
             def to_dataframe(self, pipelines=None, process_pipeline=None):
+                assert pipelines is pipes
                 df = super().to_dataframe(pipelines, process_pipeline)
                 return df.assign(exported_datasets=df["dataset"].nunique())
 
@@ -2251,7 +2261,7 @@ class TestParallelProcess:
         evaluation.results = CustomResults(
             type(evaluation), type(evaluation.paradigm), hdf5_path=str(tmp_path)
         )
-        pipes = {"dummy": Dummy(strategy="most_frequent")}
+        pipes = {}
         ds.subject_list = [1]
         fresh = evaluation.process(pipes)
         assert fresh["exported_datasets"].eq(1).all()
@@ -2263,6 +2273,34 @@ class TestParallelProcess:
         assert set(partial["dataset"]) == {ds.code}
         assert set(partial["subject"]) == {"1", "2"}
         assert partial["exported_datasets"].eq(2).all()
+
+    def test_replaced_export_and_evaluation_write_receive_original_pipelines(
+        self, tmp_path, monkeypatch
+    ):
+        from moabb.analysis import Results
+
+        original_export = Results.to_dataframe
+
+        def export(store, pipelines=None, process_pipeline=None):
+            assert pipelines is pipes
+            return original_export(store, pipelines, process_pipeline).assign(custom=True)
+
+        class CustomEvaluation(ev.WithinSessionEvaluation):
+            def _push_results_batch(self, results, pipelines, process_pipeline):
+                assert pipelines is pipes
+                return super()._push_results_batch(results, pipelines, process_pipeline)
+
+        ds = FakeDataset(["left_hand", "right_hand"], n_subjects=1, seed=42)
+        pipes = {"dummy": Dummy(strategy="prior")}
+        for evaluation_class in (CustomEvaluation, ev.WithinSessionEvaluation):
+            evaluation = evaluation_class(
+                paradigm=FakeImageryParadigm(), datasets=[ds], hdf5_path=str(tmp_path)
+            )
+            if evaluation_class is ev.WithinSessionEvaluation:
+                monkeypatch.setattr(Results, "to_dataframe", export)
+            result = evaluation.process(pipes)
+            assert len(result) == ds.n_sessions
+        assert result["custom"].all()
 
     def test_learning_curve_parallel(self, tmp_path):
         """LearningCurve evaluation via parallel process()."""
@@ -3028,16 +3066,11 @@ def test_results_pushed_per_subject_batch(tmp_path, monkeypatch):
         "a": make_pipeline(_CrashOnFitLDA()),
         "b": make_pipeline(FunctionTransformer(_identity), _CrashOnFitLDA()),
     }
-    from unittest.mock import Mock
-
-    import moabb.analysis.results as results_module
-
-    digest = Mock(wraps=results_module.get_pipeline_digest)
-    monkeypatch.setattr(results_module, "get_pipeline_digest", digest)
     pushed = []
     original_add = evaluation.results.add
 
     def spy_add(results, pipelines, process_pipeline):
+        assert pipelines is pipes
         pushed.append(
             sorted(
                 {
@@ -3052,7 +3085,6 @@ def test_results_pushed_per_subject_batch(tmp_path, monkeypatch):
     monkeypatch.setattr(evaluation.results, "add", spy_add)
     results = evaluation.process(pipes)
 
-    assert digest.call_count == len(pipes)
     # 3 subjects x 2 pipelines, each saved on its own, each exactly once.
     assert all(len(batch) == 1 for batch in pushed)
     assert sorted(b[0] for b in pushed) == sorted(
@@ -3063,8 +3095,26 @@ def test_results_pushed_per_subject_batch(tmp_path, monkeypatch):
     pushed.clear()
     pipes["b"].set_params(functiontransformer__func=None)
     evaluation.process(pipes)
-    assert digest.call_count == 2 * len(pipes)
     assert [batch[0][0] for batch in pushed] == ["b"] * len(ds.subject_list)
+
+
+def test_batch_digests_are_computed_once_per_process(tmp_path, monkeypatch):
+    from unittest.mock import Mock
+
+    import moabb.analysis.results as results_module
+
+    ds = FakeDataset(["left_hand", "right_hand"], n_subjects=3, seed=7)
+    evaluation = ev.WithinSessionEvaluation(
+        paradigm=FakeImageryParadigm(), datasets=[ds], hdf5_path=str(tmp_path)
+    )
+    pipes = {"a": Dummy(strategy="prior"), "b": Dummy(strategy="most_frequent")}
+    digest = Mock(wraps=results_module.get_pipeline_digest)
+    monkeypatch.setattr(results_module, "get_pipeline_digest", digest)
+    evaluation.process(pipes)
+    assert digest.call_count == len(pipes)
+    pipes["a"].set_params(strategy="stratified", random_state=42)
+    evaluation.process(pipes)
+    assert digest.call_count == 2 * len(pipes)
 
 
 def test_streamed_results_match_without_return_as(tmp_path, monkeypatch):
