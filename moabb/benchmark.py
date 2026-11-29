@@ -1,7 +1,5 @@
 import importlib.util
 import logging
-import os
-import os.path as osp
 from pathlib import Path
 
 
@@ -106,7 +104,9 @@ def benchmark(  # noqa: C901
         Force evaluation of cached pipelines.
 
     output : str
-        Folder to store the analysis results.
+        Folder to store the analysis results. A single evaluation writes to
+        ``output/<paradigm>/analysis/``. Multiple evaluations each write to
+        ``output/<evaluation>/<paradigm>/analysis/``.
 
     suffix : str
         Suffix for the results file. Use this to differentiate results from
@@ -185,6 +185,9 @@ def benchmark(  # noqa: C901
 
     if evaluations is None:
         evaluations = ["WithinSession", "CrossSession", "CrossSubject"]
+    else:
+        evaluations = list(evaluations)
+    separate_reports = len(set(evaluations)) > 1
 
     if codecarbon_config is None:
         codecarbon_config = {"save_to_file": False, "log_level": "error"}
@@ -199,7 +202,7 @@ def benchmark(  # noqa: C901
     # logging.basicConfig(level=logging.WARNING)
 
     output = Path(output)
-    os.makedirs(output, exist_ok=True)
+    output.mkdir(parents=True, exist_ok=True)
 
     if isinstance(pipelines, str):
         pipeline_configs = parse_pipelines_from_directory(pipelines)
@@ -237,7 +240,6 @@ def benchmark(  # noqa: C901
     for evaluation in evaluations:
         eval_results = {}
 
-        processed_paradigms = 0
         for paradigm in prdgms_from_pipelines:
             # get the context
             log.debug(f"{paradigm}: {context_params[paradigm]}")
@@ -278,65 +280,46 @@ def benchmark(  # noqa: C901
                 else:
                     ppl_with_array[pn] = pv
 
-            if len(ppl_with_epochs) > 0:
-                # Keras pipelines require return_epochs=True
+            group_results = []
+            for use_epochs, group in ((True, ppl_with_epochs), (False, ppl_with_array)):
+                if not group:
+                    continue
+                # Both input formats share one score file for this evaluation and paradigm.
                 context = eval_type[evaluation](
                     paradigm=p,
                     datasets=eval_datasets,
                     random_state=42,
                     hdf5_path=results,
                     n_jobs=n_jobs,
-                    overwrite=overwrite,
+                    overwrite=overwrite and not group_results,
                     suffix=suffix,
-                    return_epochs=True,
-                    mne_labels=True,
+                    return_epochs=use_epochs,
+                    mne_labels=use_epochs,
                     n_splits=n_splits,
                     cache_config=cache_config,
                     optuna=optuna,
                     codecarbon_config=codecarbon_config,
                 )
-                paradigm_results = context.process(
-                    pipelines=ppl_with_epochs, param_grid=param_grid
-                )
-                paradigm_results["paradigm"] = f"{paradigm}"
-                paradigm_results["evaluation"] = f"{evaluation}"
-                eval_results[f"{paradigm}"] = paradigm_results
-                df_eval.append(paradigm_results)
+                frame = context.process(pipelines=group, param_grid=param_grid)
+                frame["paradigm"] = paradigm
+                frame["evaluation"] = evaluation
+                group_results.append(frame)
+            eval_results[paradigm] = (
+                group_results[0] if len(group_results) == 1 else pd.concat(group_results)
+            )
 
-            # Other pipelines, that use numpy arrays
-            if len(ppl_with_array) > 0:
-                context = eval_type[evaluation](
-                    paradigm=p,
-                    datasets=eval_datasets,
-                    random_state=42,
-                    hdf5_path=results,
-                    n_jobs=n_jobs,
-                    overwrite=overwrite,
-                    suffix=suffix,
-                    n_splits=n_splits,
-                    cache_config=cache_config,
-                    optuna=optuna,
-                    codecarbon_config=codecarbon_config,
-                )
-                paradigm_results = context.process(
-                    pipelines=ppl_with_array, param_grid=param_grid
-                )
-                paradigm_results["paradigm"] = f"{paradigm}"
-                paradigm_results["evaluation"] = f"{evaluation}"
-                eval_results[f"{paradigm}"] = paradigm_results
-                df_eval.append(paradigm_results)
-
-            processed_paradigms = processed_paradigms + 1
-
-        if processed_paradigms == 0:
+        if not eval_results:
             raise Exception(
                 "Non of the paradigms provided by the pipelines received compatible datasets to evaluate."
             )
 
+        df_eval.extend(eval_results.values())
         # Combining FilterBank and direct paradigms
         eval_results = _combine_paradigms(eval_results)
 
-        _save_results(eval_results, output, plot)
+        _save_results(
+            eval_results, output / evaluation if separate_reports else output, plot
+        )
 
     df_eval = pd.concat(df_eval)
     _display_results(df_eval)
@@ -413,8 +396,7 @@ def _save_results(eval_results, output, plot):
 
     for prdgm, prdgm_result in eval_results.items():
         prdgm_path = Path(output) / prdgm
-        if not osp.isdir(prdgm_path):
-            prdgm_path.mkdir()
+        prdgm_path.mkdir(parents=True, exist_ok=True)
         analyze(prdgm_result, str(prdgm_path), plot=plot)
 
 
