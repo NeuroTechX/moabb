@@ -167,6 +167,12 @@ class TestStats:
             f"P-values should be equal to 1 - 1/n_perms {pvals}"
         )
 
+    def test_exact_permutations_with_cancelling_differences(self):
+        scores = pd.DataFrame({"a": [0, 1, 0, 1], "b": [1, 0, 1, 0]})
+        np.testing.assert_array_equal(
+            ma.compute_pvals_perm(scores), np.array([[15, 11], [11, 15]]) / 16
+        )
+
     def test_perm_exhaustive_counts_tied_permutations(self):
         # Accuracy-like scores are multiples of 1/20, so many permuted sums
         # equal the observed sum exactly and must count towards the p-value.

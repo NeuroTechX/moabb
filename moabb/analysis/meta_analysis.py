@@ -234,8 +234,11 @@ def _pairedttest_exact(data):
     if data.dtype == np.float16:
         data = data.astype(np.float64)
     n_subj = data.shape[0]
-    threshold = _permutation_threshold(data)
     nperms = 1 << n_subj
+    if not np.any(data):
+        # Every sign assignment ties, including in single-pipeline reports.
+        return np.full(data.shape[1:], (nperms - 1) / nperms)
+    threshold = _permutation_threshold(data)
     bits = (
         np.arange(nperms, dtype=np.uint32)[:, None]
         >> np.arange(n_subj - 1, -1, -1, dtype=np.uint32)
