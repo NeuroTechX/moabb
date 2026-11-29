@@ -364,9 +364,12 @@ class Schrag2026Pediatric(BaseDataset):
         root = Path(dl.get_dataset_path(_SIGN, path)) / f"MNE-{_SIGN.lower()}-data"
         root.mkdir(parents=True, exist_ok=True)
         subject_dir = root / f"P{subject:03d}"
+        # A populated, read-only data mount cannot create a lock or change files.
+        if not force_update and not os.access(root, os.W_OK) and _has_eeg(subject_dir):
+            return str(subject_dir)
         # Lock the cache check and download too: force_update replaces the ZIP.
         with FileLock(root / f"P{subject:03d}.lock"):
-            if not force_update and (subject_dir / "EEG").is_dir():
+            if not force_update and _has_eeg(subject_dir):
                 return str(subject_dir)
 
             zip_path = Path(
@@ -391,7 +394,7 @@ class Schrag2026Pediatric(BaseDataset):
                             f"No entries under {prefix!r} in {zip_path.name}"
                         )
                     safe_extract_zip(zf, staging, members=members)
-                if not any(p.is_file() for p in (staged_subject / "EEG").glob("*.xdf")):
+                if not _has_eeg(staged_subject):
                     raise FileNotFoundError(f"EEG recording missing in {zip_path.name}")
 
                 if subject_dir.exists():
@@ -414,6 +417,12 @@ class Schrag2026Pediatric(BaseDataset):
 
 
 # ----- Helpers (module level so they're easy to read top-to-bottom) -----
+
+
+def _has_eeg(subject_dir):
+    return any(
+        p.is_file() and p.stat().st_size for p in (subject_dir / "EEG").glob("*.xdf")
+    )
 
 
 def _keep_local_files(previous, current):

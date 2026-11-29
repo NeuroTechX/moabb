@@ -1712,6 +1712,22 @@ def test_epochs_of_different_shapes_raise_clearly():
 @pytest.mark.parametrize(
     "hardware, device",
     [
+        ("Neuracle 64-channel wireless EEG", "Neuracle (model not given)"),
+        ("Neuracle BRK-NSW 2.0", "Neuracle BRK-NSW 2.0"),
+        ("NeuSenW (Neuracle)", "Neuracle NeuSen"),
+        ("ZhenTec EEG system", "ZhenTec (model not given)"),
+        ("ZhenTec NT1 wireless multichannel EEG acquisition system", "ZhenTec NT1"),
+        ("BioSemi", "BioSemi (model not given)"),
+        ("Biosemi ActiveTwo", "BioSemi ActiveTwo"),
+        ("OpenBCI", "OpenBCI (model not given)"),
+        ("Emotiv", "Emotiv (model not given)"),
+        ("mBrainTrain", "mBrainTrain (model not given)"),
+        ("EGI", "EGI (model not given)"),
+        ("BioSemi Experimental Amp", "BioSemi Experimental Amp"),
+        (
+            "BrainAmp (Brain Product GmbH) + Smarting wireless amplifier (mBrainTrain)",
+            "BrainAmp (Brain Product GmbH) + Smarting wireless amplifier (mBrainTrain)",
+        ),
         ("g.USBamp (g.tec, Schiedlberg, Austria)", "g.tec g.USBamp"),
         ("g.tec g.USBamp (serial UB-2016.05.01)", "g.tec g.USBamp"),
         ("BrainProducts BrainAmp MR plus", "Brain Products BrainAmp"),

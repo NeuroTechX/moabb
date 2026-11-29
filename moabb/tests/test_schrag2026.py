@@ -141,6 +141,35 @@ def test_missing_subject_or_eeg_is_not_published(archive):
         assert not (root / "P001").exists()
 
 
+def test_empty_legacy_cache_is_repaired(archive):
+    root, download = archive
+    eeg = root / "P001/EEG"
+    eeg.mkdir(parents=True)
+    (eeg / "game.xdf").touch()
+    schrag2026.Schrag2026Pediatric().data_path(1)
+    download.assert_called_once()
+    _assert_complete(root)
+
+
+def test_populated_read_only_cache_can_be_used_without_creating_lock(
+    archive, monkeypatch
+):
+    import filelock
+
+    root, download = archive
+    eeg = root / "P001/EEG"
+    eeg.mkdir(parents=True)
+    (eeg / "game.xdf").write_bytes(b"seeded EEG")
+    monkeypatch.setattr(schrag2026.os, "access", lambda path, mode: False)
+    monkeypatch.setattr(
+        filelock.FileLock,
+        "acquire",
+        lambda *args, **kwargs: pytest.fail("lock on read-only cache"),
+    )
+    assert schrag2026.Schrag2026Pediatric().data_path(1) == str(eeg.parent)
+    download.assert_not_called()
+
+
 def test_refresh_requires_an_eeg_recording_in_the_new_archive(archive):
     root, _ = archive
     ds = schrag2026.Schrag2026Pediatric()
