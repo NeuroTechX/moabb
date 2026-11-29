@@ -1498,17 +1498,27 @@ class BaseDataset(metaclass=MetaclassDataset):
         Split out of :meth:`get_data` so it can be dispatched to
         :class:`joblib.Parallel` workers.
         """
-        subject_data = self._get_single_subject_data_using_cache(
-            subject, cache_config, process_pipeline
-        )
-        if str_sessions is not None:
-            subject_data = {
-                k: v
-                for k, v in subject_data.items()
-                if k in str_sessions
-                or ((m := re.fullmatch(pat, k)) and m.group(1) in str_sessions)
-            }
-        return subject_data
+        read = self._get_single_subject_data_using_cache
+        if str_sessions is None:
+            return read(subject, cache_config, process_pipeline)
+
+        def keep(session):
+            if session in str_sessions:
+                return True
+            match = re.fullmatch(pat, session)
+            return match is not None and match[1] in str_sessions
+
+        # Overridden readers can rename sessions after loading from the cache.
+        if (
+            getattr(read, "__func__", None)
+            is BaseDataset._get_single_subject_data_using_cache
+        ):
+            subject_data = read(
+                subject, cache_config, process_pipeline, session_filter=keep
+            )
+        else:
+            subject_data = read(subject, cache_config, process_pipeline)
+        return {k: v for k, v in subject_data.items() if keep(k)}
 
     def _subjects_without_cache(self, subjects, cache_config, process_pipeline):
         """Return subjects whose source data must be loaded."""
@@ -2050,7 +2060,7 @@ class BaseDataset(metaclass=MetaclassDataset):
         return bids_root
 
     def _get_single_subject_data_using_cache(
-        self, subject, cache_config, process_pipeline
+        self, subject, cache_config, process_pipeline, *, session_filter=None
     ):
         """Load a single subject's data using cache.
 
@@ -2111,9 +2121,17 @@ class BaseDataset(metaclass=MetaclassDataset):
                 ):
                     interface.erase()
                 elif cache_config.use:  # can't load if it was just erased
+                    # Raw-to-Raw preprocessing can filter the samples in place.
+                    preload = (
+                        cache_type is StepType.RAW
+                        and bool(remaining_steps)
+                        and remaining_steps[0][0] is StepType.RAW
+                    )
+                    # A cached prefix may still be used to write a whole-subject cache.
                     sessions_data = interface.load(
-                        preload=False
-                    )  # None if cache inexistent
+                        preload=preload,
+                        session_filter=None if remaining_steps else session_filter,
+                    )
 
             # If no cache was found or if it was erased, try the next option:
             if sessions_data is None:

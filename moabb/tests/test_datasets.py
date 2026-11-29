@@ -884,6 +884,61 @@ class TestSubjectSessionFiltering:
         for sess_data in data.values():
             assert list(sess_data.keys()) == ["0"]
 
+    @pytest.mark.parametrize(
+        "selected,expected", [([1], ["1test"]), (["0train"], ["0train"]), ([], [])]
+    )
+    def test_cached_session_filter_reads_only_selected_runs(
+        self, tmp_path, monkeypatch, selected, expected
+    ):
+        from moabb.datasets.bids_interface import BIDSInterfaceRawEDF
+
+        ds = FakeDataset(n_subjects=1, n_sessions=2, n_runs=1, sessions=selected)
+        source = ds._get_single_subject_data
+
+        def named_sessions(subject):
+            runs = source(subject)
+            return {"0train": runs["0"], "1test": runs["1"]}
+
+        monkeypatch.setattr(ds, "_get_single_subject_data", named_sessions)
+        ds.get_data(cache_config={"save_raw": True, "path": tmp_path})
+        monkeypatch.setattr(
+            ds, "_get_single_subject_data", lambda s: pytest.fail("cache miss")
+        )
+        reads = []
+        load = BIDSInterfaceRawEDF._load_file
+
+        def track(interface, path, preload):
+            reads.append(path.session)
+            return load(interface, path, preload)
+
+        monkeypatch.setattr(BIDSInterfaceRawEDF, "_load_file", track)
+        data = ds.get_data(cache_config={"use": True, "path": tmp_path})
+        assert list(data[1]) == reads == expected
+
+    def test_session_filter_keeps_a_complete_cache_when_saving_from_raw(self, tmp_path):
+        kwargs = {
+            "n_subjects": 1,
+            "n_sessions": 2,
+            "n_runs": 1,
+            "seed": 42,
+            "event_list": ["Target", "NonTarget"],
+            "paradigm": "p300",
+        }
+        ds = FakeDataset(sessions=[1], **kwargs)
+        ds.get_data(cache_config={"save_raw": True, "path": tmp_path})
+        paradigm = P300()
+        config = {"use": True, "path": tmp_path}
+        _, _, selected = paradigm.get_data(
+            ds, cache_config={**config, "save_array": True}
+        )
+        assert list(selected.session.unique()) == ["1"]
+        all_sessions = FakeDataset(**kwargs)
+        with patch.object(
+            all_sessions, "_get_single_subject_data", side_effect=AssertionError
+        ):
+            _, _, full = paradigm.get_data(all_sessions, cache_config=config)
+        assert list(full.session.unique()) == ["0", "1"]
+
     def test_combined_subject_and_session_filtering(self):
         ds = FakeDataset(n_subjects=5, n_sessions=3, subjects=[1, 2], sessions=[0, 1])
         assert ds.subject_list == [1, 2]
