@@ -406,7 +406,8 @@ class Schrag2026Pediatric(BaseDataset):
                     if previous.exists():
                         os.replace(previous, subject_dir)
                     raise
-                if previous.exists():
+                # An automatic repair may replace a locally edited archive member.
+                if force_update and previous.exists():
                     shutil.rmtree(previous)
             finally:
                 if previous.exists():
@@ -420,8 +421,27 @@ class Schrag2026Pediatric(BaseDataset):
 
 
 def _has_eeg(subject_dir):
-    return any(
+    if not any(
         p.is_file() and p.stat().st_size for p in (subject_dir / "EEG").glob("*.xdf")
+    ):
+        return False
+    try:
+        with zipfile.ZipFile(subject_dir.with_suffix(".zip")) as archive:
+            members = archive.infolist()
+    except (FileNotFoundError, PermissionError, zipfile.BadZipFile):
+        return True  # A seeded recording can be used without a readable ZIP.
+
+    # An interrupted legacy extraction can contain a whole XDF but no movement labels.
+    sizes = {
+        path.relative_to(subject_dir.parent).as_posix(): path.stat().st_size
+        for path in subject_dir.rglob("*")
+        if path.is_file()
+    }
+    prefix = subject_dir.name + "/"
+    return all(
+        sizes.get(item.filename) == item.file_size
+        for item in members
+        if item.filename.startswith(prefix) and not item.is_dir()
     )
 
 

@@ -97,6 +97,8 @@ def test_seeded_cache_and_force_refresh_preserve_unrelated_files(archive):
     root, download = archive
     eeg = root / "P001/EEG"
     eeg.mkdir(parents=True)
+    # A seeded store supplies the extracted tree without a local download.
+    download.return_value = str((root / "P001.zip").rename(root.parent / "upstream.zip"))
     source = root / "seeded.xdf"
     source.write_bytes(b"seeded EEG")
     (eeg / "game.xdf").hardlink_to(source)
@@ -151,6 +153,30 @@ def test_empty_legacy_cache_is_repaired(archive):
     _assert_complete(root)
 
 
+@pytest.mark.parametrize("missing_or_short", ["EEG/second.xdf", "Movements/game.csv"])
+def test_partial_legacy_recording_is_recovered(archive, missing_or_short):
+    root, download = archive
+    with zipfile.ZipFile(root / "P001.zip", "a") as zf:
+        zf.writestr("P001/EEG/second.xdf", b"second EEG")
+        zf.extractall(
+            root, members=[i for i in zf.infolist() if i.filename.startswith("P001/")]
+        )
+    partial = root / "P001" / missing_or_short
+    if missing_or_short.endswith(".xdf"):
+        partial.write_bytes(b"cut")
+    else:
+        partial.unlink()
+    (root / "P001/EEG/game.xdf").write_bytes(b"my data")
+    ds = schrag2026.Schrag2026Pediatric()
+    ds.data_path(1)
+    _assert_complete(root)
+    assert (root / "P001/EEG/second.xdf").read_bytes() == b"second EEG"
+    ds.data_path(1)
+    download.assert_called_once()
+    (backup,) = root.glob(".P001-*/previous/EEG/game.xdf")
+    assert backup.read_bytes() == b"my data"
+
+
 def test_populated_read_only_cache_can_be_used_without_creating_lock(
     archive, monkeypatch
 ):
@@ -160,6 +186,7 @@ def test_populated_read_only_cache_can_be_used_without_creating_lock(
     eeg = root / "P001/EEG"
     eeg.mkdir(parents=True)
     (eeg / "game.xdf").write_bytes(b"seeded EEG")
+    (root / "P001.zip").unlink()
     monkeypatch.setattr(schrag2026.os, "access", lambda path, mode: False)
     monkeypatch.setattr(
         filelock.FileLock,
