@@ -822,3 +822,21 @@ def test_perm_true_ties_preserve_dtype_support(dtype):
     )
     expected = (1 + (signs @ data >= 0).sum(axis=0)) / 10000
     np.testing.assert_array_equal(ma._pairedttest_random(data, 10000, 42), expected)
+
+
+def test_perm_large_integers_keep_exact_comparisons():
+    data = np.array([2**55, 1], dtype=np.int64)[:, None]
+    assert ma._pairedttest_exact(data)[0] == 0.25
+    signs = np.random.RandomState(42).choice(np.array([1, -1]), size=(10000, 2))
+    expected = (1 + (signs @ data >= data.sum(axis=0)).sum(axis=0)) / 10000
+    np.testing.assert_array_equal(ma._pairedttest_random(data, 10000, 42), expected)
+
+
+def test_perm_float16_accumulation_is_widened():
+    data = np.ones((1024, 1), dtype=np.float16)
+    np.testing.assert_array_equal(
+        ma._pairedttest_random(data, 10, seed=42),
+        ma._pairedttest_random(data.astype(np.float64), 10, seed=42),
+    )
+    data = np.array([1, -1], dtype=np.float16)[:, None]
+    assert ma._pairedttest_exact(data)[0] == 0.75
