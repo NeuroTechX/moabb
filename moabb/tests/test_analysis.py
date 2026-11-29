@@ -803,3 +803,22 @@ if _carbonfootprint:
         def test_codecarbon_plot_uses_log_scale_y_axis(self):
             fig = codecarbon_plot(self.data)
             assert fig.axes[0].get_yscale() == "log"
+
+
+def test_perm_distinguishes_near_ties():
+    data = np.array([1.0, -1.0 + 1e-10])[:, None]
+    assert ma._pairedttest_exact(data)[0] == 0.5
+    signs = np.random.RandomState(42).choice(np.array([1.0, -1.0]), size=(10000, 2))
+    expected = (1 + (signs @ data >= data.sum(axis=0)).sum(axis=0)) / 10000
+    np.testing.assert_array_equal(ma._pairedttest_random(data, 10000, 42), expected)
+
+
+@pytest.mark.parametrize("dtype", [np.int64, np.float32, np.float64])
+def test_perm_true_ties_preserve_dtype_support(dtype):
+    data = np.array([1, -1], dtype=dtype)[:, None]
+    assert ma._pairedttest_exact(data)[0] == 0.75
+    signs = np.random.RandomState(42).choice(
+        np.array([1, -1], dtype=dtype), size=(10000, 2)
+    )
+    expected = (1 + (signs @ data >= 0).sum(axis=0)) / 10000
+    np.testing.assert_array_equal(ma._pairedttest_random(data, 10000, 42), expected)

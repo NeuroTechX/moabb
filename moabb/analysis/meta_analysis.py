@@ -222,8 +222,10 @@ def _pairedttest_exact(data):
     """
     n_subj = data.shape[0]
     true = data.sum(axis=0)
-    # Permuted sums that tie with `true` differ from it by rounding error.
-    tol = 1e-9 * np.abs(data).sum(axis=0)
+    # Bound rounding in both the observed sum and each n-subject dot product.
+    eps = np.finfo(data.dtype).eps if np.issubdtype(data.dtype, np.floating) else 0
+    gamma = n_subj * eps / (1 - n_subj * eps)
+    tol = 2 * gamma * np.abs(data).sum(axis=0)
     nperms = 1 << n_subj
     bits = (
         np.arange(nperms, dtype=np.uint32)[:, None]
@@ -262,8 +264,10 @@ def _pairedttest_random(data, nperms, seed=None):
     rng = check_random_state(seed)
     n_subj = data.shape[0]
     true = data.sum(axis=0)
-    # Permuted sums that tie with `true` differ from it by rounding error.
-    tol = 1e-9 * np.abs(data).sum(axis=0)
+    # Bound rounding in both the observed sum and each n-subject dot product.
+    eps = np.finfo(data.dtype).eps if np.issubdtype(data.dtype, np.floating) else 0
+    gamma = n_subj * eps / (1 - n_subj * eps)
+    tol = 2 * gamma * np.abs(data).sum(axis=0)
     perms = rng.choice(
         np.array([1, -1], dtype=data.dtype), size=(nperms, n_subj), replace=True
     )
