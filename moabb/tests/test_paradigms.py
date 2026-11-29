@@ -1045,6 +1045,20 @@ class TestSSVEP:
         assert X.shape[-1] == 3
         assert paradigm.filters == [[8.5, 9.5], [10.5, 11.5], [20.5, 21.5]]
 
+    @pytest.mark.parametrize("prepare_first", [False, True])
+    @pytest.mark.parametrize("in_place", [False, True])
+    def test_FilterBankSSVEP_preserves_assigned_filters(self, prepare_first, in_place):
+        paradigm = FilterBankSSVEP()
+        dataset = FakeDataset(event_list=["13", "15"], paradigm="ssvep", n_subjects=1)
+        if prepare_first:
+            paradigm.prepare_process(dataset)
+        if in_place and prepare_first:
+            paradigm.filters[:] = [(4, 40)]
+        else:
+            paradigm.filters = [(4, 40)]
+        paradigm.prepare_process(dataset)
+        assert paradigm.filters == [(4, 40)]
+
     def test_FilterBankSSVEP_filters(self):
         # can work with filter bank
         paradigm = FilterBankSSVEP(filters=[(10.5, 11.5), (12.5, 13.5)])
