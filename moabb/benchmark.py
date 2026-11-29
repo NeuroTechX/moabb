@@ -351,10 +351,12 @@ def _display_results(results):
     grouped = results.groupby(["dataset", "pipeline", "evaluation"], sort=False)
     score_means = grouped["score"].mean()
     carbon_sums = grouped["carbon_emission"].sum() if _carbonfootprint else None
+    pipelines = results["pipeline"].unique()
+    evaluations = results["evaluation"].unique()
     tab = []
     for d in results["dataset"].unique():
-        for p in results["pipeline"].unique():
-            for e in results["evaluation"].unique():
+        for p in pipelines:
+            for e in evaluations:
                 key = (d, p, e)
                 r = {
                     "dataset": d,
