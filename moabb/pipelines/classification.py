@@ -2450,7 +2450,9 @@ class SSVEP_TDCA(BaseEstimator, ClassifierMixin):
 
             global_mean = np.mean(X_aug_all, axis=0)
             S_b = np.zeros((n_aug_channels, n_aug_channels))
-            S_w = np.einsum("tcs,tds->cd", X_aug_all, X_aug_all)
+            S_w = np.zeros_like(S_b)
+            for trial in X_aug_all:
+                S_w += trial @ trial.T
 
             for k, mask in class_masks.items():
                 X_aug = X_aug_all[mask]
