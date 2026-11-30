@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import abc
 import logging
+import warnings
 from itertools import chain
 from operator import methodcaller
 from typing import List, Literal, Optional, Tuple
@@ -794,7 +795,14 @@ class BaseProcessing(metaclass=MoabbMetaClass):
                 )
             for ep in X:
                 ep.set_annotations(None)
-            X = mne.concatenate_epochs(X)
+            with warnings.catch_warnings():
+                # Epochs were resampled to a common rate above (info sfreqs
+                # verified equal by the check just above); the original raw
+                # rates may still differ, which MNE warns about spuriously.
+                warnings.filterwarnings(
+                    "ignore", "original raw sampling rate of the Epochs does not match"
+                )
+                X = mne.concatenate_epochs(X)
         elif return_raws:
             pass
         else:

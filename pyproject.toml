@@ -59,20 +59,20 @@ readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
     "numpy>=2.0",
-    "scipy>=1.9.3",
+    "scipy>=1.13",
     "mne>=1.13",
-    "pandas>=1.5.2",
+    "pandas>=2.2",
     "h5py>=3.10.0; python_version < '3.14'",
     # h5py 3.16.0 is the first release with free-threaded CPython 3.14 (cp314t)
     # wheels; older h5py would have to be built from source against HDF5 (#829).
     "h5py>=3.16.0; python_version >= '3.14'",
     "pymatreader>=1.2.2",
-    "matplotlib>=3.6.2",
-    "seaborn>=0.12.1",
+    "matplotlib>=3.8",
+    "seaborn>=0.13",
     "pyriemann>=0.12",
     "PyYAML>=6.0",
     "nemar-py>=0.2.1",
-    "pooch>=1.6.0",
+    "pooch>=1.8",
     "requests>=2.28.1",
     "remotezip>=0.12.3",
     "urllib3>=1.26.15",
@@ -111,6 +111,7 @@ optuna = ["optuna>=3.6.1", "optuna-integration>=3.6.0"]
 xdf = []  # XDF reading is built in now (moabb.datasets._xdf); kept so `moabb[xdf]` installs still work
 interactive = ["plotly>=5.18.0"]
 tests = [
+    "hedtools",
     "pytest>=8.3.5,<9.1",  # pytest 9.1.0 changed IdMaker's signature, which breaks pytest_cases 3.10.1 (crash at collection time). Remove the cap once pytest_cases supports pytest >=9.1.
     "pytest-cov>=5.0.0",
     "codecov>=2.1.0",

@@ -92,6 +92,8 @@ class Liu2025(BaseDataset):
         Which sessions to load. One or more of ``"pre"``, ``"mises"``,
         ``"miies"``, ``"post"``, ``"follow"``. Default: ``"pre"`` only.
 
+    Notes
+    -----
     The authors' BIDS sidecar gives ``"EEGGround": "AFz"`` and
     ``"EEGReference": "average"``, but it describes their 250 Hz preprocessed
     release, which the paper re-references to the common average. The Zenodo

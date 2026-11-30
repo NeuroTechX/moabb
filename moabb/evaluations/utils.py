@@ -355,7 +355,12 @@ def _get_optuna_search_cv_classifier():
             warnings.filterwarnings("ignore", "OptunaSearchCV is experimental")
             # OptunaSearchCV emits an ExperimentalWarning (subclass of FutureWarning)
             # on import; suppress it since MOABB intentionally uses this API.
-            from optuna.integration import OptunaSearchCV as _BaseOptunaSearchCV
+            # Prefer the standalone optuna-integration package: the legacy
+            # optuna.integration namespace is deprecated since optuna 4.9.
+            try:
+                from optuna_integration import OptunaSearchCV as _BaseOptunaSearchCV
+            except ImportError:
+                from optuna.integration import OptunaSearchCV as _BaseOptunaSearchCV
 
         # Monkey-patch _BaseOptunaSearchCV.__init__ to suppress the
         # ExperimentalWarning on every instantiation (including sklearn clone).
@@ -602,12 +607,45 @@ def _get_nchan(X):
     return X.shape[1]
 
 
+_LEGACY_CODECARBON_KEYS = {
+    "save_to_file": "CSV",
+    "save_to_api": "API",
+    "save_to_logger": "LOGGER",
+    "save_to_prometheus": "PROMETHEUS",
+    "save_to_logfire": "LOGFIRE",
+}
+
+
+def _translate_codecarbon_config(config):
+    """Translate deprecated codecarbon ``save_to_*`` keys to ``output_methods``.
+
+    CodeCarbon 3 deprecates the ``save_to_*`` booleans. User configs using
+    them keep working; on older codecarbon without ``OutputMethod`` the
+    config passes through unchanged.
+    """
+    try:
+        from codecarbon.output import OutputMethod
+    except ImportError:
+        return dict(config)
+    translated = dict(config)
+    methods = list(translated.get("output_methods") or [])
+    for key, member in _LEGACY_CODECARBON_KEYS.items():
+        if translated.pop(key, False):
+            method = getattr(OutputMethod, member)
+            if method not in methods:
+                methods.append(method)
+    translated["output_methods"] = [
+        getattr(OutputMethod, m.upper()) if isinstance(m, str) else m for m in methods
+    ]
+    return translated
+
+
 class Emissions:
     def __init__(self, codecarbon_config=None):
         self.codecarbon_config = codecarbon_config
         if codecarbon_config is None:
             # Default CodeCarbon configurations
-            self.codecarbon_config = {"save_to_file": False, "log_level": "error"}
+            self.codecarbon_config = {"output_methods": [], "log_level": "error"}
             self.codecarbon_offline = False
         else:
             # Offline mode parameters are a superset of online mode parameters
@@ -628,8 +666,9 @@ class Emissions:
     def create_tracker(self):
         from codecarbon import EmissionsTracker, OfflineEmissionsTracker
 
+        config = _translate_codecarbon_config(self.codecarbon_config)
         if self.codecarbon_offline:
-            tracker = OfflineEmissionsTracker(**self.codecarbon_config)
+            tracker = OfflineEmissionsTracker(**config)
         else:
-            tracker = EmissionsTracker(**self.codecarbon_config)
+            tracker = EmissionsTracker(**config)
         return tracker

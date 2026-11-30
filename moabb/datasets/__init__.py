@@ -114,6 +114,7 @@ _LAZY_IMPORTS = {
     "Lioi2020_XP2": ".lioi2020_xp2",
     "Liu2024": ".liu2024",
     "Liu2025": ".liu2025",
+    "Luciw2014": ".luciw2014",
     "Ma2020": ".ma2020",
     "Ma2022": ".ma2022",
     "Mainsah2025_A": ".mainsah2025",

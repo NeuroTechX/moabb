@@ -91,7 +91,7 @@ datasets = [dataset, dataset2]
 # CodeCarbon provides many configuration options:
 #
 # **Output Options:**
-#  - ``save_to_file`` (bool): Save results to CSV file (default: False)
+#  - ``output_methods`` (list): Output methods, e.g. ['csv'] to save results to a CSV file
 #  - ``log_level`` (str): Logging verbosity (default: 'error')
 #  - ``output_dir`` (str): Directory for output files (default: '.')
 #  - ``output_file`` (str): CSV filename (default: 'emissions.csv')
@@ -108,9 +108,9 @@ datasets = [dataset, dataset2]
 #  - ``force_ram_power`` (float): Manual RAM power in watts
 #
 # **API & Output Backends:**
-#  - ``save_to_api`` (bool): Send data to CodeCarbon API
+#  - ``output_methods`` can also include 'api' to send data to the CodeCarbon API
 #  - ``api_endpoint`` (str): Custom API endpoint
-#  - ``save_to_prometheus`` (bool): Push to Prometheus
+#  - 'prometheus' in ``output_methods`` pushes to Prometheus
 #  - ``prometheus_url`` (str): Prometheus server address
 #
 # **Location & Electricity:**
@@ -121,7 +121,7 @@ datasets = [dataset, dataset2]
 # Example 1: Basic configuration with CSV output and verbose logging
 # Note: Using 'process' tracking mode requires fewer system permissions than 'machine' mode
 codecarbon_config = {
-    "save_to_file": True,
+    "output_methods": ["csv"],
     "log_level": "error",
     "output_file": "emissions_results.csv",
     "experiment_name": "MOABB_Benchmark_Zhou2016",
@@ -236,7 +236,7 @@ print("Mode 3 created: Complete analysis with Pareto frontier visualization")
 #     codecarbon_config = {
 #         'tracking_mode': 'process',
 #         'measure_power_secs': 30,
-#         'save_to_file': True,
+#         'output_methods': ['csv'],
 #         'log_level': 'debug'
 #     }
 #
@@ -246,7 +246,7 @@ print("Mode 3 created: Complete analysis with Pareto frontier visualization")
 #
 #     codecarbon_config = {
 #         'gpu_ids': '0,1,2',  # Track GPUs 0, 1, 2
-#         'save_to_file': True,
+#         'output_methods': ['csv'],
 #         'experiment_name': 'multi_gpu_benchmark'
 #     }
 #
@@ -257,7 +257,7 @@ print("Mode 3 created: Complete analysis with Pareto frontier visualization")
 #     codecarbon_config = {
 #         'electricitymaps_api_token': 'your-token-here',
 #         'country_2letter_iso_code': 'FR',
-#         'save_to_file': True,
+#         'output_methods': ['csv'],
 #         'output_file': 'emissions_real_time.csv'
 #     }
 #
@@ -266,7 +266,7 @@ print("Mode 3 created: Complete analysis with Pareto frontier visualization")
 # .. code-block:: python
 #
 #     codecarbon_config = {
-#         'save_to_api': True,
+#         'output_methods': ['api'],
 #         'api_endpoint': 'https://api.codecarbon.io',
 #         'api_key': 'your-api-key',
 #         'project_name': 'MOABB_Project'
@@ -277,7 +277,7 @@ print("Mode 3 created: Complete analysis with Pareto frontier visualization")
 # .. code-block:: python
 #
 #     codecarbon_config = {
-#         'save_to_prometheus': True,
+#         'output_methods': ['prometheus'],
 #         'prometheus_url': 'http://localhost:9091',
 #         'experiment_name': 'moabb_metrics'
 #     }
@@ -290,7 +290,7 @@ print("Mode 3 created: Complete analysis with Pareto frontier visualization")
 #         'force_cpu_power': 150.0,  # Watts
 #         'force_ram_power': 20.0,   # Watts
 #         'pue': 1.2,                # Data center PUE
-#         'save_to_file': True
+#         'output_methods': ['csv']
 #     }
 
 ###############################################################################

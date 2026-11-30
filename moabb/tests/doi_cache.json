@@ -695,6 +695,16 @@
         "title": "Avoidance of specific calibration sessions in motor intention recognition for exoskeleton-supported rehabilitation through transfer learning on EEG data",
         "year": 2024
     },
+    "10.1038/sdata.2014.47": {
+        "title": "Multi-channel EEG recordings during 3,936 grasp and lift trials with varying weight and friction",
+        "authors": [
+            "Matthew D Luciw",
+            "Ewa Jarocka",
+            "Benoni B Edin"
+        ],
+        "year": 2014,
+        "doi": "10.1038/sdata.2014.47"
+    },
     "10.1038/sdata.2018.211": {
         "authors": [
             "Murat Kaya",
@@ -3087,6 +3097,17 @@
         "title": "EEG data of motor imagery for stroke",
         "year": 2019
     },
+    "10.6084/m9.figshare.988376": {
+        "title": "WAY-EEG-GAL: Multi-channel EEG Recordings During 3,936 Grasp and Lift Trials with Varying Weight and Friction",
+        "authors": [
+            "Matthew David Luciw",
+            "Ewa Jarocka",
+            "Benoni Edin",
+            ""
+        ],
+        "year": 2014,
+        "doi": "10.6084/m9.figshare.988376"
+    },
     "10.6084/m9.figshare.c.3917698.v1": {
         "authors": [
             "Murat Kaya",
@@ -3222,6 +3243,6 @@
         "title": "Multi-channel EEG recording during motor imagery of different joints from the same limb (dataset)"
     },
     "_metadata": {
-        "total": 268
+        "total": 270
     }
 }
