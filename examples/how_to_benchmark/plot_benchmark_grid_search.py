@@ -59,7 +59,7 @@ set_log_level("info")
 #
 #     codecarbon_config = {
 #         'tracking_mode': 'machine',
-#         'save_to_file': True,
+#         'output_methods': ['csv'],
 #         'output_file': 'gridsearch_emissions.csv',
 #         'log_level': 'info'
 #     }
@@ -95,7 +95,7 @@ plt.show()
 
 ###############################################################################
 # Sharing trial covariances during a grid search
-# ---------------------------------------------
+# ----------------------------------------------
 #
 # If every classifier uses the same per-trial covariance estimator, compute
 # each covariance once with the evaluation's ``postprocess_pipeline``. The

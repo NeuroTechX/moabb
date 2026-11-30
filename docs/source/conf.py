@@ -198,8 +198,6 @@ sphinx_gallery_conf = {
     "gallery_dirs": ["auto_examples"],
     "doc_module": ("moabb", "mne"),
     "backreferences_dir": "generated",
-    "show_memory": True,
-    "reference_url": dict(moabb=None),
     "filename_pattern": "(/plot_|/tutorial_)",
     "default_thumb_file": "../images/moabb_logo_copy.png",
     "subsection_order": ExplicitOrder(
@@ -605,13 +603,13 @@ texinfo_documents = [
 # Example configuration for intersphinx: refer to the Python standard library.
 intersphinx_mapping = {
     "python": ("https://docs.python.org/{.major}".format(sys.version_info), None),
-    "numpy": ("https://docs.scipy.org/doc/numpy/", None),
-    "scipy": ("https://docs.scipy.org/doc/scipy/reference", None),
-    "matplotlib": ("https://matplotlib.org/", None),
+    "numpy": ("https://numpy.org/doc/stable/", None),
+    "scipy": ("https://docs.scipy.org/doc/scipy/", None),
+    "matplotlib": ("https://matplotlib.org/stable/", None),
     "sklearn": ("https://scikit-learn.org/stable/", None),
     "mne": ("https://mne.tools/stable/", None),
     "skorch": ("https://skorch.readthedocs.io/en/stable/", None),
-    "torch": ("https://pytorch.org/docs/stable/", None),
+    "torch": ("https://docs.pytorch.org/docs/stable/", None),
     "pandas": ("https://pandas.pydata.org/pandas-docs/stable/", None),
 }
 

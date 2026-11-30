@@ -114,6 +114,7 @@ Requirements
 
 Bugs
 ~~~~
+- Remove deprecation and future warnings across tests, documentation and examples: import OptunaSearchCV from ``optuna-integration``, migrate CodeCarbon configs to ``output_methods``, use current matplotlib/seaborn/pandas APIs in plotting, pass ``on_bad_position`` when interpolating synthetic channels, normalize the deprecated ``standard_1005`` montage name, extract TAR archives with ``filter='data'``, and drop ``inplace=True`` DataFrame drops. Raise dependency floors (``pandas>=2.2``, ``scipy>=1.13``, ``matplotlib>=3.8``, ``seaborn>=0.13``, ``pooch>=1.8``) and add ``hedtools`` to the tests extra (by `Bruno Aristimunha`_).
 - Fix :func:`moabb.analysis.meta_analysis.find_significant_differences` misaligning dataset ``nsub`` weights and failing on partial pipeline coverage when the fallback path is used.
 - Fix :class:`moabb.pipelines.classification.SSVEP_CCA` and the other SSVEP classifiers, :class:`~moabb.pipelines.utils.FilterBank` and the feature transformers not being recognised as classifiers or transformers by scikit-learn 1.6+, which made two-class SSVEP evaluations with the default ``roc_auc`` scorer fail (by `ptlnextdoor`_).
 - Return only the requested subjects from :meth:`~moabb.evaluations.base.BaseEvaluation.process` when a score cache also contains other participants. Benchmark reports now use the selected cohort size.

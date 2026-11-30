@@ -1045,7 +1045,7 @@ def test_splitter_metadata_interface(splitter_cls, data):
 
 def test_cross_dataset_requires_group_column(data):
     _, y, metadata = data
-    splitter = CrossDatasetSplitter(group_column="does_not_exist")
+    splitter = CrossDatasetSplitter(groups="does_not_exist")
     with pytest.raises(ValueError):
         list(splitter.split(y, metadata))
 

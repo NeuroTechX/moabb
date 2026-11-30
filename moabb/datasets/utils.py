@@ -535,7 +535,7 @@ def safe_extract_tar(tf: tarfile.TarFile, dest_dir: Path, members=None):
         if member.issym() or member.islnk():
             raise ValueError(f"Unsafe TAR member {member.name!r}: links are not allowed.")
 
-    tf.extractall(dest_dir, members=selected)
+    tf.extractall(dest_dir, members=selected, filter="data")
 
 
 @lru_cache(maxsize=64)
@@ -544,6 +544,10 @@ def _cached_epochs_raw_info(ch_names, ch_types, sfreq, montage_name):
     ch_types_full = list(ch_types) + ["stim"]
     info = create_info(ch_names_full, sfreq, ch_types_full)
     raw_tmp = RawArray(np.zeros((len(ch_names_full), 1)), info, verbose=False)
+    # MNE deprecated the 'standard_1005' name in favour of 'colin27_1005'
+    # (same electrode positions); normalize so callers do not warn.
+    if montage_name == "standard_1005":
+        montage_name = "colin27_1005"
     montage = make_standard_montage(montage_name)
     raw_tmp.set_montage(montage, on_missing="ignore")
     return raw_tmp.info

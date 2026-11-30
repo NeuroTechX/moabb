@@ -584,7 +584,7 @@ class BaseEvaluation(ABC):
         Allow CodeCarbon script level configurations.
         Can use combination of CodeCarbon environment variable and configuration files.
         See CodeCarbon developer documentation for more information.
-        Defaults to ``dict(save_to_file=False, log_level="error")``.
+        Defaults to ``dict(output_methods=[], log_level="error")``.
     n_jobs_data : int
         Number of jobs used to load the subjects' data in parallel. It is
         forwarded as ``n_jobs`` to

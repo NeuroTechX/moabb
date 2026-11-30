@@ -106,8 +106,9 @@ _CHANCE_ANNOT_KW = {
 _MOABB_SIGNIFICANCE_CMAP = LinearSegmentedColormap.from_list(
     "moabb_sig", ["white", MOABB_TEAL, MOABB_NAVY]
 )
-_MOABB_SIGNIFICANCE_CMAP.set_under(color=[1, 1, 1])
-_MOABB_SIGNIFICANCE_CMAP.set_over(color=MOABB_CORAL)
+_MOABB_SIGNIFICANCE_CMAP = _MOABB_SIGNIFICANCE_CMAP.with_extremes(
+    under=[1, 1, 1], over=MOABB_CORAL
+)
 
 
 def _max_adjusted_threshold(adjusted, alpha=0.05):
@@ -816,7 +817,7 @@ def score_plot(data, pipelines=None, orientation="vertical", chance_level=None):
         y=y,
         x=x,
         jitter=0.15,
-        palette=MOABB_PALETTE,
+        palette=MOABB_PALETTE[: data["pipeline"].nunique()],
         hue="pipeline",
         dodge=True,
         ax=ax,
@@ -911,7 +912,7 @@ def distribution_plot(
         y=y,
         x=x,
         hue="pipeline",
-        palette=MOABB_PALETTE,
+        palette=MOABB_PALETTE[: data["pipeline"].nunique()],
         inner=None,
         alpha=0.3,
         dodge=True,
@@ -926,7 +927,7 @@ def distribution_plot(
         y=y,
         x=x,
         jitter=0.15,
-        palette=MOABB_PALETTE,
+        palette=MOABB_PALETTE[: data["pipeline"].nunique()],
         hue="pipeline",
         dodge=True,
         ax=ax,
@@ -1019,7 +1020,7 @@ def codecarbon_plot(
     Notes
     -----
     The function expects CodeCarbon to have been enabled during benchmark with
-    save_to_file=True to capture detailed emissions data. If detailed metrics
+    output_methods=['csv'] to capture detailed emissions data. If detailed metrics
     are unavailable, falls back to basic CO2 emissions visualization.
 
     The plot uses logarithmic scale for CO2 emissions due to potential wide
@@ -1029,7 +1030,7 @@ def codecarbon_plot(
     --------
     Basic usage (emissions only):
     >>> results = benchmark(
-    ...     pipelines="./pipelines/", codecarbon_config={"save_to_file": True}
+    ...     pipelines="./pipelines/", codecarbon_config={"output_methods": ["csv"]}
     ... )
     >>> fig = codecarbon_plot(results)
 
@@ -1119,14 +1120,10 @@ def codecarbon_plot(
     # Plot 2: Energy efficiency (score per kg CO2)
     if include_efficiency and n_plots > 1:
         ax = axes[1]
-        efficiency_data = plot_data.groupby("pipeline").apply(
-            lambda x: pd.Series(
-                {
-                    "avg_score": x["score"].mean(),
-                    "avg_emissions": x["carbon_emission"].mean(),
-                    "n_evals": len(x),
-                }
-            )
+        efficiency_data = plot_data.groupby("pipeline").agg(
+            avg_score=("score", "mean"),
+            avg_emissions=("carbon_emission", "mean"),
+            n_evals=("score", "size"),
         )
         efficiency_data["efficiency"] = (
             efficiency_data["avg_score"] / efficiency_data["avg_emissions"]
@@ -1168,14 +1165,10 @@ def codecarbon_plot(
     # Plot 3: Accuracy vs Emissions scatter
     if include_power_vs_score and n_plots > 2:
         ax = axes[2]
-        scatter_data = plot_data.groupby("pipeline").apply(
-            lambda x: pd.Series(
-                {
-                    "avg_score": x["score"].mean(),
-                    "avg_emissions": x["carbon_emission"].mean(),
-                    "count": len(x),
-                }
-            )
+        scatter_data = plot_data.groupby("pipeline").agg(
+            avg_score=("score", "mean"),
+            avg_emissions=("carbon_emission", "mean"),
+            count=("score", "size"),
         )
 
         for _idx, (pipeline, row) in enumerate(scatter_data.iterrows()):

@@ -148,6 +148,8 @@ class Gueho2026(BaseDataset):
     stim : str, optional
         Stimulus type ('Sinus', 'BrownNoise', 'Cat', 'Cicada'). Default is 'Sinus'.
 
+    Notes
+    -----
     The record states no reference or ground. For its standard cap layout
     mBrainTrain gives "the reference electrode is located at the FCz location,
     and ground electrode at the Fpz" (mBrainTrain support, Ref/Gnd locations),
