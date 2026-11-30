@@ -330,16 +330,9 @@ def summary_row_from_metadata(
 
 def summary_row_from_bids(bids_root: str | Path, dataset: Any = None) -> dict[str, Any]:
     """Build a dataset summary row from BIDS events (``*_events.tsv``) and sidecars."""
-    import mne
     import mne_bids
 
     bids_root, ds = Path(bids_root), _instantiate_for_summary(dataset)
-    p = getattr(ds, "paradigm", None) or "imagery"
-    paradigm, event_id, interval = (
-        ("p300" if p == "erp" else p),
-        getattr(ds, "event_id", None),
-        getattr(ds, "interval", None),
-    )
     search_params = (
         ds._get_path_search_params(None)
         if isinstance(ds, BaseBIDSDataset)
@@ -350,6 +343,19 @@ def summary_row_from_bids(bids_root: str | Path, dataset: Any = None) -> dict[st
     ) or mne_bids.find_matching_paths(
         root=bids_root, suffixes=["events"], extensions=[".tsv"], ignore_json=True
     )
+    return _summary_from_bids_paths(bids_root, ds, bids_paths)
+
+
+def _summary_from_bids_paths(bids_root, ds, bids_paths):
+    """Build the summary from the recording paths selected for this dataset."""
+    import mne
+    import mne_bids
+
+    p = getattr(ds, "paradigm", None) or "imagery"
+    paradigm = "p300" if p == "erp" else p
+    event_id = getattr(ds, "event_id", None)
+    interval = getattr(ds, "interval", None)
+    use_durations = interval is None or len(interval) != 2
     subjects = sorted({bp.subject for bp in bids_paths if bp.subject is not None})
     if not subjects and (bids_root / "participants.tsv").exists():
         subjects = [
@@ -482,7 +488,7 @@ def summary_row_from_bids(bids_root: str | Path, dataset: Any = None) -> dict[st
             sub_dict = subj_counts.setdefault(sub, {})
             for lbl, cnt in labels_s[mask].value_counts().items():
                 sub_dict[str(lbl)] = sub_dict.get(str(lbl), 0) + int(cnt)
-            if "duration" in ev_df.columns:
+            if use_durations and "duration" in ev_df.columns:
                 d_vals = pd.to_numeric(ev_df.loc[mask, "duration"], errors="coerce")
                 durations.extend(float(d) for d in d_vals.dropna() if float(d) > 0)
         elif bp.fpath.exists() and bp.extension != ".tsv":
@@ -533,7 +539,7 @@ def summary_row_from_bids(bids_root: str | Path, dataset: Any = None) -> dict[st
     )
     trial_len = (
         round(float(interval[1] - interval[0]), 6)
-        if interval is not None and len(interval) == 2
+        if not use_durations
         else (round(float(np.median(durations)), 6) if durations else None)
     )
     return _pack_summary_row(
@@ -1498,17 +1504,27 @@ class BaseDataset(metaclass=MetaclassDataset):
         Split out of :meth:`get_data` so it can be dispatched to
         :class:`joblib.Parallel` workers.
         """
-        subject_data = self._get_single_subject_data_using_cache(
-            subject, cache_config, process_pipeline
-        )
-        if str_sessions is not None:
-            subject_data = {
-                k: v
-                for k, v in subject_data.items()
-                if k in str_sessions
-                or ((m := re.fullmatch(pat, k)) and m.group(1) in str_sessions)
-            }
-        return subject_data
+        read = self._get_single_subject_data_using_cache
+        if str_sessions is None:
+            return read(subject, cache_config, process_pipeline)
+
+        def keep(session):
+            if session in str_sessions:
+                return True
+            match = re.fullmatch(pat, session)
+            return match is not None and match[1] in str_sessions
+
+        # Overridden readers can rename sessions after loading from the cache.
+        if (
+            getattr(read, "__func__", None)
+            is BaseDataset._get_single_subject_data_using_cache
+        ):
+            subject_data = read(
+                subject, cache_config, process_pipeline, session_filter=keep
+            )
+        else:
+            subject_data = read(subject, cache_config, process_pipeline)
+        return {k: v for k, v in subject_data.items() if keep(k)}
 
     def _subjects_without_cache(self, subjects, cache_config, process_pipeline):
         """Return subjects whose source data must be loaded."""
@@ -2050,7 +2066,7 @@ class BaseDataset(metaclass=MetaclassDataset):
         return bids_root
 
     def _get_single_subject_data_using_cache(
-        self, subject, cache_config, process_pipeline
+        self, subject, cache_config, process_pipeline, *, session_filter=None
     ):
         """Load a single subject's data using cache.
 
@@ -2111,9 +2127,17 @@ class BaseDataset(metaclass=MetaclassDataset):
                 ):
                     interface.erase()
                 elif cache_config.use:  # can't load if it was just erased
+                    # Raw-to-Raw preprocessing can filter the samples in place.
+                    preload = (
+                        cache_type is StepType.RAW
+                        and bool(remaining_steps)
+                        and remaining_steps[0][0] is StepType.RAW
+                    )
+                    # A cached prefix may still be used to write a whole-subject cache.
                     sessions_data = interface.load(
-                        preload=False
-                    )  # None if cache inexistent
+                        preload=preload,
+                        session_filter=None if remaining_steps else session_filter,
+                    )
 
             # If no cache was found or if it was erased, try the next option:
             if sessions_data is None:
@@ -2544,7 +2568,13 @@ class LocalBIDSDataset(BaseBIDSDataset):
             unit_factor,
             return_all_modalities=return_all_modalities,
         )
-        self._summary_table = summary_row_from_bids(self.bids_root, dataset=self)
+        # Custom search hooks may use fields set by BaseDataset.__init__.
+        if type(self)._get_path_search_params is LocalBIDSDataset._get_path_search_params:
+            self._summary_table = _summary_from_bids_paths(
+                Path(bids_root), self, bids_paths
+            )
+        else:
+            self._summary_table = summary_row_from_bids(self.bids_root, dataset=self)
 
     def _download_subject(self, subject, path, force_update, update_path, verbose):
         return self.bids_root

@@ -75,7 +75,7 @@ def parser_init():
         dest="output",
         type=str,
         default="./",
-        help="Folder to put analysis results",
+        help="Analysis output folder. Multiple evaluations each get a subdirectory.",
     )
     parser.add_argument(
         "--threads", dest="threads", type=int, default=1, help="Number of threads to run"

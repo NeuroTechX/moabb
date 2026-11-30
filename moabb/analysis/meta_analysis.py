@@ -222,6 +222,19 @@ def _permutation_threshold(data):
     return true - 2 * gamma * np.abs(data).sum(axis=0)
 
 
+def _permutation_counts(data, perms):
+    """Count sign assignments meeting the threshold without retaining every sum."""
+    threshold = _permutation_threshold(data).ravel()
+    flat = data.reshape(len(data), -1)
+    # About 1 MiB of float64 sums per batch, or one permutation for wider tables.
+    batch_size = max(1, 131_072 // max(1, flat.shape[1]))
+    counts = np.zeros(flat.shape[1], dtype=np.int32)
+    for start in range(0, len(perms), batch_size):
+        signs = perms[start : start + batch_size]
+        counts += (signs @ flat >= threshold).sum(axis=0, dtype=np.int32)
+    return counts.reshape(data.shape[1:])
+
+
 def _pairedttest_exact(data):
     """Exact paired t-test.
 
@@ -245,14 +258,12 @@ def _pairedttest_exact(data):
     if not np.any(data):
         # Every sign assignment ties, including in single-pipeline reports.
         return np.full(data.shape[1:], (nperms - 1) / nperms)
-    threshold = _permutation_threshold(data)
     bits = (
         np.arange(nperms, dtype=np.uint32)[:, None]
         >> np.arange(n_subj - 1, -1, -1, dtype=np.uint32)
     ) & 1
     perms = np.where(bits, 1.0, -1.0).astype(data.dtype, copy=False)
-    randperms = (perms @ data.reshape(n_subj, -1)).reshape(nperms, *data.shape[1:])
-    out = (randperms >= threshold).sum(axis=0, dtype=np.int32)
+    out = _permutation_counts(data, perms)
 
     # Correct for p-values equal to 1
     # as they are invalid p-values for Stouffer's method.
@@ -284,12 +295,10 @@ def _pairedttest_random(data, nperms, seed=None):
     if data.dtype == np.float16:
         data = data.astype(np.float64)
     n_subj = data.shape[0]
-    threshold = _permutation_threshold(data)
     perms = rng.choice(
         np.array([1, -1], dtype=data.dtype), size=(nperms, n_subj), replace=True
     )
-    randperms = (perms @ data.reshape(n_subj, -1)).reshape(nperms, *data.shape[1:])
-    out = 1 + (randperms >= threshold).sum(axis=0, dtype=np.int32)
+    out = 1 + _permutation_counts(data, perms)
 
     # Correct p-values >= 1
     # as they are invalid p-values for Stouffer's method.
@@ -649,12 +658,10 @@ def find_significant_differences(df, perm_cutoff=20):
     algs = pd.unique(df["pipe1"])
     n_dsets = len(dsets)
     n_algs = len(algs)
-    nsubs = (
-        df.groupby("dataset", sort=False, observed=True)["nsub"]
-        .mean()
-        .reindex(dsets)
-        .to_numpy(dtype=float)
+    nsubs_by_dset = (
+        df.groupby("dataset", sort=False, observed=True)["nsub"].mean().reindex(dsets)
     )
+    nsubs = nsubs_by_dset.to_numpy(dtype=float)
 
     P = np.full((n_algs, n_algs), np.nan)
     T = np.full((n_algs, n_algs), np.nan)
@@ -697,19 +704,26 @@ def find_significant_differences(df, perm_cutoff=20):
                 dfT = pd.DataFrame(index=algs, columns=algs, data=T)
                 return dfP, dfT
 
-    P_full = df.pivot_table(values="p", index=["dataset", "pipe1"], columns="pipe2")
-    T_full = df.pivot_table(values="smd", index=["dataset", "pipe1"], columns="pipe2")
-    for i in range(n_algs):
-        for j in range(n_algs):
-            if i != j:
-                p = P_full.loc[(slice(None), algs[i]), algs[j]]
-                t = T_full.loc[(slice(None), algs[i]), algs[j]]
-                P[i, j] = combine_pvalues(p, nsubs)
-                if np.isnan(P[i, j]):
-                    log.info("NaN p-value found, turned to 1")
-                    print("NaN")
-                    # P[i, j] = 1.0
-                T[i, j] = combine_effects(t, nsubs)
+    pair_stats = df.groupby(["pipe1", "pipe2", "dataset"], sort=False, observed=True)[
+        ["p", "smd"]
+    ].mean()
+    alg_to_idx = {a: i for i, a in enumerate(algs)}
+    for (pipe1, pipe2), group in pair_stats.groupby(
+        level=["pipe1", "pipe2"], sort=False, observed=True
+    ):
+        if pipe1 == pipe2 or pipe1 not in alg_to_idx or pipe2 not in alg_to_idx:
+            continue
+        i, j = alg_to_idx[pipe1], alg_to_idx[pipe2]
+        pair_dsets = group.index.get_level_values("dataset")
+        pair_nsubs = nsubs_by_dset.loc[pair_dsets].to_numpy(dtype=float)
+        p = group["p"]
+        t = group["smd"]
+        P[i, j] = combine_pvalues(p, pair_nsubs)
+        if np.isnan(P[i, j]):
+            log.info("NaN p-value found, turned to 1")
+            print("NaN")
+            # P[i, j] = 1.0
+        T[i, j] = combine_effects(t, pair_nsubs)
     dfP = pd.DataFrame(index=algs, columns=algs, data=P)
     dfT = pd.DataFrame(index=algs, columns=algs, data=T)
     return dfP, dfT

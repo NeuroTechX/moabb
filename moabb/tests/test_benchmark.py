@@ -1,12 +1,44 @@
 import shutil
 from pathlib import Path
 
+import pandas as pd
 import pytest
 
 from moabb import benchmark
 from moabb.datasets.fake import FakeDataset
 from moabb.evaluations.base import optuna_available
 from moabb.paradigms import FakeImageryParadigm, FakeP300Paradigm
+
+
+def test_display_results_scans_each_label_column_once(monkeypatch):
+    from moabb.benchmark import _display_results
+
+    frame = pd.DataFrame(
+        {
+            "dataset": ["second", "first", "second"],
+            "evaluation": ["within", "cross", "within"],
+            "pipeline": ["B", "A", "B"],
+            "score": [0.25, 1.0, 0.75],
+            "carbon_emission": [0.0, 0.0, 0.0],
+        }
+    )
+    scans = []
+    unique = pd.Series.unique
+
+    def count(series):
+        scans.append(series.name)
+        return unique(series)
+
+    tables = []
+    monkeypatch.setattr(pd.Series, "unique", count)
+    monkeypatch.setattr("builtins.print", tables.append)
+    _display_results(frame)
+    assert sorted(scans) == ["dataset", "evaluation", "pipeline"]
+    table = tables[0]
+    assert list(table["dataset"]) == ["second"] * 4 + ["first"] * 4
+    assert list(table["pipeline"]) == ["B", "B", "A", "A"] * 2
+    assert list(table["evaluation"]) == ["within", "cross"] * 4
+    assert list(table["avg score"].dropna()) == [0.5, 1.0]
 
 
 class TestBenchmark:
@@ -158,6 +190,58 @@ def test_epoch_pipelines_routed_by_type_not_name(tmp_path):
     # Routed to the epochs branch (mne_labels=True): CCA sees the stimulus
     # frequencies, not label-encoded integers 0/1.
     assert seen["labels"] == ["13", "15"]
+
+
+@pytest.mark.parametrize(
+    "evaluations", [["WithinSession"], ["WithinSession", "CrossSubject"]]
+)
+def test_reports_and_saved_scores_keep_all_pipeline_groups(
+    tmp_path, monkeypatch, evaluations
+):
+    import pandas as pd
+    from sklearn.discriminant_analysis import LinearDiscriminantAnalysis
+    from sklearn.pipeline import make_pipeline
+
+    from moabb.pipelines import SSVEP_CCA, LogVariance
+
+    ds = FakeDataset(
+        ["13", "15"], paradigm="ssvep", n_subjects=2, n_sessions=2, n_runs=1, seed=42
+    )
+    options = {
+        "pipelines": [
+            {"name": "epochs", "paradigms": ["SSVEP"], "pipeline": SSVEP_CCA()},
+            {
+                "name": "array",
+                "paradigms": ["SSVEP"],
+                "pipeline": make_pipeline(LogVariance(), LinearDiscriminantAnalysis()),
+            },
+        ],
+        "evaluations": evaluations,
+        "include_datasets": [ds],
+        "results": tmp_path / "scores",
+        "output": tmp_path / "out",
+        "n_splits": 2,
+        "n_jobs": 1,
+    }
+    fresh = benchmark(**options, overwrite=True)
+    for evaluation in evaluations:
+        folder = options["output"]
+        if len(evaluations) > 1:
+            folder /= evaluation
+        report = pd.read_csv(
+            folder / "SSVEP" / "analysis" / "data.csv",
+            index_col=0,
+            dtype={"subject": str, "session": str},
+        )
+        expected = fresh.loc[fresh.evaluation == evaluation]
+        assert set(expected.pipeline) == {"epochs", "array"}
+        pd.testing.assert_frame_equal(report, expected, check_dtype=False)
+
+    def unexpected_read(*args, **kwargs):
+        pytest.fail("A complete saved-score rerun tried to load EEG")
+
+    monkeypatch.setattr(ds, "get_data", unexpected_read)
+    pd.testing.assert_frame_equal(benchmark(**options), fresh, check_exact=True)
 
 
 @pytest.mark.parametrize(

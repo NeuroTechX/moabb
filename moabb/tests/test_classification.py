@@ -2,6 +2,7 @@ import unittest
 
 import numpy as np
 import pytest
+from pyriemann.estimation import Covariances
 from sklearn.preprocessing import LabelEncoder
 from sklearn.utils.validation import NotFittedError, check_is_fitted
 
@@ -69,6 +70,48 @@ def test_trca_q_s_estim_matches_reference():
     # Q is the covariance of all trials concatenated in time
     Q_ref = np.cov(np.concatenate(list(X), axis=1), bias=True)
     np.testing.assert_allclose(Q, Q_ref, atol=1e-10)
+
+
+@pytest.mark.parametrize("estimator", ["lwf", "oas"])
+@pytest.mark.parametrize("shape", [(5, 3, 23), (4, 7, 3), (1, 3, 19), (4, 1, 17)])
+def test_trca_shrinkage_matches_individual_trial_pairs(estimator, shape):
+    n_trials, n_channels, n_samples = shape
+    rng = np.random.default_rng(42)
+    X = rng.standard_normal((n_trials, n_channels, 2 * n_samples))[:, :, ::2]
+    X += X[:, :1] + rng.standard_normal((n_trials, n_channels, 1))
+    S, Q = SSVEP_TRCA(estimator=estimator)._Q_S_estim(X[0] if n_trials == 1 else X)
+
+    # Apply the existing TRCA weights to one full covariance matrix per pair.
+    expected = np.zeros((n_channels, n_channels))
+    centered = X - X.mean(axis=-1, keepdims=True)
+    for i in range(n_trials):
+        for j in range(i):
+            pair = np.concatenate([centered[i], centered[j]])
+            if n_channels == 1:
+                expected += 2 * pair.var()
+                continue
+            cov = pair @ pair.T / n_samples
+            p = len(cov)
+            trace_squared = np.trace(cov) ** 2
+            norm_squared = np.sum(cov**2)
+            den = norm_squared - trace_squared / p
+            if estimator == "oas":
+                num = (1 - 2 / p) * norm_squared + trace_squared
+                den *= (n_samples + 1 - 2 / p) * (p - 1)
+                shrink = min(num / den, 1.0) if den else 1.0
+            else:
+                energy = np.sum(pair**2, axis=0)
+                num = (np.mean(energy**2) - n_samples * norm_squared) / n_samples**2
+                shrink = np.clip(num / den, 0.0, 1.0) if den else 0.0
+            expected += (1 - shrink) * (
+                cov[:n_channels, n_channels:] + cov[n_channels:, :n_channels]
+            )
+
+    pooled = X.transpose(1, 0, 2).reshape(1, n_channels, -1)
+    np.testing.assert_allclose(S, expected, atol=1e-12)
+    np.testing.assert_allclose(
+        Q, Covariances(estimator=estimator).fit_transform(pooled).squeeze(), atol=1e-12
+    )
 
 
 @pytest.fixture(scope="module")
@@ -321,6 +364,31 @@ class TestSSVEP_SSCOR(unittest.TestCase):
     def test_fit_predict_is_fitted(self):
         self.assertRaises(NotFittedError, self.clf.predict, self.X)
         self.assertRaises(NotFittedError, self.clf.predict_proba, self.X)
+
+
+def test_tdca_within_class_scatter(ssvep_epochs_data, monkeypatch):
+    from scipy import linalg
+
+    from moabb.pipelines import classification
+
+    epochs, labels, _ = ssvep_epochs_data
+    model = SSVEP_TDCA(n_fbands=1, n_delay=3)
+    monkeypatch.setattr(classification, "filterbank", lambda X, *args: X)
+    trials = model._augment_data(epochs.get_data(copy=False))
+    expected = 1e-6 * np.eye(trials.shape[1])
+    for label in np.unique(labels):
+        group = trials[labels == label]
+        centered = group - group.mean(axis=0)
+        expected += np.einsum("tcs,tds->cd", centered, centered)
+
+    eig = linalg.eig
+
+    def check_scatter(between, within, **kwargs):
+        np.testing.assert_allclose(within, expected, rtol=1e-10, atol=1e-15)
+        return eig(between, within, **kwargs)
+
+    monkeypatch.setattr(classification.linalg, "eig", check_scatter)
+    model.fit(epochs, labels)
 
 
 class TestSSVEP_TDCA(unittest.TestCase):

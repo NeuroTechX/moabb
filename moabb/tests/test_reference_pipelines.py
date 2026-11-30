@@ -39,6 +39,22 @@ def test_get_benchmark_pipelines_filters_by_paradigm():
     assert all("SSVEP" in config["paradigms"] for config in configs)
 
 
+def test_elastic_net_grid_changes_the_fitted_coefficients():
+    config = next(
+        c for c in get_benchmark_pipelines() if c["name"] == "TS ElasticNet Grid"
+    )
+    model = config["pipeline"].named_steps["logisticregression"]
+    ratios = config["param_grid"]["logisticregression__l1_ratio"]
+    rng = np.random.default_rng(245)
+    X = rng.standard_normal((90, 14))
+    y = X[:, 0] + 0.5 * rng.normal(size=len(X)) > 0
+    coefs = [
+        clone(model).set_params(l1_ratio=ratio, random_state=42).fit(X, y).coef_
+        for ratio in (ratios[0], ratios[-1])
+    ]
+    assert not np.allclose(*coefs)
+
+
 def test_generate_paradigms_only_formats_debug_messages_when_enabled(monkeypatch, caplog):
     configs = [{"name": "model", "paradigms": ["P300"], "pipeline": BaseEstimator()}]
     render = Mock(return_value=b"params")
