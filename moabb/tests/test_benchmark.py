@@ -193,6 +193,58 @@ def test_epoch_pipelines_routed_by_type_not_name(tmp_path):
 
 
 @pytest.mark.parametrize(
+    "evaluations", [["WithinSession"], ["WithinSession", "CrossSubject"]]
+)
+def test_reports_and_saved_scores_keep_all_pipeline_groups(
+    tmp_path, monkeypatch, evaluations
+):
+    import pandas as pd
+    from sklearn.discriminant_analysis import LinearDiscriminantAnalysis
+    from sklearn.pipeline import make_pipeline
+
+    from moabb.pipelines import SSVEP_CCA, LogVariance
+
+    ds = FakeDataset(
+        ["13", "15"], paradigm="ssvep", n_subjects=2, n_sessions=2, n_runs=1, seed=42
+    )
+    options = {
+        "pipelines": [
+            {"name": "epochs", "paradigms": ["SSVEP"], "pipeline": SSVEP_CCA()},
+            {
+                "name": "array",
+                "paradigms": ["SSVEP"],
+                "pipeline": make_pipeline(LogVariance(), LinearDiscriminantAnalysis()),
+            },
+        ],
+        "evaluations": evaluations,
+        "include_datasets": [ds],
+        "results": tmp_path / "scores",
+        "output": tmp_path / "out",
+        "n_splits": 2,
+        "n_jobs": 1,
+    }
+    fresh = benchmark(**options, overwrite=True)
+    for evaluation in evaluations:
+        folder = options["output"]
+        if len(evaluations) > 1:
+            folder /= evaluation
+        report = pd.read_csv(
+            folder / "SSVEP" / "analysis" / "data.csv",
+            index_col=0,
+            dtype={"subject": str, "session": str},
+        )
+        expected = fresh.loc[fresh.evaluation == evaluation]
+        assert set(expected.pipeline) == {"epochs", "array"}
+        pd.testing.assert_frame_equal(report, expected, check_dtype=False)
+
+    def unexpected_read(*args, **kwargs):
+        pytest.fail("A complete saved-score rerun tried to load EEG")
+
+    monkeypatch.setattr(ds, "get_data", unexpected_read)
+    pd.testing.assert_frame_equal(benchmark(**options), fresh, check_exact=True)
+
+
+@pytest.mark.parametrize(
     "name",
     [
         "SSVEP_CCA",
