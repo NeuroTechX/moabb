@@ -69,6 +69,16 @@ RESULT_COLUMNS = frozenset(
 )
 
 
+def _dataset_result_rows(frame, dataset):
+    """Select this evaluation's cohort from a shared results store."""
+    if frame.empty or "dataset" not in frame:
+        return frame
+    keep = frame["dataset"] == dataset.code
+    if "subject" in frame:
+        keep &= frame["subject"].astype(str).isin(map(str, dataset.subject_list))
+    return frame.loc[keep]
+
+
 def _score_trialwise(estimator, X, y, scoring):
     """Score a fitted estimator from isolated, one-trial predictions.
 
@@ -1397,6 +1407,11 @@ class BaseEvaluation(ABC):
         subject is kept. With ``n_jobs > 1`` this is best effort: joblib can
         raise the worker error before the main process has consumed results
         that other workers already finished, and those are then lost.
+
+        The returned rows belong to the requested datasets and subjects.
+        Cross-subject cache rows identify the held-out subject. Use a distinct
+        ``suffix`` when changing the training cohort so the scores come from
+        models fitted on that cohort.
         """
 
         # check pipelines
@@ -1455,17 +1470,16 @@ class BaseEvaluation(ABC):
 
         res_per_db = []
         # Process results in order
-        for (_dataset, process_pipeline), results in zip(
+        for (dataset, process_pipeline), results in zip(
             processing_params, parallel_results
         ):
             for res in results:
                 self.push_result(res, pipelines, process_pipeline)
 
-            res_per_db.append(
-                self.results.to_dataframe(
-                    pipelines=pipelines, process_pipeline=process_pipeline
-                )
+            df = self.results.to_dataframe(
+                pipelines=pipelines, process_pipeline=process_pipeline
             )
+            res_per_db.append(_dataset_result_rows(df, dataset))
 
         return pd.concat(res_per_db, ignore_index=True)
 
@@ -1494,9 +1508,11 @@ class BaseEvaluation(ABC):
                 result_pipelines, dataset, dataset.subject_list, process_pipeline
             )
             if not work_plan:
-                if (cached_df is not None) and (not cached_df.empty):
-                    res_per_db.append(cached_df)
-                    continue
+                if cached_df is not None:
+                    cached_df = _dataset_result_rows(cached_df, dataset)
+                    if not cached_df.empty or len(dataset.subject_list) == 0:
+                        res_per_db.append(cached_df)
+                        continue
                 # Inconsistent cache state: "all computed" but nothing readable.
                 # Recompute instead of returning an empty dataset result.
                 log.warning(
@@ -1523,9 +1539,7 @@ class BaseEvaluation(ABC):
             df = self.results.to_dataframe(
                 pipelines=result_pipelines, process_pipeline=process_pipeline
             )
-            if result_pipelines is pipelines:
-                df = df[df["dataset"] == dataset.code]
-            res_per_db.append(df)
+            res_per_db.append(_dataset_result_rows(df, dataset))
 
         return pd.concat(res_per_db, ignore_index=True)
 

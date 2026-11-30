@@ -110,6 +110,7 @@ Requirements
 
 Bugs
 ~~~~
+- Return only the requested subjects from :meth:`~moabb.evaluations.base.BaseEvaluation.process` when a score cache also contains other participants. Benchmark reports now use the selected cohort size.
 - Link dataset pages to the MOABB catalogue with ``includedInDataCatalog``, the field Google Dataset Search uses for catalogue membership. Dataset pages now publish the data licence when a licence URL is known. The old Lenaig2026 URL redirects to Gueho2026, and the citation and benchmark links work from nested pages (:gh:`1377` by `Morgan Hough`_).
 - :class:`moabb.datasets.AlexMI` and :class:`moabb.datasets.PhysionetMI` verify downloads against published SHA-256 checksums and read each cached recording once to verify it. A failed forced refresh through :func:`moabb.datasets.download.data_dl` preserves the previous file.
 - Use matching BIDS sidecars when counting EEG channels, and distinguish manufacturer-only and mixed amplifier descriptions in dataset summaries.
