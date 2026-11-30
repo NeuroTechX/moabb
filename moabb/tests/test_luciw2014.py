@@ -5,7 +5,7 @@ import pytest
 import scipy.io as sio
 
 from moabb.datasets import Luciw2014
-from moabb.paradigms import MotorImagery
+from moabb.paradigms import CognitiveTask
 
 
 SFREQ = 500
@@ -87,8 +87,8 @@ def test_runs_events_and_units(dataset):
     }
 
 
-def test_motor_imagery_epochs_follow_hand_start(dataset):
-    X, labels, meta = MotorImagery(fmin=0.1, fmax=200).get_data(dataset, [1])
+def test_cognitive_task_epochs_follow_hand_start(dataset):
+    X, labels, meta = CognitiveTask(fmin=0.1, fmax=200).get_data(dataset, [1])
     assert sorted(labels) == ["rest"] * 9 + ["right_hand"] * 27
     assert X.shape[:2] == (36, 3)
     assert meta["run"].nunique() == 9
