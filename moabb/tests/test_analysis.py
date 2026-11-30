@@ -756,6 +756,102 @@ class TestResults:
         )
         assert df.shape[0] == 6, df.shape[0]
 
+    @pytest.mark.parametrize(
+        "layout",
+        [
+            "matching",
+            "no_carbon",
+            "legacy",
+            "reordered",
+            "empty",
+            "int_dtype",
+            "late_legacy",
+        ],
+    )
+    def test_export_score_groups_in_pipeline_order(self, layout, monkeypatch):
+        import h5py
+
+        from moabb.analysis import results
+
+        monkeypatch.setattr(results, "_carbonfootprint", layout != "no_carbon")
+        process = "process_pipeline"
+        names = ["b", "a", "c"] if layout == "late_legacy" else ["b", "a"]
+        pipelines = to_pipeline_dict(names)
+        if layout == "late_legacy":
+            monkeypatch.setattr(results, "_MAX_BUFFERED_SCORE_ROWS", 2)
+        self.obj.additional_columns = ["extra", "channels"]
+        for i, name in enumerate(pipelines):
+            row = dict(
+                d1,
+                subject="α",
+                session="夜",
+                extra=i + 0.5,
+                channels=-1,
+                n_channels=i + 8,
+                codecarbon_task_name="tâche " + name,
+            )
+            self.obj.add({name: [row] * (i + 1)}, pipelines, process)
+
+        with h5py.File(self.obj.filepath, "r+") as f:
+            group = f[results.get_pipeline_digest(process, pipelines[names[-1]])][
+                d1["dataset"].code
+            ]
+            if layout in ("legacy", "late_legacy"):
+                group.attrs["columns"] = np.asarray([b"score", b"time", b"samples"])
+                del group["codecarbon_task_name"]
+            elif layout == "reordered":
+                group.attrs["columns"] = group.attrs["columns"][::-1]
+            elif layout == "empty":
+                for data in group.values():
+                    data.resize(0, axis=0)
+            elif layout == "int_dtype":
+                group.attrs["channels"] = np.uint16(9)
+
+        single = [
+            self.obj.to_dataframe({name: pipe}, process)
+            for name, pipe in pipelines.items()
+        ]
+        if layout in ("legacy", "late_legacy"):
+            # A single-group export adds these after reading; the file stores neither.
+            single[-1] = single[-1].drop(columns=["samples_test", "n_classes"])
+        expected = pd.concat(single, ignore_index=True)
+        if layout in ("matching", "no_carbon"):
+            # Matching groups should reach pandas together.
+            def no_concat(*args, **kwargs):
+                pytest.fail("constructed a separate frame per score group")
+
+            monkeypatch.setattr(pd, "concat", no_concat)
+        elif layout == "late_legacy":
+            concat = pd.concat
+
+            def groupwise_concat(groups, **kwargs):
+                assert [len(group) for group in groups] == [1, 2, 3]
+                return concat(groups, **kwargs)
+
+            monkeypatch.setattr(pd, "concat", groupwise_concat)
+        actual = self.obj.to_dataframe(pipelines, process)
+        pd.testing.assert_frame_equal(actual, expected, check_exact=True)
+        assert actual["subject"].eq("α").all() and actual["session"].eq("夜").all()
+        assert actual["channels"].ge(8).all()
+        if layout == "matching":
+            assert actual["codecarbon_task_name"].tolist() == [
+                "tâche b",
+                "tâche a",
+                "tâche a",
+            ]
+
+    def test_export_rejects_misaligned_score_groups(self):
+        import h5py
+
+        pipes = to_pipeline_dict(["a", "b"])
+        self.obj.add(dict.fromkeys(pipes, d1), pipes, "process_pipeline")
+        with h5py.File(self.obj.filepath, "r+") as f:
+            # The total row count matches across groups, but neither group is valid.
+            for group, size in zip(f.values(), [2, 0]):
+                group[d1["dataset"].code]["data"].resize(size, axis=0)
+        with pytest.raises(ValueError, match="same length"):
+            self.obj.to_dataframe()
+
     def test_dataset_export_and_mutable_pipeline(self):
         process = "process_pipeline"
         pipeline = DummyClassifier(strategy="prior")
