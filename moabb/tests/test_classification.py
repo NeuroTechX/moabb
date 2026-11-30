@@ -366,6 +366,31 @@ class TestSSVEP_SSCOR(unittest.TestCase):
         self.assertRaises(NotFittedError, self.clf.predict_proba, self.X)
 
 
+def test_tdca_within_class_scatter(ssvep_epochs_data, monkeypatch):
+    from scipy import linalg
+
+    from moabb.pipelines import classification
+
+    epochs, labels, _ = ssvep_epochs_data
+    model = SSVEP_TDCA(n_fbands=1, n_delay=3)
+    monkeypatch.setattr(classification, "filterbank", lambda X, *args: X)
+    trials = model._augment_data(epochs.get_data(copy=False))
+    expected = 1e-6 * np.eye(trials.shape[1])
+    for label in np.unique(labels):
+        group = trials[labels == label]
+        centered = group - group.mean(axis=0)
+        expected += np.einsum("tcs,tds->cd", centered, centered)
+
+    eig = linalg.eig
+
+    def check_scatter(between, within, **kwargs):
+        np.testing.assert_allclose(within, expected, rtol=1e-10, atol=1e-15)
+        return eig(between, within, **kwargs)
+
+    monkeypatch.setattr(classification.linalg, "eig", check_scatter)
+    model.fit(epochs, labels)
+
+
 class TestSSVEP_TDCA(unittest.TestCase):
     def setUp(self):
         dataset = FakeDataset(
