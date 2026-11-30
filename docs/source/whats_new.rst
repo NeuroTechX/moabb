@@ -89,6 +89,7 @@ Enhancements
 - Show how to share per-trial covariances across classifiers and grid candidates in the :ref:`grid search example <sphx_glr_auto_examples_how_to_benchmark_plot_benchmark_grid_search.py>`.
 - Explain the default 8-32 Hz band-pass of :class:`moabb.paradigms.MotorImagery` and :class:`moabb.paradigms.LeftRightImagery` in a Notes section: it keeps the mu and beta rhythms, limits muscle and ocular artifacts, and matches the MOABB benchmark, and the section shows how to change it (``fmin``/``fmax``), disable it (``fmin=None, fmax=None``) or use a filter bank. The defaults are unchanged (:gh:`533` by `Bruno Aristimunha`_).
 - State the units returned by :meth:`moabb.paradigms.base.BaseParadigm.get_data`: the default array is in microvolts (scaled by ``dataset.unit_factor``), while ``return_epochs=True`` and ``return_raws=True`` return MNE objects in volts (:gh:`1354` by `Mark Kuang`_).
+- Add :class:`moabb.datasets.Luciw2014`, the WAY-EEG-GAL grasp-and-lift dataset (Luciw et al., 2014, Scientific Data; figshare): 12 participants, 32 EEG channels at 500 Hz, nine lifting series each. Classified under the general cognitive paradigm (:class:`~moabb.paradigms.CognitiveTask`). Executed right-hand grasp (1 s from hand-movement onset) vs rest (1 s before the cue, kept only when movement-free), 6,809 trials; each trial carries the object's weight and surface as annotation extras (:gh:`942`).
 
 API changes
 ~~~~~~~~~~~
