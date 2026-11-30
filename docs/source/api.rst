@@ -136,6 +136,7 @@ Motor Imagery Datasets
     Lioi2020_XP1
     Lioi2020_XP2
     Liu2025
+    Luciw2014
     Ma2020
     Ma2022
     NETBCI2026
