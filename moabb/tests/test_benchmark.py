@@ -1,12 +1,44 @@
 import shutil
 from pathlib import Path
 
+import pandas as pd
 import pytest
 
 from moabb import benchmark
 from moabb.datasets.fake import FakeDataset
 from moabb.evaluations.base import optuna_available
 from moabb.paradigms import FakeImageryParadigm, FakeP300Paradigm
+
+
+def test_display_results_scans_each_label_column_once(monkeypatch):
+    from moabb.benchmark import _display_results
+
+    frame = pd.DataFrame(
+        {
+            "dataset": ["second", "first", "second"],
+            "evaluation": ["within", "cross", "within"],
+            "pipeline": ["B", "A", "B"],
+            "score": [0.25, 1.0, 0.75],
+            "carbon_emission": [0.0, 0.0, 0.0],
+        }
+    )
+    scans = []
+    unique = pd.Series.unique
+
+    def count(series):
+        scans.append(series.name)
+        return unique(series)
+
+    tables = []
+    monkeypatch.setattr(pd.Series, "unique", count)
+    monkeypatch.setattr("builtins.print", tables.append)
+    _display_results(frame)
+    assert sorted(scans) == ["dataset", "evaluation", "pipeline"]
+    table = tables[0]
+    assert list(table["dataset"]) == ["second"] * 4 + ["first"] * 4
+    assert list(table["pipeline"]) == ["B", "B", "A", "A"] * 2
+    assert list(table["evaluation"]) == ["within", "cross"] * 4
+    assert list(table["avg score"].dropna()) == [0.5, 1.0]
 
 
 class TestBenchmark:
