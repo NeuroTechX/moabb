@@ -347,7 +347,7 @@ def generate_param_grid(pipeline_configs, context=None, logger=log):
     return param_grid
 
 
-class FilterBank(BaseEstimator, TransformerMixin):
+class FilterBank(TransformerMixin, BaseEstimator):
     """Apply a given identical pipeline over a bank of filter.
 
     The pipeline provided with the constrictor will be appield on the 4th

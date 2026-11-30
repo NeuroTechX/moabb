@@ -370,7 +370,7 @@ def _ecca_scores_from_trials(X, classes, templates, references, template_weights
     return scores
 
 
-class SSVEP_CCA(BaseEstimator, ClassifierMixin):
+class SSVEP_CCA(ClassifierMixin, BaseEstimator):
     """Classifier based on Canonical Correlation Analysis for SSVEP.
 
     Canonical Correlation Analysis (CCA) is a multivariate statistical method
@@ -556,7 +556,7 @@ class SSVEP_CCA(BaseEstimator, ClassifierMixin):
         return _normalize_score_matrix(scores)
 
 
-class SSVEP_TRCA(BaseEstimator, ClassifierMixin):
+class SSVEP_TRCA(ClassifierMixin, BaseEstimator):
     """Task-Related Component Analysis (TRCA) method for SSVEP detection [1]_.
 
     TRCA is a data-driven spatial filtering approach that enhances SSVEP detection
@@ -1111,7 +1111,7 @@ def _whitening(X):
     return V @ X_white
 
 
-class SSVEP_MsetCCA(BaseEstimator, ClassifierMixin):
+class SSVEP_MsetCCA(ClassifierMixin, BaseEstimator):
     """Multi-set Canonical Correlation Analysis (MsetCCA) for SSVEP detection [1]_.
 
     MsetCCA learns optimal reference signals from training data rather than using
@@ -1408,7 +1408,7 @@ class SSVEP_MsetCCA(BaseEstimator, ClassifierMixin):
         return _normalize_score_matrix(scores)
 
 
-class SSVEP_itCCA(BaseEstimator, ClassifierMixin):
+class SSVEP_itCCA(ClassifierMixin, BaseEstimator):
     """Individual Template CCA (itCCA) for SSVEP detection [1]_.
 
     itCCA replaces the sinusoidal reference signals used in standard CCA with
@@ -1547,7 +1547,7 @@ class SSVEP_itCCA(BaseEstimator, ClassifierMixin):
         return _normalize_score_matrix(scores)
 
 
-class SSVEP_eCCA(BaseEstimator, ClassifierMixin):
+class SSVEP_eCCA(ClassifierMixin, BaseEstimator):
     """Extended CCA (eCCA) for SSVEP detection [1]_.
 
     Extended CCA combines standard CCA with individual template CCA through a
@@ -1757,7 +1757,7 @@ class SSVEP_eCCA(BaseEstimator, ClassifierMixin):
         return _normalize_score_matrix(scores)
 
 
-class SSVEP_TRCA_R(BaseEstimator, ClassifierMixin):
+class SSVEP_TRCA_R(ClassifierMixin, BaseEstimator):
     """Regularized TRCA (TRCA-R) for SSVEP detection [1]_.
 
     TRCA-R extends the standard TRCA method by incorporating reference signal
@@ -2038,7 +2038,7 @@ class SSVEP_TRCA_R(BaseEstimator, ClassifierMixin):
         return rhos / np.sum(rhos, axis=1, keepdims=True)
 
 
-class SSVEP_SSCOR(BaseEstimator, ClassifierMixin):
+class SSVEP_SSCOR(ClassifierMixin, BaseEstimator):
     """Sum of Squared Correlations (SSCOR) for SSVEP detection [1]_.
 
     SSCOR maximizes the sum of squared inter-trial correlations rather than
@@ -2287,7 +2287,7 @@ class SSVEP_SSCOR(BaseEstimator, ClassifierMixin):
         return rhos / np.sum(rhos, axis=1, keepdims=True)
 
 
-class SSVEP_TDCA(BaseEstimator, ClassifierMixin):
+class SSVEP_TDCA(ClassifierMixin, BaseEstimator):
     """Task Discriminant Component Analysis (TDCA) for SSVEP detection [1]_.
 
     TDCA is a spatio-temporal discriminant approach that learns common discriminative
