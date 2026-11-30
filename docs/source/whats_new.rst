@@ -113,6 +113,7 @@ Requirements
 
 Bugs
 ~~~~
+- Fix :class:`moabb.paradigms.MotorImagery` raising ``TypeError`` when ``events`` is given without ``n_classes``, and keeping the class count of the first dataset when later datasets have a different number of classes.
 - Fix :func:`moabb.analysis.meta_analysis.find_significant_differences` misaligning dataset ``nsub`` weights and failing on partial pipeline coverage when the fallback path is used.
 - Return only the requested subjects from :meth:`~moabb.evaluations.base.BaseEvaluation.process` when a score cache also contains other participants. Benchmark reports now use the selected cohort size.
 - Link dataset pages to the MOABB catalogue with ``includedInDataCatalog``, the field Google Dataset Search uses for catalogue membership. Dataset pages now publish the data licence when a licence URL is known. The old Lenaig2026 URL redirects to Gueho2026, and the citation and benchmark links work from nested pages (:gh:`1377` by `Morgan Hough`_).
