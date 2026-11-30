@@ -15,6 +15,7 @@ import re
 import shutil
 import warnings
 from pathlib import Path, PurePosixPath
+from tempfile import TemporaryDirectory
 from urllib.parse import urlparse
 
 import pandas as pd
@@ -23,6 +24,7 @@ from mne import get_config, set_config
 from mne.utils import _url_to_local_path, verbose, warn
 from pooch import file_hash, retrieve
 from pooch.downloaders import choose_downloader
+from pooch.hashes import hash_matches
 from pooch.utils import unique_file_name
 from requests.exceptions import HTTPError
 
@@ -411,7 +413,9 @@ def data_path(url, sign, path=None, force_update=False, update_path=True, verbos
 
 
 @verbose
-def data_dl(url, sign, path=None, force_update=False, verbose=None, fname=None):
+def data_dl(
+    url, sign, path=None, force_update=False, verbose=None, fname=None, *, known_hash=None
+):
     """Download file from url to specified path.
 
     This function should replace data_path as the MNE will not support the download
@@ -440,12 +444,14 @@ def data_dl(url, sign, path=None, force_update=False, verbose=None, fname=None):
         the filename. Pass this for APIs whose download URLs do not: DSpace
         serves every bitstream from ``.../bitstreams/<uuid>/content``, so
         URL-derived naming would store each one as ``content``.
+    known_hash : str | None
+        Published checksum for Pooch to verify on downloads and cache hits.
+        Defaults to SHA-256 unless prefixed with an algorithm, e.g. ``md5:``.
 
     Returns
     -------
-    path : list of str
-        Local path to the given data file. This path is contained inside a list
-        of length one, for compatibility.
+    path : str
+        Absolute path to the local data file.
     """
     path = Path(get_dataset_path(sign, path))
     key_dest = "MNE-{:s}-data".format(sign.lower())
@@ -483,23 +489,31 @@ def data_dl(url, sign, path=None, force_update=False, verbose=None, fname=None):
         downloader.kwargs.setdefault("verify", False)
     _set_user_agent(downloader)
 
-    # Fetch the file
-    if not destination.is_file() or force_update:
-        if destination.is_file():
-            destination.unlink()
+    cached = destination.is_file()
+    if not cached:
         destination.parent.mkdir(parents=True, exist_ok=True)
-        known_hash = None
-    else:
-        known_hash = file_hash(str(destination))
-    dlpath = _retrieve_with_physionet_fallback(
+    elif not force_update:
+        if known_hash is None:
+            known_hash = file_hash(str(destination))
+        elif hash_matches(destination, known_hash):
+            return str(destination.parent.resolve() / destination.name)
+        else:
+            force_update = True
+    fetch = functools.partial(
+        _retrieve_with_physionet_fallback,
         url,
         fname=destination.name,
-        path=str(destination.parent),
         known_hash=known_hash,
         progressbar=True,
         downloader=downloader,
     )
-    return dlpath
+    if force_update and cached:
+        # Pooch's move may copy through a hard link on Windows. Replace the entry.
+        parent = destination.parent.resolve()
+        with TemporaryDirectory(dir=parent) as staging:
+            refreshed = Path(fetch(path=staging))
+            return str(refreshed.replace(parent / destination.name))
+    return fetch(path=str(destination.parent))
 
 
 def data_dl_destination(url, sign, path=None, fname=None):

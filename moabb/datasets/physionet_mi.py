@@ -1,5 +1,8 @@
 """Physionet Motor imagery dataset."""
 
+from functools import lru_cache
+from importlib.resources import files
+
 import mne
 import numpy as np
 from mne.io import read_raw_edf
@@ -19,11 +22,27 @@ from moabb.datasets.utils import stim_channels_with_selected_ids
 from moabb.utils import _handle_deprecated_kwargs
 
 
-BASE_URL = "https://physionet.org/files/eegmmidb/1.0.0/"
+BASE_URL = _RELEASE_URL = "https://physionet.org/files/eegmmidb/1.0.0/"
 
 # Sampling rate of 106 of the 109 subjects; the 128 Hz runs of subjects 88, 92
 # and 100 are resampled to it.
 _SFREQ = 160.0
+
+
+@lru_cache(maxsize=1)
+def _eegbci_checksums():
+    """Read the version 1.0.0 EDF checksums when MNE ships the registry."""
+    registry = files("mne").joinpath("data", "eegbci_checksums.txt")
+    checksums = {}
+    try:
+        with registry.open(encoding="utf-8") as entries:
+            for line in entries:
+                fields = line.split()
+                if len(fields) >= 2 and fields[0].endswith(".edf"):
+                    checksums[fields[0]] = fields[1]
+    except FileNotFoundError:
+        pass
+    return checksums
 
 
 class PhysionetMI(BaseDataset):
@@ -391,10 +410,18 @@ class PhysionetMI(BaseDataset):
         path = get_dataset_path(sign, path)
 
         # fetch the file(s)
+        checksums = _eegbci_checksums() if BASE_URL == _RELEASE_URL else {}
         data_paths = []
         for run in runs:
             file_part = f"S{subject:03d}/S{subject:03d}R{run:02d}.edf"
             url = BASE_URL + file_part
-            p = data_dl(url, sign, path, force_update, verbose)
+            p = data_dl(
+                url,
+                sign,
+                path,
+                force_update,
+                verbose,
+                known_hash=checksums.get(file_part),
+            )
             data_paths.append(p)
         return data_paths

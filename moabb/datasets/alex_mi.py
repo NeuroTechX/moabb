@@ -21,7 +21,19 @@ from . import download as dl
 from .base import BaseDataset
 
 
-ALEX_URL = "https://zenodo.org/record/806023/files/"
+ALEX_URL = _RELEASE_URL = "https://zenodo.org/record/806023/files/"
+# NEMAR nm000138 publishes the SHA-256 of each Zenodo 806023 recording in
+# sourcedata/sourcedata_provenance.json.
+_SHA256 = {
+    1: "8e2897c11600687e34e3719d41c369365f86f97f0c1399cc246730e4f816bd93",
+    2: "24d5a755da7884424b3fa7318d7decc2b42098a30cda9c8da45231ae14e88a39",
+    3: "0ae95dac4c432cf4ecc7fb225593a84ffa6a4049c2d4f77fccc8b93e1ee85734",
+    4: "0bcd939780b098bf889da8b2bd882891ddc339dadd0b9b2f6cb659d3d40b73f8",
+    5: "e9eef9c93bd2157940fa6681dbea27ce37ec9cbd890e21c8fb91f6a1aea2bc87",
+    6: "2cfa5e1290f2648795354e43b8affac1ea562f3edafe39cf9c888ffe113d4800",
+    7: "6291ad40703ef2e341f49a76510d8fed63af2dc6ce598b531e7615745c86525d",
+    8: "33e365add854908899d22898fcda1635e04bd865e28a81e0bd8c5bb0fe0550f4",
+}
 
 
 class AlexMI(BaseDataset):
@@ -201,4 +213,7 @@ class AlexMI(BaseDataset):
         if subject not in self.subject_list:
             raise (ValueError("Invalid subject number"))
         url = "{:s}subject{:d}.raw.fif".format(ALEX_URL, subject)
-        return dl.data_dl(url, "ALEXEEG", path, force_update, verbose)
+        known_hash = _SHA256[subject] if ALEX_URL == _RELEASE_URL else None
+        return dl.data_dl(
+            url, "ALEXEEG", path, force_update, verbose, known_hash=known_hash
+        )
