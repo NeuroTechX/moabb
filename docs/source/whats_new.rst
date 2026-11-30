@@ -113,6 +113,7 @@ Requirements
 
 Bugs
 ~~~~
+- Fix :class:`moabb.datasets.compound_dataset.CompoundDataset` labelling trials with the first dataset's event names, which silently swapped labels or raised ``KeyError`` when datasets use different trigger codes (by `ptlnextdoor`_).
 - Fix :func:`moabb.analysis.meta_analysis.find_significant_differences` misaligning dataset ``nsub`` weights and failing on partial pipeline coverage when the fallback path is used.
 - Fix :class:`moabb.pipelines.classification.SSVEP_CCA` and the other SSVEP classifiers, :class:`~moabb.pipelines.utils.FilterBank` and the feature transformers not being recognised as classifiers or transformers by scikit-learn 1.6+, which made two-class SSVEP evaluations with the default ``roc_auc`` scorer fail (by `ptlnextdoor`_).
 - Return only the requested subjects from :meth:`~moabb.evaluations.base.BaseEvaluation.process` when a score cache also contains other participants. Benchmark reports now use the selected cohort size.
