@@ -364,6 +364,7 @@ Requirements
 Bugs
 ~~~~
 - Let :meth:`moabb.datasets.base.BaseDataset.get_data` use a complete processing cache before prefetching NEMAR, so cached data remains available when NEMAR or the network is unavailable (by `Bruno Aristimunha`_).
+- Load only the requested sessions when a complete raw, epoch, or array preprocessing cache is available. Resuming raw-to-raw preprocessing loads the cached samples so MNE can filter them (:gh:`1092` by `Bruno Aristimunha`_).
 
 Code health
 ~~~~~~~~~~~
