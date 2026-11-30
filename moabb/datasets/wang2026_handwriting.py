@@ -155,12 +155,15 @@ def _complete_bids_tree(bids_root):
 
     The figshare release ships no ``*_eeg.json`` sidecar (mne-bids then
     warns and falls back to the BDF header) and its ``participants.tsv``
-    uses pre-standard column names (``gender``/``handedness``) plus a
-    ``group`` column mne-bids cannot map onto ``subject_info``. Write the
-    missing task sidecars from the known acquisition parameters and
-    rename the columns to the BIDS-standard ``sex``/``hand`` in MOABB's
-    local copy; ``group`` is dropped there because the class carries it
-    in ``_DEMOGRAPHICS``. The released zips are left untouched.
+    uses pre-standard column names (``gender``/``handedness``) that
+    mne-bids cannot map onto ``subject_info``. Write the missing task
+    sidecars from the known acquisition parameters and rename the
+    columns to the BIDS-standard ``sex``/``hand`` (in the TSV and in
+    ``participants.json``) in MOABB's local copy. Custom columns
+    (``group``, ``education_level``) are kept: they are described in
+    ``participants.json`` and mne-bids accepts them silently. The
+    released zips are left untouched. The same completion is staged
+    for the pending NEMAR deposit nm000466.
     """
     for task in ("CCSHI", "SVHI"):
         sidecar = bids_root / f"task-{task}_eeg.json"
@@ -172,9 +175,17 @@ def _complete_bids_tree(bids_root):
     if participants.exists():
         table = pd.read_csv(participants, sep="\t")
         renamed = table.rename(columns={"gender": "sex", "handedness": "hand"})
-        if set(renamed.columns) != set(table.columns) or "group" in renamed:
-            renamed = renamed.drop(columns=["group"], errors="ignore")
+        if set(renamed.columns) != set(table.columns):
             renamed.to_csv(participants, sep="\t", index=False)
+    participants_json = bids_root / "participants.json"
+    if participants_json.exists():
+        descriptions = json.loads(participants_json.read_text())
+        renamed = {
+            {"gender": "sex", "handedness": "hand"}.get(key, key): value
+            for key, value in descriptions.items()
+        }
+        if set(renamed) != set(descriptions):
+            participants_json.write_text(json.dumps(renamed, indent=2) + "\n")
 
 
 class Wang2026Handwriting(BaseBIDSDataset):

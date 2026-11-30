@@ -176,7 +176,7 @@ def test_complete_bids_tree_normalizes_release_files(tmp_path):
     )
     _complete_bids_tree(tmp_path)
     header = (tmp_path / "participants.tsv").read_text().splitlines()[0]
-    assert header == "participant_id\tsex\tage\thand"
+    assert header == "participant_id\tsex\tage\tgroup\thand"
     for task in ("CCSHI", "SVHI"):
         sidecar = json.loads((tmp_path / f"task-{task}_eeg.json").read_text())
         assert sidecar["SamplingFrequency"] == _SFREQ
