@@ -69,7 +69,8 @@ class Luciw2014(BaseDataset):
     participant.
 
     **Classes.** MOABB has no motor-execution paradigm, so the dataset uses
-    the ``"imagery"`` paradigm like :class:`Schirrmeister2017`. Each lift
+    the general ``"cognitive"`` paradigm (:class:`~moabb.paradigms.CognitiveTask`).
+    Each lift
     gives one ``"right_hand"`` event at hand-movement onset (``tHandStart``)
     and one ``"rest"`` event 1 s before the LED cue; the default 1 s window
     covers reach, grasp and load phase (median hand start to lift-off 0.99 s)
@@ -164,7 +165,7 @@ class Luciw2014(BaseDataset):
             species="homo sapiens",
         ),
         experiment=ExperimentMetadata(
-            paradigm="imagery",
+            paradigm="cognitive",
             task_type="executed right-hand grasp-and-lift vs rest",
             n_classes=2,
             class_labels=["right_hand", "rest"],
@@ -208,7 +209,7 @@ class Luciw2014(BaseDataset):
             events={"right_hand": 1, "rest": 2},
             code="Luciw2014",
             interval=[0, 1],
-            paradigm="imagery",
+            paradigm="cognitive",
             doi="10.1038/sdata.2014.47",
             selected_subjects=subjects,
             selected_sessions=sessions,
