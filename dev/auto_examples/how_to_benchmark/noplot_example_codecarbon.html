@@ -626,7 +626,7 @@
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../learning_curve/index.html">Evaluation with learning curve</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../learning_curve/noplot_learning_curve_p300_external.html">Within Session P300 with Learning Curve</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../learning_curve/noplot_learning_curve_p300.html">Within Session P300 with Learning Curve</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../learning_curve/plot_learning_curve_motor_imagery.html">Within Session Motor Imagery with Learning Curve</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../learning_curve/plot_learning_curve_p300.html">Within Session P300 with Learning Curve</a></li>
 </ul>
@@ -772,7 +772,7 @@ emissions are tracked and reported.</p>
 <p>CodeCarbon provides many configuration options:</p>
 <dl class="simple">
 <dt><strong>Output Options:</strong></dt><dd><ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">save_to_file</span></code> (bool): Save results to CSV file (default: False)</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">output_methods</span></code> (list): Output methods, e.g. [‘csv’] to save results to a CSV file</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">log_level</span></code> (str): Logging verbosity (default: ‘error’)</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">output_dir</span></code> (str): Directory for output files (default: ‘.’)</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">output_file</span></code> (str): CSV filename (default: ‘emissions.csv’)</p></li>
@@ -792,9 +792,9 @@ emissions are tracked and reported.</p>
 </ul>
 </dd>
 <dt><strong>API &amp; Output Backends:</strong></dt><dd><ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">save_to_api</span></code> (bool): Send data to CodeCarbon API</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">output_methods</span></code> can also include ‘api’ to send data to the CodeCarbon API</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">api_endpoint</span></code> (str): Custom API endpoint</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">save_to_prometheus</span></code> (bool): Push to Prometheus</p></li>
+<li><p>‘prometheus’ in <code class="docutils literal notranslate"><span class="pre">output_methods</span></code> pushes to Prometheus</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">prometheus_url</span></code> (str): Prometheus server address</p></li>
 </ul>
 </dd>
@@ -808,7 +808,7 @@ emissions are tracked and reported.</p>
 <p>Example 1: Basic configuration with CSV output and verbose logging
 Note: Using ‘process’ tracking mode requires fewer system permissions than ‘machine’ mode</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="n">codecarbon_config</span> <span class="o">=</span> <span class="p">{</span><span class="w">
-</span>    <span class="s2">&quot;</span><span class="s2">save_to_file</span><span class="s2">&quot;</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span><span class="w">
+</span>    <span class="s2">&quot;</span><span class="s2">output_methods</span><span class="s2">&quot;</span><span class="p">:</span> <span class="p">[</span><span class="s2">&quot;</span><span class="s2">csv</span><span class="s2">&quot;</span><span class="p">]</span><span class="p">,</span><span class="w">
 </span>    <span class="s2">&quot;</span><span class="s2">log_level</span><span class="s2">&quot;</span><span class="p">:</span> <span class="s2">&quot;</span><span class="s2">error</span><span class="s2">&quot;</span><span class="p">,</span><span class="w">
 </span>    <span class="s2">&quot;</span><span class="s2">output_file</span><span class="s2">&quot;</span><span class="p">:</span> <span class="s2">&quot;</span><span class="s2">emissions_results.csv</span><span class="s2">&quot;</span><span class="p">,</span><span class="w">
 </span>    <span class="s2">&quot;</span><span class="s2">experiment_name</span><span class="s2">&quot;</span><span class="p">:</span> <span class="s2">&quot;</span><span class="s2">MOABB_Benchmark_Zhou2016</span><span class="s2">&quot;</span><span class="p">,</span><span class="w">
@@ -917,14 +917,14 @@ or vice versa).</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span class="n">codecarbon_config</span> <span class="o">=</span> <span class="p">{</span><span class="w">
 </span>    <span class="s1">'</span><span class="s1">tracking_mode</span><span class="s1">'</span><span class="p">:</span> <span class="s1">'</span><span class="s1">process</span><span class="s1">'</span><span class="p">,</span><span class="w">
 </span>    <span class="s1">'</span><span class="s1">measure_power_secs</span><span class="s1">'</span><span class="p">:</span> <span class="mi">30</span><span class="p">,</span><span class="w">
-</span>    <span class="s1">'</span><span class="s1">save_to_file</span><span class="s1">'</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span><span class="w">
+</span>    <span class="s1">'</span><span class="s1">output_methods</span><span class="s1">'</span><span class="p">:</span> <span class="p">[</span><span class="s1">'</span><span class="s1">csv</span><span class="s1">'</span><span class="p">]</span><span class="p">,</span><span class="w">
 </span>    <span class="s1">'</span><span class="s1">log_level</span><span class="s1">'</span><span class="p">:</span> <span class="s1">'</span><span class="s1">debug</span><span class="s1">'</span><span class="w">
 </span><span class="p">}</span><span class="w">
 </span></pre></div></div>
 <p><strong>Example 3: GPU tracking with specific IDs</strong></p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span class="n">codecarbon_config</span> <span class="o">=</span> <span class="p">{</span><span class="w">
 </span>    <span class="s1">'</span><span class="s1">gpu_ids</span><span class="s1">'</span><span class="p">:</span> <span class="s1">'</span><span class="s1">0,1,2</span><span class="s1">'</span><span class="p">,</span>  <span class="c1"># Track GPUs 0, 1, 2</span><span class="w">
-</span>    <span class="s1">'</span><span class="s1">save_to_file</span><span class="s1">'</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span><span class="w">
+</span>    <span class="s1">'</span><span class="s1">output_methods</span><span class="s1">'</span><span class="p">:</span> <span class="p">[</span><span class="s1">'</span><span class="s1">csv</span><span class="s1">'</span><span class="p">]</span><span class="p">,</span><span class="w">
 </span>    <span class="s1">'</span><span class="s1">experiment_name</span><span class="s1">'</span><span class="p">:</span> <span class="s1">'</span><span class="s1">multi_gpu_benchmark</span><span class="s1">'</span><span class="w">
 </span><span class="p">}</span><span class="w">
 </span></pre></div></div>
@@ -932,13 +932,13 @@ or vice versa).</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span class="n">codecarbon_config</span> <span class="o">=</span> <span class="p">{</span><span class="w">
 </span>    <span class="s1">'</span><span class="s1">electricitymaps_api_token</span><span class="s1">'</span><span class="p">:</span> <span class="s1">'</span><span class="s1">your-token-here</span><span class="s1">'</span><span class="p">,</span><span class="w">
 </span>    <span class="s1">'</span><span class="s1">country_2letter_iso_code</span><span class="s1">'</span><span class="p">:</span> <span class="s1">'</span><span class="s1">FR</span><span class="s1">'</span><span class="p">,</span><span class="w">
-</span>    <span class="s1">'</span><span class="s1">save_to_file</span><span class="s1">'</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span><span class="w">
+</span>    <span class="s1">'</span><span class="s1">output_methods</span><span class="s1">'</span><span class="p">:</span> <span class="p">[</span><span class="s1">'</span><span class="s1">csv</span><span class="s1">'</span><span class="p">]</span><span class="p">,</span><span class="w">
 </span>    <span class="s1">'</span><span class="s1">output_file</span><span class="s1">'</span><span class="p">:</span> <span class="s1">'</span><span class="s1">emissions_real_time.csv</span><span class="s1">'</span><span class="w">
 </span><span class="p">}</span><span class="w">
 </span></pre></div></div>
 <p><strong>Example 5: API-based tracking and reporting</strong></p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span class="n">codecarbon_config</span> <span class="o">=</span> <span class="p">{</span><span class="w">
-</span>    <span class="s1">'</span><span class="s1">save_to_api</span><span class="s1">'</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span><span class="w">
+</span>    <span class="s1">'</span><span class="s1">output_methods</span><span class="s1">'</span><span class="p">:</span> <span class="p">[</span><span class="s1">'</span><span class="s1">api</span><span class="s1">'</span><span class="p">]</span><span class="p">,</span><span class="w">
 </span>    <span class="s1">'</span><span class="s1">api_endpoint</span><span class="s1">'</span><span class="p">:</span> <span class="s1">'</span><span class="s1">https://api.codecarbon.io</span><span class="s1">'</span><span class="p">,</span><span class="w">
 </span>    <span class="s1">'</span><span class="s1">api_key</span><span class="s1">'</span><span class="p">:</span> <span class="s1">'</span><span class="s1">your-api-key</span><span class="s1">'</span><span class="p">,</span><span class="w">
 </span>    <span class="s1">'</span><span class="s1">project_name</span><span class="s1">'</span><span class="p">:</span> <span class="s1">'</span><span class="s1">MOABB_Project</span><span class="s1">'</span><span class="w">
@@ -946,7 +946,7 @@ or vice versa).</p>
 </span></pre></div></div>
 <p><strong>Example 6: Prometheus metrics export</strong></p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span class="n">codecarbon_config</span> <span class="o">=</span> <span class="p">{</span><span class="w">
-</span>    <span class="s1">'</span><span class="s1">save_to_prometheus</span><span class="s1">'</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span><span class="w">
+</span>    <span class="s1">'</span><span class="s1">output_methods</span><span class="s1">'</span><span class="p">:</span> <span class="p">[</span><span class="s1">'</span><span class="s1">prometheus</span><span class="s1">'</span><span class="p">]</span><span class="p">,</span><span class="w">
 </span>    <span class="s1">'</span><span class="s1">prometheus_url</span><span class="s1">'</span><span class="p">:</span> <span class="s1">'</span><span class="s1">http://localhost:9091</span><span class="s1">'</span><span class="p">,</span><span class="w">
 </span>    <span class="s1">'</span><span class="s1">experiment_name</span><span class="s1">'</span><span class="p">:</span> <span class="s1">'</span><span class="s1">moabb_metrics</span><span class="s1">'</span><span class="w">
 </span><span class="p">}</span><span class="w">
@@ -956,7 +956,7 @@ or vice versa).</p>
 </span>    <span class="s1">'</span><span class="s1">force_cpu_power</span><span class="s1">'</span><span class="p">:</span> <span class="mf">150.0</span><span class="p">,</span>  <span class="c1"># Watts</span><span class="w">
 </span>    <span class="s1">'</span><span class="s1">force_ram_power</span><span class="s1">'</span><span class="p">:</span> <span class="mf">20.0</span><span class="p">,</span>   <span class="c1"># Watts</span><span class="w">
 </span>    <span class="s1">'</span><span class="s1">pue</span><span class="s1">'</span><span class="p">:</span> <span class="mf">1.2</span><span class="p">,</span>                <span class="c1"># Data center PUE</span><span class="w">
-</span>    <span class="s1">'</span><span class="s1">save_to_file</span><span class="s1">'</span><span class="p">:</span> <span class="kc">True</span><span class="w">
+</span>    <span class="s1">'</span><span class="s1">output_methods</span><span class="s1">'</span><span class="p">:</span> <span class="p">[</span><span class="s1">'</span><span class="s1">csv</span><span class="s1">'</span><span class="p">]</span><span class="w">
 </span><span class="p">}</span><span class="w">
 </span></pre></div></div>
 <section id="emissions-summary-report-and-analysis">

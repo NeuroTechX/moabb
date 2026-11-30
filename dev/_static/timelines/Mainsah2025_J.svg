@@ -6,7 +6,7 @@
   <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
    <cc:Work>
     <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
-    <dc:date>2026-11-30T17:38:35.784813</dc:date>
+    <dc:date>2026-11-30T19:44:42.175720</dc:date>
     <dc:format>image/svg+xml</dc:format>
     <dc:creator>
      <cc:Agent>
@@ -40,7 +40,7 @@ Q 26.968219 41.437125 26.968219 44.109375
 L 26.968219 94.214063 
 Q 26.968219 96.886313 29.640469 96.886313 
 z
-" clip-path="url(#pcdfea16003)" style="fill: #f8a0a0; stroke: #c0392b; stroke-width: 1.2"/>
+" clip-path="url(#p130c0073f9)" style="fill: #f8a0a0; stroke: #c0392b; stroke-width: 1.2"/>
    </g>
    <g id="patch_3">
     <path d="M 86.425781 96.886313 
@@ -53,7 +53,7 @@ Q 83.753531 41.437125 83.753531 44.109375
 L 83.753531 94.214063 
 Q 83.753531 96.886313 86.425781 96.886313 
 z
-" clip-path="url(#pcdfea16003)" style="fill: #f8a0a0; stroke: #c0392b; stroke-width: 1.2"/>
+" clip-path="url(#p130c0073f9)" style="fill: #f8a0a0; stroke: #c0392b; stroke-width: 1.2"/>
    </g>
    <g id="patch_4">
     <path d="M 143.211094 96.886313 
@@ -66,7 +66,7 @@ Q 140.538844 41.437125 140.538844 44.109375
 L 140.538844 94.214063 
 Q 140.538844 96.886313 143.211094 96.886313 
 z
-" clip-path="url(#pcdfea16003)" style="fill: #f8a0a0; stroke: #c0392b; stroke-width: 1.2"/>
+" clip-path="url(#p130c0073f9)" style="fill: #f8a0a0; stroke: #c0392b; stroke-width: 1.2"/>
    </g>
    <g id="patch_5">
     <path d="M 233.399531 96.886313 
@@ -79,7 +79,7 @@ Q 230.727281 41.437125 230.727281 44.109375
 L 230.727281 94.214063 
 Q 230.727281 96.886313 233.399531 96.886313 
 z
-" clip-path="url(#pcdfea16003)" style="fill: #d32f2f; stroke: #8b0000; stroke-width: 1.2"/>
+" clip-path="url(#p130c0073f9)" style="fill: #d32f2f; stroke: #8b0000; stroke-width: 1.2"/>
    </g>
    <g id="patch_6">
     <path d="M 290.184844 96.886313 
@@ -92,10 +92,10 @@ Q 287.512594 41.437125 287.512594 44.109375
 L 287.512594 94.214063 
 Q 287.512594 96.886313 290.184844 96.886313 
 z
-" clip-path="url(#pcdfea16003)" style="fill: #f8a0a0; stroke: #c0392b; stroke-width: 1.2"/>
+" clip-path="url(#p130c0073f9)" style="fill: #f8a0a0; stroke: #c0392b; stroke-width: 1.2"/>
    </g>
    <g id="text_1">
-    <g clip-path="url(#pcdfea16003)">
+    <g clip-path="url(#p130c0073f9)">
      <!-- Std -->
      <g style="fill: #2c3e50" transform="translate(41.304492 71.889668) scale(0.105 -0.105)">
       <defs>
@@ -185,7 +185,7 @@ z
     </g>
    </g>
    <g id="text_2">
-    <g clip-path="url(#pcdfea16003)">
+    <g clip-path="url(#p130c0073f9)">
      <!-- Std -->
      <g style="fill: #2c3e50" transform="translate(98.089805 71.889668) scale(0.105 -0.105)">
       <use xlink:href="#DejaVuSans-Bold-36"/>
@@ -195,7 +195,7 @@ z
     </g>
    </g>
    <g id="text_3">
-    <g clip-path="url(#pcdfea16003)">
+    <g clip-path="url(#p130c0073f9)">
      <!-- Std -->
      <g style="fill: #2c3e50" transform="translate(154.875117 71.889668) scale(0.105 -0.105)">
       <use xlink:href="#DejaVuSans-Bold-36"/>
@@ -222,7 +222,7 @@ z
     </g>
    </g>
    <g id="text_5">
-    <g clip-path="url(#pcdfea16003)">
+    <g clip-path="url(#p130c0073f9)">
      <!-- Target -->
      <g style="fill: #ffffff" transform="translate(236.246836 71.889258) scale(0.105 -0.105)">
       <defs>
@@ -357,7 +357,7 @@ z
     </g>
    </g>
    <g id="text_6">
-    <g clip-path="url(#pcdfea16003)">
+    <g clip-path="url(#p130c0073f9)">
      <!-- Std -->
      <g style="fill: #2c3e50" transform="translate(301.848867 71.889668) scale(0.105 -0.105)">
       <use xlink:href="#DejaVuSans-Bold-36"/>
@@ -1150,7 +1150,7 @@ z
   </g>
  </g>
  <defs>
-  <clipPath id="pcdfea16003">
+  <clipPath id="p130c0073f9">
    <rect x="16.279219" y="29.077969" width="350.732813" height="106.89"/>
   </clipPath>
  </defs>
