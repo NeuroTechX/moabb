@@ -408,7 +408,10 @@ class Kodera2023(BaseDataset):
 
         setup = _SETUPS.get(self.cohort)
         channels = setup["channels"] if setup else _COMMON_EEG_CHANNELS
-        raw.set_channel_types({ch: "misc" for ch in raw.ch_names if ch in _AUX_CHANNELS})
+        raw.set_channel_types(
+            {ch: "misc" for ch in raw.ch_names if ch in _AUX_CHANNELS},
+            on_unit_change="ignore",
+        )
         missing = [ch for ch in channels if ch not in raw.ch_names]
         if missing:
             raise ValueError(

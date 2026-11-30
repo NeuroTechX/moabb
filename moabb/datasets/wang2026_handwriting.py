@@ -6,6 +6,7 @@ Data DOI: 10.6084/m9.figshare.29987758.v4
 """
 
 import json
+import warnings
 import zipfile
 from pathlib import Path
 
@@ -483,9 +484,15 @@ class Wang2026Handwriting(BaseBIDSDataset):
 
         data = {}
         for bids_path in bids_paths:
-            raw = mne_bids.read_raw_bids(
-                bids_path, extra_params=self._get_read_extra_params(subject)
-            )
+            with warnings.catch_warnings():
+                # The release ships no eeg.json sidecar, and its
+                # participants.tsv carries columns mne-bids cannot map
+                # (gender/group/handedness values); both are harmless here.
+                warnings.filterwarnings("ignore", "Did not find any eeg.json")
+                warnings.filterwarnings("ignore", "Unable to map the following column")
+                raw = mne_bids.read_raw_bids(
+                    bids_path, extra_params=self._get_read_extra_params(subject)
+                )
             # The BDFs carry a 33rd acquisition channel (BioSemi-style status
             # marker) that the release's channels.tsv does not list; drop it so
             # that only the 32 EEG channels reach the paradigms.

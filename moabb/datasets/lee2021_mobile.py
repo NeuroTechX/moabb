@@ -324,7 +324,7 @@ class Lee2021Mobile(BaseDataset):
                 elif any(tag in ch_upper for tag in ("ACC", "GYRO", "MAG")):
                     ch_type_map[ch] = "misc"
             if ch_type_map:
-                raw.set_channel_types(ch_type_map, verbose=False)
+                raw.set_channel_types(ch_type_map, on_unit_change="ignore", verbose=False)
 
             # Rename stimulus markers to match event names
             if self._task_name == "SSVEP":
