@@ -28,7 +28,6 @@ from mne.preprocessing import Xdawn
 from pyriemann.estimation import XdawnCovariances
 from pyriemann.tangentspace import TangentSpace
 from sklearn.base import BaseEstimator, TransformerMixin
-from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
@@ -42,6 +41,7 @@ from moabb.analysis.plotting import paired_plot, summary_plot
 from moabb.datasets import BNCI2014_009
 from moabb.evaluations import CrossSessionEvaluation
 from moabb.paradigms import P300
+from moabb.pipelines.utils import make_elastic_net
 
 
 warnings.simplefilter(action="ignore", category=FutureWarning)
@@ -114,7 +114,7 @@ class MyVectorizer(BaseEstimator, TransformerMixin):
 
 mne_ppl = {}
 mne_ppl["MNE LR"] = make_pipeline(
-    MyVectorizer(), StandardScaler(), LogisticRegression(l1_ratio=1.0, solver="saga")
+    MyVectorizer(), StandardScaler(), make_elastic_net(l1_ratio=1.0)
 )
 
 mne_eval = CrossSessionEvaluation(
@@ -141,7 +141,7 @@ mne_adv["XDAWN LR"] = make_pipeline(
     Xdawn(n_components=5, reg="ledoit_wolf", correct_overlap=False),
     Vectorizer(),
     StandardScaler(),
-    LogisticRegression(l1_ratio=1.0, solver="saga"),
+    make_elastic_net(l1_ratio=1.0),
 )
 adv_eval = CrossSessionEvaluation(
     paradigm=paradigm,
@@ -165,7 +165,7 @@ sk_ppl = {}
 sk_ppl["RG LR"] = make_pipeline(
     XdawnCovariances(nfilter=5, estimator="lwf", xdawn_estimator="scm"),
     TangentSpace(),
-    LogisticRegression(l1_ratio=1.0, solver="saga"),
+    make_elastic_net(l1_ratio=1.0),
 )
 sk_eval = CrossSessionEvaluation(
     paradigm=paradigm, datasets=datasets, suffix="examples", overwrite=True

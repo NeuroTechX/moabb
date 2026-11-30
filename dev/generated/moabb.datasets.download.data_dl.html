@@ -994,7 +994,7 @@
 <h1>moabb.datasets.download.data_dl<a class="headerlink" href="#moabb-datasets-download-data-dl" title="Link to this heading">#</a></h1>
 <dl class="py function">
 <dt class="sig sig-object py" id="moabb.datasets.download.data_dl">
-<span class="sig-prename descclassname"><span class="pre">moabb.datasets.download.</span></span><span class="sig-name descname"><span class="pre">data_dl</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">url</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">sign</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">path</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">force_update</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">verbose</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">fname</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/NeuroTechX/moabb/blob/develop/moabb/../docs/&lt;decorator-gen-4&gt;#L413-L502"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#moabb.datasets.download.data_dl" title="Link to this definition">#</a></dt>
+<span class="sig-prename descclassname"><span class="pre">moabb.datasets.download.</span></span><span class="sig-name descname"><span class="pre">data_dl</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">url</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">sign</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">path</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">force_update</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">verbose</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">fname</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">known_hash</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/NeuroTechX/moabb/blob/develop/moabb/../docs/&lt;decorator-gen-4&gt;#L415-L516"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#moabb.datasets.download.data_dl" title="Link to this definition">#</a></dt>
 <dd><p>Download file from url to specified path.</p>
 <p>This function should replace data_path as the MNE will not support the download
 of dataset anymore. This version is using Pooch.</p>
@@ -1016,14 +1016,15 @@ default the name is derived from <code class="docutils literal notranslate"><spa
 the filename. Pass this for APIs whose download URLs do not: DSpace
 serves every bitstream from <code class="docutils literal notranslate"><span class="pre">.../bitstreams/&lt;uuid&gt;/content</span></code>, so
 URL-derived naming would store each one as <code class="docutils literal notranslate"><span class="pre">content</span></code>.</p></li>
+<li><p><strong>known_hash</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> | </em><em>None</em>) – Published checksum for Pooch to verify on downloads and cache hits.
+Defaults to SHA-256 unless prefixed with an algorithm, e.g. <code class="docutils literal notranslate"><span class="pre">md5:</span></code>.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p><strong>path</strong> – Local path to the given data file. This path is contained inside a list
-of length one, for compatibility.</p>
+<dd class="field-even"><p><strong>path</strong> – Absolute path to the local data file.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)">list</a> of <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)">str</a></p>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)">str</a></p>
 </dd>
 </dl>
 </dd></dl>
