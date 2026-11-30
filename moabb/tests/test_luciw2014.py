@@ -91,8 +91,12 @@ def _write_lifts(tmp_path, rows):
     path = tmp_path / "P1_AllLifts.mat"
     sio.savemat(
         path,
-        {"P": {"AllLifts": np.array(rows, dtype=float),
-               "ColNames": np.array(COLUMNS, dtype=object)}},
+        {
+            "P": {
+                "AllLifts": np.array(rows, dtype=float),
+                "ColNames": np.array(COLUMNS, dtype=object),
+            }
+        },
     )
     return str(path)
 
