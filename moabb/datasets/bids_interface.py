@@ -2393,13 +2393,14 @@ class BIDSInterfaceBase(abc.ABC):
                     shutil.rmtree(session_dir)
         log.info("Finished erasing cache of %s.", repr(self))
 
-    def load(self, preload=False):
+    def load(self, preload=False, *, session_filter=None):
         """Load the cache of the subject if it exists and returns it as
         a nested dictionary with the following structure::
 
             sessions_data = {"session_id": {"run_id": run}}
 
-        If the cache is not present, returns None.
+        If the cache is not present, returns None. If supplied, ``session_filter``
+        selects which session labels to read after validating the subject cache.
         """
         log.info("Attempting to retrieve cache of %s...", self)
         code_dir = self.root / "code"
@@ -2412,6 +2413,8 @@ class BIDSInterfaceBase(abc.ABC):
         sessions_data = {}
         for path in paths:
             session_moabb = path.session
+            if session_filter is not None and not session_filter(session_moabb):
+                continue
             session = sessions_data.setdefault(session_moabb, {})
             run = self._load_file(path, preload=preload)
             session[run_bids_to_moabb(path)] = run

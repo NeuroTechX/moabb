@@ -1,5 +1,6 @@
 import logging
 import math
+import sys
 from abc import ABC, abstractmethod
 from collections import defaultdict
 from copy import deepcopy
@@ -15,7 +16,8 @@ from joblib import Parallel, delayed
 from sklearn import config_context
 from sklearn.base import BaseEstimator, clone
 from sklearn.metrics import accuracy_score, roc_auc_score
-from sklearn.model_selection import StratifiedKFold
+from sklearn.model_selection import GridSearchCV, StratifiedKFold
+from sklearn.pipeline import Pipeline, make_pipeline
 from sklearn.preprocessing import LabelEncoder
 from sklearn.utils.metadata_routing import get_routing_for_object
 
@@ -67,6 +69,16 @@ RESULT_COLUMNS = frozenset(
         "n_sessions",
     }
 )
+
+
+def _dataset_result_rows(frame, dataset):
+    """Select this evaluation's cohort from a shared results store."""
+    if frame.empty or "dataset" not in frame:
+        return frame
+    keep = frame["dataset"] == dataset.code
+    if "subject" in frame:
+        keep &= frame["subject"].astype(str).isin(map(str, dataset.subject_list))
+    return frame.loc[keep]
 
 
 def _score_trialwise(estimator, X, y, scoring):
@@ -148,6 +160,61 @@ def _grid_search_static(
             return grid_clf, False
     else:
         return grid_clf, False
+
+
+def _share_oas_grid_covariances(search):
+    """Move fixed per-trial OAS outside a fold's inner hyperparameter search.
+
+    Each epoch determines its own covariance. CSP and tangent space learn from
+    multiple epochs and must still fit on each inner training split.
+    """
+    if (
+        type(search) is not GridSearchCV
+        or not isinstance(search.scoring, str)
+        or search.scoring not in ("accuracy", "roc_auc")
+        or not isinstance(search.param_grid, dict)
+        or "pyriemann.estimation" not in sys.modules
+    ):
+        return search
+    pipe = search.estimator
+    if (
+        type(pipe) is not Pipeline
+        or len(pipe) != 3
+        or pipe.memory is not None
+        or pipe.verbose
+        or pipe.transform_input is not None
+    ):
+        return search
+
+    from pyriemann.estimation import Covariances
+
+    (name, cov), (spatial_name, spatial), (clf_name, clf) = pipe.steps
+    if (
+        type(cov) is not Covariances
+        or not isinstance(cov.estimator, str)
+        or cov.estimator != "oas"
+        or cov.kwds
+        or not all(
+            isinstance(k, str) and k.startswith((f"{spatial_name}__", f"{clf_name}__"))
+            for k in search.param_grid
+        )
+    ):
+        return search
+
+    from pyriemann.spatialfilters import CSP
+    from pyriemann.tangentspace import TangentSpace
+    from sklearn.linear_model import LogisticRegression
+    from sklearn.svm import SVC
+
+    if type(spatial) not in (CSP, TangentSpace) or type(clf) not in (
+        SVC,
+        LogisticRegression,
+    ):
+        return search
+
+    # Keep step-name validation and the learned transforms inside the search.
+    search.estimator = Pipeline([(name, "passthrough"), *pipe.steps[1:]])
+    return make_pipeline(cov, search)
 
 
 def _evaluate_fold(
@@ -294,6 +361,16 @@ def _evaluate_fold(
                         fit_params["X_target_labeled"] = X_calib
                     if "y_target_labeled" in requested:
                         fit_params["y_target_labeled"] = y_calib
+
+    if (
+        is_search
+        and not config["save_model"]
+        and not fit_params
+        and isinstance(X, np.ndarray)
+        and X.ndim == 3
+        and X.shape[1] <= X.shape[2]  # The covariance fits within the epoch's shape.
+    ):
+        cvclf = _share_oas_grid_covariances(cvclf)
 
     # Fit model
     task_name = None
@@ -1382,6 +1459,11 @@ class BaseEvaluation(ABC):
             This pipeline must return a :class:`numpy.ndarray`.
             This pipeline must be "fixed" because it will not be trained,
             i.e. no call to ``fit`` will be made.
+            For example, ``Covariances(estimator="oas")`` computes one matrix
+            per EEG trial. Passing it here lets pipelines and grid candidates
+            share those matrices. Keep transforms that learn from other trials,
+            such as CSP, xDAWN and tangent-space fitting, inside the classifier
+            pipeline so they are fitted on each training fold.
 
         Returns
         -------
@@ -1397,6 +1479,11 @@ class BaseEvaluation(ABC):
         subject is kept. With ``n_jobs > 1`` this is best effort: joblib can
         raise the worker error before the main process has consumed results
         that other workers already finished, and those are then lost.
+
+        The returned rows belong to the requested datasets and subjects.
+        Cross-subject cache rows identify the held-out subject. Use a distinct
+        ``suffix`` when changing the training cohort so the scores come from
+        models fitted on that cohort.
         """
 
         # check pipelines
@@ -1455,17 +1542,16 @@ class BaseEvaluation(ABC):
 
         res_per_db = []
         # Process results in order
-        for (_dataset, process_pipeline), results in zip(
+        for (dataset, process_pipeline), results in zip(
             processing_params, parallel_results
         ):
             for res in results:
                 self.push_result(res, pipelines, process_pipeline)
 
-            res_per_db.append(
-                self.results.to_dataframe(
-                    pipelines=pipelines, process_pipeline=process_pipeline
-                )
+            df = self.results.to_dataframe(
+                pipelines=pipelines, process_pipeline=process_pipeline
             )
+            res_per_db.append(_dataset_result_rows(df, dataset))
 
         return pd.concat(res_per_db, ignore_index=True)
 
@@ -1494,9 +1580,11 @@ class BaseEvaluation(ABC):
                 result_pipelines, dataset, dataset.subject_list, process_pipeline
             )
             if not work_plan:
-                if (cached_df is not None) and (not cached_df.empty):
-                    res_per_db.append(cached_df)
-                    continue
+                if cached_df is not None:
+                    cached_df = _dataset_result_rows(cached_df, dataset)
+                    if not cached_df.empty or len(dataset.subject_list) == 0:
+                        res_per_db.append(cached_df)
+                        continue
                 # Inconsistent cache state: "all computed" but nothing readable.
                 # Recompute instead of returning an empty dataset result.
                 log.warning(
@@ -1523,9 +1611,7 @@ class BaseEvaluation(ABC):
             df = self.results.to_dataframe(
                 pipelines=result_pipelines, process_pipeline=process_pipeline
             )
-            if result_pipelines is pipelines:
-                df = df[df["dataset"] == dataset.code]
-            res_per_db.append(df)
+            res_per_db.append(_dataset_result_rows(df, dataset))
 
         return pd.concat(res_per_db, ignore_index=True)
 

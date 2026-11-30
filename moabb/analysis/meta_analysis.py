@@ -222,6 +222,19 @@ def _permutation_threshold(data):
     return true - 2 * gamma * np.abs(data).sum(axis=0)
 
 
+def _permutation_counts(data, perms):
+    """Count sign assignments meeting the threshold without retaining every sum."""
+    threshold = _permutation_threshold(data).ravel()
+    flat = data.reshape(len(data), -1)
+    # About 1 MiB of float64 sums per batch, or one permutation for wider tables.
+    batch_size = max(1, 131_072 // max(1, flat.shape[1]))
+    counts = np.zeros(flat.shape[1], dtype=np.int32)
+    for start in range(0, len(perms), batch_size):
+        signs = perms[start : start + batch_size]
+        counts += (signs @ flat >= threshold).sum(axis=0, dtype=np.int32)
+    return counts.reshape(data.shape[1:])
+
+
 def _pairedttest_exact(data):
     """Exact paired t-test.
 
@@ -245,14 +258,12 @@ def _pairedttest_exact(data):
     if not np.any(data):
         # Every sign assignment ties, including in single-pipeline reports.
         return np.full(data.shape[1:], (nperms - 1) / nperms)
-    threshold = _permutation_threshold(data)
     bits = (
         np.arange(nperms, dtype=np.uint32)[:, None]
         >> np.arange(n_subj - 1, -1, -1, dtype=np.uint32)
     ) & 1
     perms = np.where(bits, 1.0, -1.0).astype(data.dtype, copy=False)
-    randperms = (perms @ data.reshape(n_subj, -1)).reshape(nperms, *data.shape[1:])
-    out = (randperms >= threshold).sum(axis=0, dtype=np.int32)
+    out = _permutation_counts(data, perms)
 
     # Correct for p-values equal to 1
     # as they are invalid p-values for Stouffer's method.
@@ -284,12 +295,10 @@ def _pairedttest_random(data, nperms, seed=None):
     if data.dtype == np.float16:
         data = data.astype(np.float64)
     n_subj = data.shape[0]
-    threshold = _permutation_threshold(data)
     perms = rng.choice(
         np.array([1, -1], dtype=data.dtype), size=(nperms, n_subj), replace=True
     )
-    randperms = (perms @ data.reshape(n_subj, -1)).reshape(nperms, *data.shape[1:])
-    out = 1 + (randperms >= threshold).sum(axis=0, dtype=np.int32)
+    out = 1 + _permutation_counts(data, perms)
 
     # Correct p-values >= 1
     # as they are invalid p-values for Stouffer's method.

@@ -1,6 +1,7 @@
 import os
 import shutil
 import warnings
+from itertools import product
 from pathlib import Path
 
 import numpy as np
@@ -188,6 +189,22 @@ class TestStats:
         np.testing.assert_array_equal(
             ma.compute_pvals_perm(scores), np.array([[15, 11], [11, 15]]) / 16
         )
+
+    @pytest.mark.parametrize("n_subjects", [11, 14])
+    def test_batched_permutations_match_dense_counts(self, n_subjects):
+        scores = np.random.RandomState(7).randint(0, 8, size=(n_subjects, 9))
+        diffs = scores[:, :, None] - scores[:, None, :]
+        if n_subjects == 11:
+            signs = np.array(list(product((-1, 1), repeat=n_subjects)))
+            correction = 0
+        else:
+            signs = np.random.RandomState(42).choice([1, -1], size=(10000, n_subjects))
+            correction = 1
+        flat = diffs.reshape(n_subjects, -1)
+        counts = correction + (signs @ flat >= flat.sum(axis=0)).sum(axis=0)
+        expected = np.minimum(counts, len(signs) - 1).reshape(9, 9) / len(signs)
+        result = ma.compute_pvals_perm(pd.DataFrame(scores), seed=42)
+        np.testing.assert_array_equal(result, expected)
 
     def test_perm_exhaustive_counts_tied_permutations(self):
         # Accuracy-like scores are multiples of 1/20, so many permuted sums
@@ -725,6 +742,146 @@ class TestResults:
         )
         assert len(not_yet_computed) == 0
 
+    def test_work_plan_reads_subjects_only(self, monkeypatch):
+        import h5py
+
+        from moabb.analysis import results
+
+        cached = DummyClassifier(strategy="prior")
+        other = DummyClassifier(strategy="most_frequent")
+        pipes = {"cached": cached, "alias": cached, "other": other}
+        dataset, process = d1["dataset"], "process_pipeline"
+        self.obj.add({"cached": [d1, d2], "other": d1}, pipes, process)
+        subjects = [1, 2, "missing"]
+        expected, frame = self.obj.batch_not_yet_computed_or_cached_df(
+            pipes, dataset, subjects, process
+        )
+        assert frame is None
+
+        reads, opens = [], []
+        getitem, open_file = h5py.Dataset.__getitem__, results._open_lock_hdf5
+
+        def read(ds, selection):
+            reads.append((ds.name.rsplit("/", 1)[-1], selection))
+            return getitem(ds, selection)
+
+        def open_result(path, mode):
+            opens.append(mode)
+            return open_file(path, mode)
+
+        def no_frame(*args, **kwargs):
+            pytest.fail("constructed a DataFrame to plan work")
+
+        monkeypatch.setattr(h5py.Dataset, "__getitem__", read)
+        monkeypatch.setattr(results, "_open_lock_hdf5", open_result)
+        monkeypatch.setattr(pd.DataFrame, "__init__", no_frame)
+        assert self.obj.batch_not_yet_computed(pipes, dataset, [1], process) == {}
+        actual = self.obj.batch_not_yet_computed(pipes, dataset, subjects, process)
+        assert list(actual) == list(expected) == [2, "missing"]
+        for subject in expected:
+            assert list(actual[subject]) == list(expected[subject])
+            assert all(actual[subject][name] is pipes[name] for name in expected[subject])
+        assert reads == [("id", (slice(None), 0))] * 4
+        assert opens == ["r", "r"]
+
+    @pytest.mark.parametrize(
+        "damage, error", [("missing", KeyError), ("short", ValueError)]
+    )
+    def test_complete_plan_rejects_missing_score_rows(self, damage, error):
+        import h5py
+
+        pipes, dataset, process = (
+            to_pipeline_dict(["a"]),
+            d1["dataset"],
+            "process_pipeline",
+        )
+        self.obj.add({"a": [d1, d2]}, pipes, process)
+        with h5py.File(self.obj.filepath, "r+") as f:
+            group = next(iter(f.values()))[dataset.code]
+            if damage == "missing":
+                del group["data"]
+            else:
+                group["data"].resize(1, axis=0)
+        with pytest.raises(error) as expected:
+            self.obj.batch_not_yet_computed_or_cached_df(pipes, dataset, [1, 2], process)
+        with pytest.raises(error) as actual:
+            self.obj.batch_not_yet_computed(pipes, dataset, [1, 2], process)
+        assert str(actual.value) == str(expected.value)
+        assert self.obj.batch_not_yet_computed(pipes, dataset, [1, 3], process) == {
+            3: pipes
+        }
+
+    @pytest.mark.parametrize("target", ["subclass", "instance", "class"])
+    def test_plan_delegates_to_custom_frame_reader(self, monkeypatch, target):
+        calls = []
+
+        def read(*args, **kwargs):
+            calls.append(kwargs["dataset_code"])
+            return pd.DataFrame()
+
+        store = self.obj
+        if target == "subclass":
+
+            class CustomResults(Results):
+                _to_dataframe_from_file = staticmethod(read)
+
+            store = CustomResults(DummyEvaluation, DummyParadigm, suffix="test")
+        elif target == "instance":
+            monkeypatch.setattr(store, "_to_dataframe_from_file", read)
+        else:
+            monkeypatch.setattr(Results, "_to_dataframe_from_file", staticmethod(read))
+        pipes, dataset, process = (
+            to_pipeline_dict(["a"]),
+            d1["dataset"],
+            "process_pipeline",
+        )
+        store.add({"a": d1}, pipes, process)
+        assert store.batch_not_yet_computed(pipes, dataset, [1], process) == {}
+        assert calls == [dataset.code]
+
+    @pytest.mark.parametrize("target", ["subclass", "instance", "class"])
+    def test_plan_delegates_to_combined_hook(self, monkeypatch, target):
+        store = self.obj
+        pipes, subjects, dataset, process = {}, [1], d1["dataset"], "process_pipeline"
+        plan = {1: {"custom": object()}}
+
+        def lookup(self, pipelines, ds, selected, process_pipeline):
+            assert self is store and pipelines is pipes and ds is dataset
+            assert selected is subjects and process_pipeline is process
+            return plan, None
+
+        if target == "subclass":
+
+            class CustomResults(Results):
+                batch_not_yet_computed_or_cached_df = lookup
+
+            store = CustomResults(DummyEvaluation, DummyParadigm, suffix="test")
+        elif target == "instance":
+
+            def instance_lookup(pipelines, ds, selected, process_pipeline):
+                return lookup(store, pipelines, ds, selected, process_pipeline)
+
+            monkeypatch.setattr(
+                store, "batch_not_yet_computed_or_cached_df", instance_lookup
+            )
+        else:
+            monkeypatch.setattr(Results, "batch_not_yet_computed_or_cached_df", lookup)
+        assert store.batch_not_yet_computed(pipes, dataset, subjects, process) is plan
+
+    def test_work_plan_uses_rebound_store(self, tmp_path, monkeypatch):
+        other = Results(DummyEvaluation, DummyParadigm, hdf5_path=tmp_path)
+        pipes = to_pipeline_dict(["cached"])
+        other.add({"cached": d1}, pipes, "process_pipeline")
+        monkeypatch.setattr(
+            self.obj,
+            "batch_not_yet_computed_or_cached_df",
+            other.batch_not_yet_computed_or_cached_df,
+        )
+        assert (
+            self.obj.batch_not_yet_computed(pipes, d1["dataset"], [1], "process_pipeline")
+            == {}
+        )
+
     def test_can_add_multiple_pipelines(self):
         _in = to_result_input(["a", "b", "c"], [d1, d1, d2])
         self.obj.add(_in, to_pipeline_dict(["a", "b", "c"]), "process_pipeline")
@@ -755,6 +912,102 @@ class TestResults:
             np.unique(df["pipeline"]),
         )
         assert df.shape[0] == 6, df.shape[0]
+
+    @pytest.mark.parametrize(
+        "layout",
+        [
+            "matching",
+            "no_carbon",
+            "legacy",
+            "reordered",
+            "empty",
+            "int_dtype",
+            "late_legacy",
+        ],
+    )
+    def test_export_score_groups_in_pipeline_order(self, layout, monkeypatch):
+        import h5py
+
+        from moabb.analysis import results
+
+        monkeypatch.setattr(results, "_carbonfootprint", layout != "no_carbon")
+        process = "process_pipeline"
+        names = ["b", "a", "c"] if layout == "late_legacy" else ["b", "a"]
+        pipelines = to_pipeline_dict(names)
+        if layout == "late_legacy":
+            monkeypatch.setattr(results, "_MAX_BUFFERED_SCORE_ROWS", 2)
+        self.obj.additional_columns = ["extra", "channels"]
+        for i, name in enumerate(pipelines):
+            row = dict(
+                d1,
+                subject="α",
+                session="夜",
+                extra=i + 0.5,
+                channels=-1,
+                n_channels=i + 8,
+                codecarbon_task_name="tâche " + name,
+            )
+            self.obj.add({name: [row] * (i + 1)}, pipelines, process)
+
+        with h5py.File(self.obj.filepath, "r+") as f:
+            group = f[results.get_pipeline_digest(process, pipelines[names[-1]])][
+                d1["dataset"].code
+            ]
+            if layout in ("legacy", "late_legacy"):
+                group.attrs["columns"] = np.asarray([b"score", b"time", b"samples"])
+                del group["codecarbon_task_name"]
+            elif layout == "reordered":
+                group.attrs["columns"] = group.attrs["columns"][::-1]
+            elif layout == "empty":
+                for data in group.values():
+                    data.resize(0, axis=0)
+            elif layout == "int_dtype":
+                group.attrs["channels"] = np.uint16(9)
+
+        single = [
+            self.obj.to_dataframe({name: pipe}, process)
+            for name, pipe in pipelines.items()
+        ]
+        if layout in ("legacy", "late_legacy"):
+            # A single-group export adds these after reading; the file stores neither.
+            single[-1] = single[-1].drop(columns=["samples_test", "n_classes"])
+        expected = pd.concat(single, ignore_index=True)
+        if layout in ("matching", "no_carbon"):
+            # Matching groups should reach pandas together.
+            def no_concat(*args, **kwargs):
+                pytest.fail("constructed a separate frame per score group")
+
+            monkeypatch.setattr(pd, "concat", no_concat)
+        elif layout == "late_legacy":
+            concat = pd.concat
+
+            def groupwise_concat(groups, **kwargs):
+                assert [len(group) for group in groups] == [1, 2, 3]
+                return concat(groups, **kwargs)
+
+            monkeypatch.setattr(pd, "concat", groupwise_concat)
+        actual = self.obj.to_dataframe(pipelines, process)
+        pd.testing.assert_frame_equal(actual, expected, check_exact=True)
+        assert actual["subject"].eq("α").all() and actual["session"].eq("夜").all()
+        assert actual["channels"].ge(8).all()
+        if layout == "matching":
+            assert actual["codecarbon_task_name"].tolist() == [
+                "tâche b",
+                "tâche a",
+                "tâche a",
+            ]
+
+    def test_export_rejects_misaligned_score_groups(self):
+        import h5py
+
+        pipes = to_pipeline_dict(["a", "b"])
+        self.obj.add(dict.fromkeys(pipes, d1), pipes, "process_pipeline")
+        with h5py.File(self.obj.filepath, "r+") as f:
+            # The total row count matches across groups, but neither group is valid.
+            for group, size in zip(f.values(), [2, 0]):
+                group[d1["dataset"].code]["data"].resize(size, axis=0)
+        with pytest.raises(ValueError, match="same length"):
+            self.obj.to_dataframe()
 
     def test_dataset_export_and_mutable_pipeline(self):
         process = "process_pipeline"

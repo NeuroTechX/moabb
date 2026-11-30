@@ -740,10 +740,6 @@ class SSVEP_TRCA(BaseEstimator, ClassifierMixin):
 
         if self.estimator in ("scm", "lwf", "oas") and n_channels > 1:
             data_c = data.astype(float) - np.mean(data, axis=-1, keepdims=True)
-            sum_x = data_c.sum(axis=0)
-            S_scm = (
-                sum_x @ sum_x.T - np.einsum("tcs,tds->cd", data_c, data_c)
-            ) / n_samples
             UX = (
                 data.transpose(1, 0, 2)
                 .reshape(n_channels, n_samples * n_trials)
@@ -751,6 +747,10 @@ class SSVEP_TRCA(BaseEstimator, ClassifierMixin):
             )
             UX -= np.mean(UX, axis=1, keepdims=True)
             if self.estimator == "scm":
+                sum_x = data_c.sum(axis=0)
+                S_scm = (
+                    sum_x @ sum_x.T - np.einsum("tcs,tds->cd", data_c, data_c)
+                ) / n_samples
                 Q = (UX @ UX.T) / (n_samples * n_trials)
                 return S_scm, Q
 
@@ -761,7 +761,8 @@ class SSVEP_TRCA(BaseEstimator, ClassifierMixin):
             C_trials = np.einsum("tcs,tds->tcd", data_c, data_c) / n_samples
             tr_C = np.trace(C_trials, axis1=1, axis2=2)
             tr_C2_diag = np.einsum("tcd,tcd->t", C_trials, C_trials)
-            Cross_all = np.einsum("ics,jds->ijcd", data_c, data_c) / n_samples
+            Cross_all = np.einsum("ics,jds->ijcd", data_c, data_c, optimize=True)
+            Cross_all /= n_samples
             off_fro2 = 2.0 * np.einsum("ijcd,ijcd->ij", Cross_all, Cross_all)
             tr_S_pair = tr_C[:, None] + tr_C[None, :]
             tr_S2_pair = tr_C2_diag[:, None] + tr_C2_diag[None, :] + off_fro2
@@ -773,14 +774,11 @@ class SSVEP_TRCA(BaseEstimator, ClassifierMixin):
                 den = beta * (tr_S2_pair - (tr_S_pair * tr_S_pair) / p)
                 shrink = np.where(den == 0, 1.0, np.minimum(num / den, 1.0))
             else:
-                X2 = data_c * data_c
-                Cross2_all = np.einsum("ics,jds->ijcd", X2, X2)
-                sum_X2_t = np.einsum("tcs,tds->t", X2, X2)
-                sum_X2_pair = (
-                    sum_X2_t[:, None]
-                    + sum_X2_t[None, :]
-                    + 2.0 * np.einsum("ijcd->ij", Cross2_all)
-                )
+                # Sum channel powers before multiplying pairs of trials.
+                power = np.einsum("tcs,tcs->ts", data_c, data_c)
+                power_products = power @ power.T
+                sum_X2_t = power_products.diagonal()
+                sum_X2_pair = sum_X2_t[:, None] + sum_X2_t[None, :] + 2.0 * power_products
                 b_hat2 = (sum_X2_pair / n_samples - n_samples * tr_S2_pair) / (
                     n_samples * n_samples
                 )
@@ -2450,7 +2448,9 @@ class SSVEP_TDCA(BaseEstimator, ClassifierMixin):
 
             global_mean = np.mean(X_aug_all, axis=0)
             S_b = np.zeros((n_aug_channels, n_aug_channels))
-            S_w = np.einsum("tcs,tds->cd", X_aug_all, X_aug_all)
+            S_w = np.zeros_like(S_b)
+            for trial in X_aug_all:
+                S_w += trial @ trial.T
 
             for k, mask in class_masks.items():
                 X_aug = X_aug_all[mask]

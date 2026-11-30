@@ -1,6 +1,7 @@
 """Tests to ensure that datasets download correctly using pytest."""
 
 import contextlib
+import hashlib
 import inspect
 import json
 import os
@@ -16,12 +17,14 @@ import numpy as np
 import pytest
 from mne import get_config, set_config
 from mne_bids import BIDSPath
+from pooch.downloaders import HTTPDownloader
 from requests.exceptions import HTTPError
 
 import moabb.datasets.brandl2020 as brandl
 import moabb.datasets.download as dl
 import moabb.datasets.dreyer2023 as dreyer2023_module
 import moabb.datasets.romani_bf2025_erp as romani
+from moabb.datasets import alex_mi, physionet_mi
 from moabb.datasets import base as base_module
 from moabb.datasets.bbci_eeg_fnirs import BaseShin2017
 from moabb.datasets.dreyer2023 import Dreyer2023A, Dreyer2023B
@@ -1061,6 +1064,131 @@ def _fake_retrieve(url, known_hash, fname, path, **kwargs):
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text("upstream")
     return str(target)
+
+
+@pytest.mark.parametrize(
+    ("cached", "stored", "force_update", "downloads"),
+    [
+        (None, None, False, 1),
+        (b"release", None, False, 0),
+        (b"damaged", None, False, 1),
+        (b"release", b"release", True, 1),
+        (None, b"release", False, 0),
+        (None, b"damaged", False, 1),
+    ],
+)
+def test_data_dl_uses_published_checksum(
+    tmp_path, monkeypatch, cached, stored, force_update, downloads
+):
+    url = "https://example.com/file.edf"
+    target = dl.data_dl_destination(url, "test", path=tmp_path)
+    if cached is not None:
+        target.parent.mkdir(parents=True)
+        target.write_bytes(cached)
+    store = tmp_path / "store"
+    if stored is not None:
+        store.mkdir()
+        (store / target.name).write_bytes(stored)
+    calls = []
+
+    def download(self, url, filename, pooch):
+        calls.append(url)
+        if force_update:
+            assert target.read_bytes() == cached
+        Path(filename).write_bytes(b"release")
+
+    monkeypatch.setattr(HTTPDownloader, "__call__", download)
+    monkeypatch.setattr(dl, "file_hash", lambda *args: pytest.fail("hashed cache twice"))
+    checksum = hashlib.sha256(b"release").hexdigest()
+    with dl.active_sourcedata_store(store):
+        result = dl.data_dl(
+            url, "test", path=tmp_path, force_update=force_update, known_hash=checksum
+        )
+    assert calls == [url] * downloads
+    assert Path(result) == target
+    assert target.read_bytes() == b"release"
+    if stored is not None:
+        assert (store / target.name).read_bytes() == stored
+
+
+@pytest.mark.parametrize(
+    ("cached", "force_update"), [(b"damaged cache", False), (b"release", True)]
+)
+@pytest.mark.parametrize(
+    "transfer_error", [None, ConnectionError], ids=["mismatch", "offline"]
+)
+def test_data_dl_keeps_cache_on_failed_replacement(
+    tmp_path, monkeypatch, cached, force_update, transfer_error
+):
+    url = "https://example.com/file.edf"
+    target = dl.data_dl_destination(url, "test", path=tmp_path)
+    target.parent.mkdir(parents=True)
+    target.write_bytes(cached)
+
+    def fail(self, url, filename, pooch):
+        assert target.read_bytes() == cached
+        if transfer_error:
+            raise transfer_error("offline")
+        Path(filename).write_bytes(b"bad transfer")
+
+    monkeypatch.setattr(HTTPDownloader, "__call__", fail)
+    with pytest.raises(
+        transfer_error or ValueError,
+        match="offline" if transfer_error else "does not match",
+    ):
+        dl.data_dl(
+            url,
+            "test",
+            path=tmp_path,
+            force_update=force_update,
+            known_hash=hashlib.sha256(b"release").hexdigest(),
+        )
+    assert target.read_bytes() == cached
+    assert list(target.parent.iterdir()) == [target]
+
+
+@pytest.mark.parametrize(
+    ("dataset_type", "module", "base_url", "first_hash"),
+    [
+        (
+            alex_mi.AlexMI,
+            alex_mi,
+            "ALEX_URL",
+            "8e2897c11600687e34e3719d41c369365f86f97f0c1399cc246730e4f816bd93",
+        ),
+        (
+            physionet_mi.PhysionetMI,
+            physionet_mi,
+            "BASE_URL",
+            "4743b736131a7e147c150e8b37711029b6cda5e356c4b3e8261a03cdcaaf8b0c",
+        ),
+    ],
+)
+def test_recording_checksums_apply_to_the_released_urls(
+    tmp_path, monkeypatch, dataset_type, module, base_url, first_hash
+):
+    monkeypatch.setenv("MNE_DATA", str(tmp_path))
+    hashes = []
+
+    def retrieve(url, *, fname, path, known_hash, **kwargs):
+        hashes.append(known_hash)
+        return str(Path(path) / fname)
+
+    monkeypatch.setattr(dl, "_retrieve_with_physionet_fallback", retrieve)
+    dataset = dataset_type()
+    dataset.data_path(1, path=tmp_path)
+    assert hashes[0] == first_hash
+    assert all(len(digest) == 64 for digest in hashes)
+
+    monkeypatch.setattr(module, base_url, "https://example.com/local/")
+    hashes.clear()
+    dataset.data_path(1, path=tmp_path)
+    assert set(hashes) == {None}
+
+
+def test_physionet_without_mne_registry(tmp_path, monkeypatch):
+    monkeypatch.setattr(physionet_mi, "files", lambda package: tmp_path)
+    assert physionet_mi._eegbci_checksums.__wrapped__() == {}
 
 
 @pytest.mark.parametrize(

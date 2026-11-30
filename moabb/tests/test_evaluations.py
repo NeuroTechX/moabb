@@ -26,7 +26,7 @@ from sklearn.model_selection import (
 from sklearn.pipeline import FunctionTransformer, Pipeline, make_pipeline
 from sklearn.utils.validation import check_is_fitted
 
-from moabb.analysis.results import get_digest, get_string_rep
+from moabb.analysis.results import get_digest, get_pipeline_digest, get_string_rep
 from moabb.datasets.compound_dataset import compound
 from moabb.datasets.fake import FakeDataset
 from moabb.evaluations import evaluations as ev
@@ -1905,6 +1905,118 @@ class TestUtilEvaluation:
         assert save_path == expected_path
 
 
+@pytest.mark.parametrize("mode", ["scores", "save_model", "fit_metadata"])
+def test_oas_grid_shares_only_fixed_covariances(tmp_path, monkeypatch, mode):
+    from sklearn import config_context
+    from sklearn.svm import SVC
+
+    from moabb.paradigms import LeftRightImagery
+
+    dataset = FakeDataset(
+        ["left_hand", "right_hand"], n_subjects=1, n_sessions=1, n_runs=1, seed=42
+    )
+    svc = SVC()
+    if mode == "fit_metadata":
+        with config_context(enable_metadata_routing=True):
+            svc.set_fit_request(sample_weight="subject")
+    model = make_pipeline(Covariances(estimator="oas"), CSP(nfilter=2), svc)
+    grid = {"model": {"svc__C": [0.5, 1]}}
+    options = {
+        "paradigm": LeftRightImagery(),
+        "datasets": [dataset],
+        "hdf5_path": tmp_path,
+        "n_splits": 2,
+        "random_state": 42,
+        "save_model": mode == "save_model",
+    }
+    sizes = []
+    transform = Covariances.transform
+
+    def record(self, X):
+        sizes.append(len(X))
+        return transform(self, X)
+
+    monkeypatch.setattr(Covariances, "transform", record)
+    scores = ev.WithinSessionEvaluation(**options).process({"model": model}, grid)
+    if mode == "save_model":
+        paths = list(tmp_path.rglob("fitted_model_*.pkl"))
+        assert len(paths) == 2
+        with paths[0].open("rb") as f:
+            search = pickle.load(f)
+        assert isinstance(search, GridSearchCV)
+        assert isinstance(search.best_estimator_[0], Covariances)
+        assert "mean_train_score" in search.cv_results_
+    if mode == "scores":
+        # Each of the two folds transforms its training and held-out epochs once.
+        assert len(sizes) == 4
+    else:
+        assert len(sizes) > 4
+
+    sizes.clear()
+    cached = ev.WithinSessionEvaluation(**options).process({"model": model}, grid)
+    pd.testing.assert_frame_equal(cached, scores, check_exact=True)
+    assert sizes == []
+
+
+def test_oas_grid_keeps_custom_steps_scorers_and_covariance_grids(tmp_path):
+    from pyriemann.estimation import XdawnCovariances
+    from sklearn.metrics import get_scorer
+    from sklearn.svm import SVC
+
+    from moabb.evaluations.base import _share_oas_grid_covariances
+
+    fixed = make_pipeline(Covariances(estimator="oas"), CSP(), SVC())
+    grid = {"svc__C": [1, 2]}
+    for pipe, params, scoring in (
+        (make_pipeline(XdawnCovariances(), CSP(), SVC()), grid, "roc_auc"),
+        (make_pipeline(Covariances(estimator="scm"), CSP(), SVC()), grid, "accuracy"),
+        (
+            make_pipeline(
+                Covariances(estimator="oas"), CSP(), SVC(), memory=str(tmp_path)
+            ),
+            grid,
+            "accuracy",
+        ),
+        (fixed, {"covariances__estimator": ["oas", "scm"]}, "roc_auc"),
+        (fixed, {"svc": [SVC()]}, "roc_auc"),
+        (fixed, [grid], "roc_auc"),
+        (fixed, grid, get_scorer("roc_auc")),
+    ):
+        search = GridSearchCV(pipe, params, scoring=scoring)
+        assert _share_oas_grid_covariances(search) is search
+        assert search.estimator is pipe
+
+
+@pytest.mark.parametrize("spatial_name", ["csp", "tangentspace"])
+def test_oas_grid_preserves_inner_scores_and_held_out_decisions(spatial_name):
+    from pyriemann.tangentspace import TangentSpace
+    from sklearn.base import clone
+    from sklearn.svm import SVC
+
+    from moabb.evaluations.base import _share_oas_grid_covariances
+
+    X = np.random.default_rng(42).normal(size=(36, 4, 32))
+    y = np.arange(len(X)) % 2
+    spatial = CSP(nfilter=2) if spatial_name == "csp" else TangentSpace()
+    pipe = make_pipeline(Covariances(estimator="oas"), spatial, SVC())
+    original = GridSearchCV(
+        pipe, {"svc__C": [0.1, 1]}, cv=3, scoring="roc_auc", return_train_score=True
+    )
+    shared = _share_oas_grid_covariances(clone(original))
+    original.fit(X[:24], y[:24])
+    shared.fit(X[:24], y[:24])
+    search = shared[-1]
+    assert original.best_params_ == search.best_params_
+    for key in original.cv_results_:
+        if key.endswith("_score"):
+            np.testing.assert_array_equal(
+                original.cv_results_[key], search.cv_results_[key]
+            )
+    np.testing.assert_array_equal(
+        original.decision_function(X[24:]), shared.decision_function(X[24:])
+    )
+
+
 class TestBatchNotYetComputed:
     """Tests for Results.batch_not_yet_computed()."""
 
@@ -1981,6 +2093,27 @@ class TestBatchNotYetComputed:
 
 class TestParallelProcess:
     """Tests for the flattened parallel process() approach."""
+
+    @pytest.mark.parametrize("legacy", [False, True])
+    def test_saved_results_respect_selected_subjects(self, tmp_path, legacy):
+        ds = FakeDataset(["left_hand", "right_hand"], n_subjects=3, subjects=[1, 2])
+        evaluation = ev.WithinSessionEvaluation(
+            paradigm=FakeImageryParadigm(), datasets=[ds], hdf5_path=str(tmp_path)
+        )
+        pipes = {"dummy": Dummy(strategy="most_frequent")}
+        process = evaluation._process_legacy if legacy else evaluation.process
+        initial = process(pipes, None, None)
+        expected = initial[initial.subject == "2"].reset_index(drop=True)
+
+        ds.subject_list = [2, 3]
+        partial = process(pipes, None, None)
+        assert set(partial.subject) == {"2", "3"}
+        ds.subject_list = [2]
+        complete = process(pipes, None, None)
+        pd.testing.assert_frame_equal(complete, expected)
+        ds.subject_list = []
+        assert process(pipes, None, None).empty
+        assert set(evaluation.get_results().subject) == {"1", "2", "3"}
 
     def test_within_session_process_structure(self, tmp_path):
         """WithinSession process() returns correct number of results."""
@@ -2320,8 +2453,18 @@ class TestParallelProcess:
         assert "permutation" in results.columns
         assert "data_size" in results.columns
 
-    def test_process_recovers_from_empty_cached_dataframe(self, tmp_path, monkeypatch):
-        """Parallel path recomputes when cache says done but dataframe is empty."""
+    @pytest.mark.parametrize(
+        "cached",
+        [
+            pd.DataFrame(),
+            pd.DataFrame({"dataset": [dataset.code], "subject": ["9"]}),
+            pd.DataFrame({"dataset": pd.Series([pd.NA], dtype="string"), "subject": [1]}),
+        ],
+    )
+    def test_process_recovers_from_empty_cached_dataframe(
+        self, tmp_path, monkeypatch, cached
+    ):
+        """Recompute when a complete cache has no rows for the requested cohort."""
         evaluation = ev.CrossSessionEvaluation(
             paradigm=FakeImageryParadigm(),
             datasets=[dataset],
@@ -2334,7 +2477,7 @@ class TestParallelProcess:
         def fake_batch_or_cache(*args, **kwargs):
             state["calls"] += 1
             if state["calls"] == 1:
-                return {}, pd.DataFrame()
+                return {}, cached
             return original(*args, **kwargs)
 
         monkeypatch.setattr(
@@ -3096,6 +3239,64 @@ def test_results_pushed_per_subject_batch(tmp_path, monkeypatch):
     pipes["b"].set_params(functiontransformer__func=None)
     evaluation.process(pipes)
     assert [batch[0][0] for batch in pushed] == ["b"] * len(ds.subject_list)
+
+
+@pytest.mark.parametrize("print_changed_only", [True, False])
+def test_pipeline_digest_renders_each_step_once(monkeypatch, print_changed_only):
+    dataset = FakeDataset(["left_hand", "right_hand"], n_subjects=1)
+    process = FakeImageryParadigm().make_process_pipelines(dataset)[0]
+    clf = make_pipeline(FunctionTransformer(_identity), LDA())
+    render = sklearn.base.BaseEstimator.__repr__
+    calls = []
+
+    def counted(estimator, *args, **kwargs):
+        if estimator is clf:
+            calls.append(None)
+        return render(estimator, *args, **kwargs)
+
+    with sklearn.config_context(print_changed_only=print_changed_only):
+        keys = []
+        for tol in (0.01, 0.02):
+            clf.set_params(lineardiscriminantanalysis__tol=tol)
+            expected = get_digest(Pipeline([("process", process), ("clf", clf)]))
+            keys.append(get_pipeline_digest(process, clf))
+            assert keys[-1] == expected
+        assert keys[0] != keys[1]
+        monkeypatch.setattr(sklearn.base.BaseEstimator, "__repr__", counted)
+        get_pipeline_digest(process, clf)
+        assert len(calls) == 1
+
+
+def test_pipeline_digest_preserves_custom_repr():
+    class CustomStep:
+        def __init__(self):
+            self.calls = 0
+
+        def __repr__(self):
+            self.calls += 1
+            return f"step-{self.calls}"
+
+        def __call__(self, X):
+            return X
+
+    for wrap in (
+        lambda step: step,
+        lambda step: make_pipeline(FunctionTransformer(step)),
+    ):
+        expected = get_digest(Pipeline([("process", None), ("clf", wrap(CustomStep()))]))
+        assert get_pipeline_digest(None, wrap(CustomStep())) == expected
+
+
+def test_pipeline_digest_preserves_instance_get_params(monkeypatch):
+    clf = make_pipeline(LDA())
+    get_params = clf.get_params
+    shallow = get_params(deep=False)
+    monkeypatch.setattr(
+        clf, "get_params", lambda deep=True: get_params() if deep else shallow
+    )
+    expected = get_digest(Pipeline([("process", None), ("clf", clf)]))
+    assert get_pipeline_digest(None, clf) == expected
+    assert shallow["steps"] is clf.steps
 
 
 def test_batch_digests_are_computed_once_per_process(tmp_path, monkeypatch):

@@ -3,8 +3,10 @@ import importlib.util
 import os
 import os.path as osp
 import re
+import types
 import warnings
 from datetime import datetime
+from itertools import chain
 
 import numpy as np
 import pandas as pd
@@ -64,9 +66,58 @@ def get_digest(obj):
     return hashlib.md5(get_string_rep(obj)).hexdigest()
 
 
+class _RenderedStep:
+    def __init__(self, step):
+        self.text = repr(step)
+
+    def __repr__(self):
+        return self.text
+
+
+def _plain_classifier_pipeline(clf, process):
+    """Keep user-defined parameter representations on their original path."""
+    if type(clf) is not Pipeline or "get_params" in vars(clf):
+        return False
+    if process is not None:
+        from moabb.datasets.preprocessing import FixedPipeline
+
+        if type(process) is not FixedPipeline:
+            return False
+
+    scalars = (type(None), bool, int, float, str, bytes, types.FunctionType)
+    options = clf.get_params(deep=False)
+    steps = options["steps"]
+    if type(steps) is not list or any(
+        type(v) not in scalars for k, v in options.items() if k != "steps"
+    ):
+        return False
+    for entry in steps:
+        if type(entry) is not tuple or len(entry) != 2:
+            return False
+        name, estimator = entry
+        cls = type(estimator)
+        if (
+            type(name) is not str
+            or not cls.__module__.startswith(("sklearn.", "moabb."))
+            or cls.__repr__ is not BaseEstimator.__repr__
+            or cls.get_params is not BaseEstimator.get_params
+            or "get_params" in vars(estimator)
+            or any(
+                type(v) not in scalars for v in estimator.get_params(deep=False).values()
+            )
+        ):
+            return False
+    return True
+
+
 def get_pipeline_digest(process_pipeline, clf_pipeline):
     full_pipeline = Pipeline(steps=[("process", process_pipeline), ("clf", clf_pipeline)])
-    return get_digest(full_pipeline)
+    params = full_pipeline.get_params()
+    if _plain_classifier_pipeline(clf_pipeline, process_pipeline):
+        # sklearn renders this classifier in both "steps" and "clf".
+        params["clf"] = _RenderedStep(clf_pipeline)
+        params["steps"] = [("process", process_pipeline), ("clf", params["clf"])]
+    return get_digest(params)
 
 
 class _EvaluationPipelines(dict):
@@ -88,6 +139,51 @@ def _pipeline_digests(pipelines, process_pipeline, names):
     return {
         name: get_pipeline_digest(process_pipeline, pipelines[name]) for name in names
     }
+
+
+_MAX_BUFFERED_SCORE_ROWS = 8192
+
+
+def _score_frames(blocks):
+    """Assemble HDF5 score groups with matching columns into one DataFrame."""
+    if len(blocks) < 2:
+        return [pd.DataFrame(block) for block in blocks]
+
+    def layout(block):
+        size = len(block["subject"])
+        if not size:
+            return None
+        signature = []
+        for name, value in block.items():
+            if isinstance(value, np.ndarray):
+                if value.shape != (size,) or value.dtype.kind not in "biuf":
+                    return None
+            elif isinstance(value, list):
+                if len(value) != size:
+                    return None
+            elif not isinstance(value, (str, bytes, int, float, np.integer, np.floating)):
+                return None
+            signature.append((name, type(value), getattr(value, "dtype", None)))
+        return tuple(signature)
+
+    # Keep pandas' per-group validation and type inference for other file layouts.
+    layouts = map(layout, blocks)
+    first_layout = next(layouts)
+    if first_layout is None or any(other != first_layout for other in layouts):
+        return [pd.DataFrame(block) for block in blocks]
+
+    sizes = [len(block["subject"]) for block in blocks]
+    columns = {}
+    for name, first in blocks[0].items():
+        parts = [block[name] for block in blocks]
+        if isinstance(first, np.ndarray):
+            columns[name] = np.concatenate(parts)
+        elif isinstance(first, list):
+            columns[name] = list(chain.from_iterable(parts))
+        else:
+            dtype = object if isinstance(first, (str, bytes)) else None
+            columns[name] = np.repeat(np.asarray(parts, dtype=dtype), sizes)
+    return [pd.DataFrame(columns)]
 
 
 class Results:
@@ -285,11 +381,12 @@ class Results:
 
     @staticmethod
     def _to_dataframe_from_file(f, digests=None, dataset_code=None, cached_ids=None):
-        df_list = []
+        blocks, frames = [], []
+        pending_rows = 0
         if digests is not None:
-            digest_items = [(d, f[d]) for d in dict.fromkeys(digests) if d in f]
+            digest_items = ((d, f[d]) for d in dict.fromkeys(digests) if d in f)
         else:
-            digest_items = list(f.items())
+            digest_items = f.items()
 
         for _digest, p_group in digest_items:
             name = p_group.attrs["name"]
@@ -298,7 +395,7 @@ class Results:
                     continue
                 dset_items = [(dataset_code, p_group[dataset_code])]
             else:
-                dset_items = list(p_group.items())
+                dset_items = p_group.items()
 
             for dname, dset in dset_items:
                 array = dset["data"][:]
@@ -325,13 +422,22 @@ class Results:
                         s.decode() if isinstance(s, bytes) else str(s)
                         for s in dset["codecarbon_task_name"][:]
                     ]
-                df_list.append(pd.DataFrame(data_dict))
+                if frames:
+                    frames.append(pd.DataFrame(data_dict))
+                    continue
+                blocks.append(data_dict)
+                pending_rows += max(1, len(ids))
+                # Keep memory bounded, including files with many empty groups.
+                if pending_rows > _MAX_BUFFERED_SCORE_ROWS:
+                    frames.extend(map(pd.DataFrame, blocks))
+                    blocks.clear()
 
-        if not df_list:
+        if blocks:
+            frames = _score_frames(blocks)
+            blocks.clear()
+        if not frames:
             return pd.DataFrame()
-        result = (
-            df_list[0] if len(df_list) == 1 else pd.concat(df_list, ignore_index=True)
-        )
+        result = frames[0] if len(frames) == 1 else pd.concat(frames, ignore_index=True)
         for col in ("samples_test", "n_classes"):
             if col not in result.columns:
                 result[col] = np.nan
@@ -370,18 +476,30 @@ class Results:
             Dataframe for selected pipelines when ``work_plan`` is empty.
             ``None`` when there is still work to do.
         """
+        return self._read_work_plan(
+            pipelines, dataset, subjects, process_pipeline, load_scores=True
+        )
+
+    def _read_work_plan(
+        self, pipelines, dataset, subjects, process_pipeline, *, load_scores
+    ):
         digests = _pipeline_digests(pipelines, process_pipeline, pipelines)
         dcode = dataset.code
         with _open_lock_hdf5(self.filepath, "r") as f:
-            cached_ids = {}
+            cached_ids = {} if load_scores else None
+            score_groups = []
             computed_subjects = {}
             for digest in dict.fromkeys(digests.values()):
                 dset = f.get(f"{digest}/{dcode}")
                 if dset is None:
                     computed_subjects[digest] = set()
                     continue
-                ids = dset["id"][:]
-                cached_ids[digest] = ids
+                ids = dset["id"]
+                if load_scores:
+                    ids = ids[:]
+                    cached_ids[digest] = ids
+                else:
+                    score_groups.append((dset, ids.shape))
                 computed_subjects[digest] = {
                     s.decode() if isinstance(s, bytes) else str(s) for s in ids[:, 0]
                 }
@@ -398,6 +516,11 @@ class Results:
                     work_plan[subject] = missing
 
             if work_plan:
+                return work_plan, None
+            # For suspect shapes, let the normal reader report the original error.
+            if not load_scores and all(
+                _score_rows_match(group, shape) for group, shape in score_groups
+            ):
                 return work_plan, None
 
             cached_df = self._to_dataframe_from_file(
@@ -426,9 +549,19 @@ class Results:
             that still need computation. Subjects with all pipelines computed
             are omitted.
         """
-        work_plan, _ = self.batch_not_yet_computed_or_cached_df(
-            pipelines, dataset, subjects, process_pipeline
-        )
+        lookup = self.batch_not_yet_computed_or_cached_df
+        # Extensions may customize export validation or delegate to another store.
+        if (
+            type(self) is not Results
+            or self._to_dataframe_from_file is not _CACHE_FRAME_READER
+            or getattr(lookup, "__func__", None) is not _BATCH_CACHE_LOOKUP
+            or getattr(lookup, "__self__", None) is not self
+        ):
+            work_plan, _ = lookup(pipelines, dataset, subjects, process_pipeline)
+        else:
+            work_plan, _ = self._read_work_plan(
+                pipelines, dataset, subjects, process_pipeline, load_scores=False
+            )
         return work_plan
 
     def not_yet_computed(self, pipelines, dataset, subj, process_pipeline):
@@ -502,9 +635,16 @@ class Results:
                     return str(subject).encode("utf-8") in dset["id"][:, 0]
 
 
+def _score_rows_match(group, id_shape):
+    data_shape = getattr(group.get("data"), "shape", None) or ()
+    return (
+        len(id_shape) == len(data_shape) == 2
+        and id_shape[1] >= 2
+        and data_shape[0] == id_shape[0]
+    )
+
+
 # Keep the original methods so class-level replacements also use the extension path.
-_RESULT_HOOKS = (
-    Results.batch_not_yet_computed_or_cached_df,
-    Results.add,
-    Results.to_dataframe,
-)
+_BATCH_CACHE_LOOKUP = Results.batch_not_yet_computed_or_cached_df
+_CACHE_FRAME_READER = Results._to_dataframe_from_file
+_RESULT_HOOKS = (_BATCH_CACHE_LOOKUP, Results.add, Results.to_dataframe)
