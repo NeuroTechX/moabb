@@ -87,6 +87,37 @@ def test_runs_events_and_units(dataset):
     }
 
 
+def _write_lifts(tmp_path, rows):
+    path = tmp_path / "P1_AllLifts.mat"
+    sio.savemat(
+        path,
+        {"P": {"AllLifts": np.array(rows, dtype=float),
+               "ColNames": np.array(COLUMNS, dtype=object)}},
+    )
+    return str(path)
+
+
+def test_empty_series_raises_clear_error(fake_files, monkeypatch, tmp_path):
+    rows = [_lift(s, b, 2.0) for s, b in enumerate(BLOCK_TYPES, start=1) if s != 9]
+    files = [_write_lifts(tmp_path, rows)] + fake_files[1:]
+    monkeypatch.setattr(Luciw2014, "data_path", lambda self, subject: files)
+    with pytest.raises(ValueError, match="no lifts for series 9"):
+        Luciw2014(subjects=[1]).get_data()
+
+
+def test_missing_current_codes_are_tolerated(fake_files, monkeypatch, tmp_path):
+    # One lift per series so every series still has rows; first lift lacks codes.
+    rows = [[*_lift(s, b, 2.0)] for s, b in enumerate(BLOCK_TYPES, start=1)]
+    rows[0][2] = np.nan
+    rows[0][3] = np.nan
+    files = [_write_lifts(tmp_path, rows)] + fake_files[1:]
+    monkeypatch.setattr(Luciw2014, "data_path", lambda self, subject: files)
+    runs = Luciw2014(subjects=[1]).get_data()[1]["0"]
+    extras = runs["0weight"].annotations.extras
+    assert extras[0]["weight_g"] is None
+    assert extras[0]["surface"] is None
+
+
 def test_cognitive_task_epochs_follow_hand_start(dataset):
     X, labels, meta = CognitiveTask(fmin=0.1, fmax=200).get_data(dataset, [1])
     assert sorted(labels) == ["rest"] * 9 + ["right_hand"] * 27

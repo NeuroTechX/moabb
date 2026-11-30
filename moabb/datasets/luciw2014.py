@@ -113,7 +113,7 @@ class Luciw2014(BaseDataset):
         acquisition=AcquisitionMetadata(
             sampling_rate=500.0,
             channel_types={"eeg": 32},
-            montage="standard_1005",
+            montage="colin27_1005",
             hardware="BrainAmp",
             software="BCI2000",
             cap_manufacturer="Brain Products",
@@ -237,6 +237,11 @@ class Luciw2014(BaseDataset):
             # windowed WS_* copies would double the extracted size.
             with zipfile.ZipFile(zip_path) as zf:
                 safe_extract_zip(zf, subject_dir, members=names)
+            missing = [f.name for f in files if not f.is_file()]
+            if missing:
+                raise FileNotFoundError(
+                    f"{zip_name} did not contain expected files: {missing}"
+                )
         return [str(f) for f in files]
 
     def _get_single_subject_data(self, subject):
@@ -247,6 +252,10 @@ class Luciw2014(BaseDataset):
         runs = {}
         for series, path in enumerate(series_paths, start=1):
             rows = table["Run"] == series
+            if not rows.any():
+                raise ValueError(
+                    f"P{subject}_AllLifts.mat has no lifts for series {series}"
+                )
             series_type = _SERIES_TYPES[int(table["BlockType"][rows][0])]
             hs = sio.loadmat(path, struct_as_record=False, squeeze_me=True)["hs"]
             runs[f"{series - 1}{series_type}"] = _series_to_raw(
@@ -271,12 +280,18 @@ def _series_to_raw(eeg, lifts):
     rest_onset = cue - _REST_LENGTH
     rest_ok = (previous_stop <= rest_onset) & (hand_start >= cue) & (rest_onset >= 0)
 
+    def _code(table, value):
+        try:
+            return table.get(int(value))
+        except (TypeError, ValueError, OverflowError):
+            return None
+
     def extra(i):
         return {
-            "weight_g": _WEIGHTS_G[int(lifts["CurW"][i])],
-            "surface": _SURFACES[int(lifts["CurS"][i])],
-            "prev_weight_g": _WEIGHTS_G.get(lifts["PrevW"][i]),
-            "prev_surface": _SURFACES.get(lifts["PrevS"][i]),
+            "weight_g": _code(_WEIGHTS_G, lifts["CurW"][i]),
+            "surface": _code(_SURFACES, lifts["CurS"][i]),
+            "prev_weight_g": _code(_WEIGHTS_G, lifts["PrevW"][i]),
+            "prev_surface": _code(_SURFACES, lifts["PrevS"][i]),
         }
 
     # Per lift: rest (when movement-free) then right_hand, already in time order.
