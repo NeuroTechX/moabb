@@ -1200,3 +1200,189 @@ def test_perm_float16_accumulation_is_widened():
     )
     data = np.array([1, -1], dtype=np.float16)[:, None]
     assert ma._pairedttest_exact(data)[0] == 0.75
+
+
+def test_find_significant_differences_aligns_dataset_weights_without_full_grid():
+    rows = [
+        {
+            "dataset": "Z_big",
+            "pipe1": "A",
+            "pipe2": "A",
+            "p": 0.0,
+            "smd": 0.0,
+            "nsub": 100,
+        },
+        {
+            "dataset": "Z_big",
+            "pipe1": "A",
+            "pipe2": "B",
+            "p": 0.001,
+            "smd": 2.0,
+            "nsub": 100,
+        },
+        {
+            "dataset": "Z_big",
+            "pipe1": "B",
+            "pipe2": "A",
+            "p": 0.999,
+            "smd": -2.0,
+            "nsub": 100,
+        },
+        {
+            "dataset": "Z_big",
+            "pipe1": "B",
+            "pipe2": "B",
+            "p": 0.0,
+            "smd": 0.0,
+            "nsub": 100,
+        },
+        {
+            "dataset": "A_small",
+            "pipe1": "A",
+            "pipe2": "A",
+            "p": 0.0,
+            "smd": 0.0,
+            "nsub": 4,
+        },
+        {
+            "dataset": "A_small",
+            "pipe1": "A",
+            "pipe2": "B",
+            "p": 0.999,
+            "smd": -2.0,
+            "nsub": 4,
+        },
+        {
+            "dataset": "A_small",
+            "pipe1": "B",
+            "pipe2": "A",
+            "p": 0.001,
+            "smd": 2.0,
+            "nsub": 4,
+        },
+        {
+            "dataset": "A_small",
+            "pipe1": "B",
+            "pipe2": "B",
+            "p": 0.0,
+            "smd": 0.0,
+            "nsub": 4,
+        },
+    ]
+    df_full = pd.DataFrame(rows)
+    df_offdiag = df_full[df_full["pipe1"] != df_full["pipe2"]].copy()
+
+    P_full, T_full = ma.find_significant_differences(df_full)
+    P_off, T_off = ma.find_significant_differences(df_offdiag)
+
+    expected_t_ab = (np.sqrt(100) * 2.0 + np.sqrt(4) * (-2.0)) / (
+        np.sqrt(100) + np.sqrt(4)
+    )
+    assert np.isclose(T_full.loc["A", "B"], expected_t_ab)
+    pd.testing.assert_frame_equal(T_off, T_full)
+    pd.testing.assert_frame_equal(P_off, P_full)
+
+
+def test_find_significant_differences_partial_pipeline_coverage():
+    rows = [
+        {
+            "dataset": "Z_big",
+            "pipe1": "A",
+            "pipe2": "B",
+            "p": 0.001,
+            "smd": 2.0,
+            "nsub": 100,
+        },
+        {
+            "dataset": "Z_big",
+            "pipe1": "B",
+            "pipe2": "A",
+            "p": 0.999,
+            "smd": -2.0,
+            "nsub": 100,
+        },
+        {
+            "dataset": "Z_big",
+            "pipe1": "A",
+            "pipe2": "C",
+            "p": 0.05,
+            "smd": 0.5,
+            "nsub": 100,
+        },
+        {
+            "dataset": "Z_big",
+            "pipe1": "C",
+            "pipe2": "A",
+            "p": 0.95,
+            "smd": -0.5,
+            "nsub": 100,
+        },
+        {
+            "dataset": "Z_big",
+            "pipe1": "B",
+            "pipe2": "C",
+            "p": 0.2,
+            "smd": 0.3,
+            "nsub": 100,
+        },
+        {
+            "dataset": "Z_big",
+            "pipe1": "C",
+            "pipe2": "B",
+            "p": 0.8,
+            "smd": -0.3,
+            "nsub": 100,
+        },
+        {
+            "dataset": "A_small",
+            "pipe1": "A",
+            "pipe2": "B",
+            "p": 0.999,
+            "smd": -2.0,
+            "nsub": 4,
+        },
+        {
+            "dataset": "A_small",
+            "pipe1": "B",
+            "pipe2": "A",
+            "p": 0.001,
+            "smd": 2.0,
+            "nsub": 4,
+        },
+        {
+            "dataset": "M_only",
+            "pipe1": "A",
+            "pipe2": "D",
+            "p": 0.1,
+            "smd": 0.8,
+            "nsub": 9,
+        },
+        {
+            "dataset": "M_only",
+            "pipe1": "D",
+            "pipe2": "A",
+            "p": 0.9,
+            "smd": -0.8,
+            "nsub": 9,
+        },
+    ]
+    df = pd.DataFrame(rows)
+
+    dfP, dfT = ma.find_significant_differences(df)
+
+    expected_p_ab = ma.combine_pvalues(pd.Series([0.001, 0.999]), [100, 4])
+    expected_t_ab = ma.combine_effects([2.0, -2.0], [100, 4])
+    assert np.isclose(dfP.loc["A", "B"], expected_p_ab)
+    assert np.isclose(dfT.loc["A", "B"], expected_t_ab)
+
+    # Pairs evaluated on a single shared dataset return that dataset's values symmetrically.
+    assert np.isclose(dfP.loc["A", "C"], 0.05)
+    assert np.isclose(dfP.loc["C", "A"], 0.95)
+    assert np.isclose(dfT.loc["A", "C"], 0.5)
+    assert np.isclose(dfT.loc["C", "A"], -0.5)
+
+    # Pairs that never share a dataset remain NaN instead of raising.
+    assert np.isnan(dfP.loc["B", "D"])
+    assert np.isnan(dfT.loc["B", "D"])
+    assert np.isnan(dfP.loc["D", "B"])
+    assert np.isnan(dfT.loc["D", "B"])

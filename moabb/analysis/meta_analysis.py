@@ -658,12 +658,10 @@ def find_significant_differences(df, perm_cutoff=20):
     algs = pd.unique(df["pipe1"])
     n_dsets = len(dsets)
     n_algs = len(algs)
-    nsubs = (
-        df.groupby("dataset", sort=False, observed=True)["nsub"]
-        .mean()
-        .reindex(dsets)
-        .to_numpy(dtype=float)
+    nsubs_by_dset = (
+        df.groupby("dataset", sort=False, observed=True)["nsub"].mean().reindex(dsets)
     )
+    nsubs = nsubs_by_dset.to_numpy(dtype=float)
 
     P = np.full((n_algs, n_algs), np.nan)
     T = np.full((n_algs, n_algs), np.nan)
@@ -706,19 +704,26 @@ def find_significant_differences(df, perm_cutoff=20):
                 dfT = pd.DataFrame(index=algs, columns=algs, data=T)
                 return dfP, dfT
 
-    P_full = df.pivot_table(values="p", index=["dataset", "pipe1"], columns="pipe2")
-    T_full = df.pivot_table(values="smd", index=["dataset", "pipe1"], columns="pipe2")
-    for i in range(n_algs):
-        for j in range(n_algs):
-            if i != j:
-                p = P_full.loc[(slice(None), algs[i]), algs[j]]
-                t = T_full.loc[(slice(None), algs[i]), algs[j]]
-                P[i, j] = combine_pvalues(p, nsubs)
-                if np.isnan(P[i, j]):
-                    log.info("NaN p-value found, turned to 1")
-                    print("NaN")
-                    # P[i, j] = 1.0
-                T[i, j] = combine_effects(t, nsubs)
+    pair_stats = df.groupby(["pipe1", "pipe2", "dataset"], sort=False, observed=True)[
+        ["p", "smd"]
+    ].mean()
+    alg_to_idx = {a: i for i, a in enumerate(algs)}
+    for (pipe1, pipe2), group in pair_stats.groupby(
+        level=["pipe1", "pipe2"], sort=False, observed=True
+    ):
+        if pipe1 == pipe2 or pipe1 not in alg_to_idx or pipe2 not in alg_to_idx:
+            continue
+        i, j = alg_to_idx[pipe1], alg_to_idx[pipe2]
+        pair_dsets = group.index.get_level_values("dataset")
+        pair_nsubs = nsubs_by_dset.loc[pair_dsets].to_numpy(dtype=float)
+        p = group["p"]
+        t = group["smd"]
+        P[i, j] = combine_pvalues(p, pair_nsubs)
+        if np.isnan(P[i, j]):
+            log.info("NaN p-value found, turned to 1")
+            print("NaN")
+            # P[i, j] = 1.0
+        T[i, j] = combine_effects(t, pair_nsubs)
     dfP = pd.DataFrame(index=algs, columns=algs, data=P)
     dfT = pd.DataFrame(index=algs, columns=algs, data=T)
     return dfP, dfT
