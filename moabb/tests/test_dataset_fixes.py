@@ -565,3 +565,26 @@ def test_brandl2020_places_berlin_labels_at_their_1005_sites():
     assert sorted(placed) == sorted(labels)
     for ch, site in zip(labels, sites):
         np.testing.assert_allclose(placed[ch], expected[site], err_msg=ch)
+
+
+def test_find_intersecting_channels_keeps_original_case():
+    import mne
+    import numpy as np
+
+    from moabb.datasets.utils import find_intersecting_channels
+
+    class _D:
+        return_all_modalities = False
+
+        def __init__(self, names):
+            info = mne.create_info(names, 100.0, "eeg")
+            self.raw = mne.io.RawArray(np.zeros((len(names), 10)), info, verbose=False)
+
+        def get_data(self, subjects):
+            return {1: {"0": {"0": self.raw.copy()}}}
+
+    d1 = _D(["Fp1", "Fpz", "Cz", "C3"])
+    d2 = _D(["FP1", "FPZ", "CZ", "Pz"])
+    chans, kept = find_intersecting_channels([d1, d2])
+    assert sorted(chans) == ["Cz", "Fp1", "Fpz"]
+    assert len(kept) == 2
