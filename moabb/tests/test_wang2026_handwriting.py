@@ -32,9 +32,15 @@ def bids_root(tmp_path):
     (root / "dataset_description.json").write_text(
         json.dumps({"Name": "Synthetic Wang2026Handwriting", "BIDSVersion": "1.1.1"})
     )
+    # Mirrors the tree after _complete_bids_tree: BIDS-standard
+    # sex/hand columns and task-level eeg.json sidecars.
     (root / "participants.tsv").write_text(
-        "participant_id\tgender\tage\tgroup\thandedness\nsub-01\tM\t28\tnovice\tR\n"
+        "participant_id\tsex\tage\thand\nsub-01\tM\t28\tR\n"
     )
+    for task in ("CCSHI", "SVHI"):
+        (root / f"task-{task}_eeg.json").write_text(
+            json.dumps({"TaskName": task, "SamplingFrequency": _SFREQ})
+        )
     # 20 s of signal: long enough for the paradigm's 8-32 Hz filter and the
     # resampling to 100 Hz to run on the whole recording.
     signal = 20e-6 * np.sin(2 * np.pi * 10 * np.arange(20 * int(_SFREQ)) / _SFREQ)
@@ -160,3 +166,17 @@ def test_paradigm_sv(dataset):
 def test_invalid_subject(dataset):
     with pytest.raises(ValueError, match="Invalid subject"):
         dataset.data_path(22)
+
+
+def test_complete_bids_tree_normalizes_release_files(tmp_path):
+    from moabb.datasets.wang2026_handwriting import _complete_bids_tree
+
+    (tmp_path / "participants.tsv").write_text(
+        "participant_id\tgender\tage\tgroup\thandedness\nsub-01\tM\t28\tnovice\tR\n"
+    )
+    _complete_bids_tree(tmp_path)
+    header = (tmp_path / "participants.tsv").read_text().splitlines()[0]
+    assert header == "participant_id\tsex\tage\thand"
+    for task in ("CCSHI", "SVHI"):
+        sidecar = json.loads((tmp_path / f"task-{task}_eeg.json").read_text())
+        assert sidecar["SamplingFrequency"] == _SFREQ

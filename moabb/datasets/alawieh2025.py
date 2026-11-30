@@ -264,14 +264,16 @@ class Alawieh2025(BaseDataset):
         """Read one GDF recording into a clean, annotated ``mne.io.Raw``."""
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")
-            raw = mne.io.read_raw_gdf(file_path, preload=True, verbose="ERROR")
+            # Type the aux channels at read time so their units are born
+            # correct instead of changing them after the fact.
+            raw = mne.io.read_raw_gdf(
+                file_path, eog=list(_AUX_CHANNELS), preload=True, verbose="ERROR"
+            )
 
         # Drop the trigger channel so events are read from GDF annotations, and
         # drop any channel not part of the recorded EEG/aux set.
         keep = set(_EEG_CHANNELS) | set(_AUX_CHANNELS)
         raw.drop_channels([ch for ch in raw.ch_names if ch not in keep])
-        aux_present = [ch for ch in _AUX_CHANNELS if ch in raw.ch_names]
-        raw.set_channel_types(dict.fromkeys(aux_present, "eog"), on_unit_change="ignore")
 
         missing_eeg = [ch for ch in _EEG_CHANNELS if ch not in raw.ch_names]
         if missing_eeg:

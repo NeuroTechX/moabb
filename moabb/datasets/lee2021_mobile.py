@@ -312,19 +312,25 @@ class Lee2021Mobile(BaseDataset):
                 except ValueError:
                     session = str(session)
 
-            raw = mne.io.read_raw_brainvision(str(vhdr_path), preload=True, verbose=False)
-
-            # The /sourcedata/ .vhdr header types VEOGU/VEOGL as EEG; re-type all
-            # 4 EOG channels as 'eog' (and any IMU channels if present as 'misc').
-            ch_type_map = {}
-            for ch in raw.ch_names:
-                ch_upper = ch.upper()
-                if ch_upper in ("HEOGL", "HEOGR", "VEOGU", "VEOGL"):
-                    ch_type_map[ch] = "eog"
-                elif any(tag in ch_upper for tag in ("ACC", "GYRO", "MAG")):
-                    ch_type_map[ch] = "misc"
-            if ch_type_map:
-                raw.set_channel_types(ch_type_map, on_unit_change="ignore", verbose=False)
+            # The /sourcedata/ .vhdr header types VEOGU/VEOGL as EEG; type
+            # the EOG and IMU channels at read time (probe the header first
+            # for the present names) so their units are born correct.
+            probe = mne.io.read_raw_brainvision(
+                str(vhdr_path), preload=False, verbose=False
+            )
+            eog = [
+                ch
+                for ch in probe.ch_names
+                if ch.upper() in ("HEOGL", "HEOGR", "VEOGU", "VEOGL")
+            ]
+            misc = [
+                ch
+                for ch in probe.ch_names
+                if any(tag in ch.upper() for tag in ("ACC", "GYRO", "MAG"))
+            ]
+            raw = mne.io.read_raw_brainvision(
+                str(vhdr_path), eog=eog, misc=misc, preload=True, verbose=False
+            )
 
             # Rename stimulus markers to match event names
             if self._task_name == "SSVEP":

@@ -6,7 +6,6 @@ Data DOI: 10.6084/m9.figshare.29987758.v4
 """
 
 import json
-import warnings
 import zipfile
 from pathlib import Path
 
@@ -149,6 +148,33 @@ _TRIAL_TYPE_TO_LABEL = {
     "u(/u/)": "u",
     "v(/ü/)": "v",
 }
+
+
+def _complete_bids_tree(bids_root):
+    """Complete the released BIDS tree so standard readers accept it as-is.
+
+    The figshare release ships no ``*_eeg.json`` sidecar (mne-bids then
+    warns and falls back to the BDF header) and its ``participants.tsv``
+    uses pre-standard column names (``gender``/``handedness``) plus a
+    ``group`` column mne-bids cannot map onto ``subject_info``. Write the
+    missing task sidecars from the known acquisition parameters and
+    rename the columns to the BIDS-standard ``sex``/``hand`` in MOABB's
+    local copy; ``group`` is dropped there because the class carries it
+    in ``_DEMOGRAPHICS``. The released zips are left untouched.
+    """
+    for task in ("CCSHI", "SVHI"):
+        sidecar = bids_root / f"task-{task}_eeg.json"
+        if not sidecar.exists():
+            sidecar.write_text(
+                json.dumps({"TaskName": task, "SamplingFrequency": _SFREQ})
+            )
+    participants = bids_root / "participants.tsv"
+    if participants.exists():
+        table = pd.read_csv(participants, sep="\t")
+        renamed = table.rename(columns={"gender": "sex", "handedness": "hand"})
+        if set(renamed.columns) != set(table.columns) or "group" in renamed:
+            renamed = renamed.drop(columns=["group"], errors="ignore")
+            renamed.to_csv(participants, sep="\t", index=False)
 
 
 class Wang2026Handwriting(BaseBIDSDataset):
@@ -443,6 +469,7 @@ class Wang2026Handwriting(BaseBIDSDataset):
             raise FileNotFoundError(f"Download of {subject_zip} failed")
         with zipfile.ZipFile(subject_dir) as zf:
             zf.extractall(bids_root)
+        _complete_bids_tree(bids_root)
         return str(bids_root)
 
     def download(
@@ -484,15 +511,9 @@ class Wang2026Handwriting(BaseBIDSDataset):
 
         data = {}
         for bids_path in bids_paths:
-            with warnings.catch_warnings():
-                # The release ships no eeg.json sidecar, and its
-                # participants.tsv carries columns mne-bids cannot map
-                # (gender/group/handedness values); both are harmless here.
-                warnings.filterwarnings("ignore", "Did not find any eeg.json")
-                warnings.filterwarnings("ignore", "Unable to map the following column")
-                raw = mne_bids.read_raw_bids(
-                    bids_path, extra_params=self._get_read_extra_params(subject)
-                )
+            raw = mne_bids.read_raw_bids(
+                bids_path, extra_params=self._get_read_extra_params(subject)
+            )
             # The BDFs carry a 33rd acquisition channel (BioSemi-style status
             # marker) that the release's channels.tsv does not list; drop it so
             # that only the 32 EEG channels reach the paradigms.
