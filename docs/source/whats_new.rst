@@ -23,6 +23,7 @@ Version 1.8.0 (2026-10-06)
 Enhancements
 ~~~~~~~~~~~~
 - Speed up :class:`moabb.pipelines.classification.SSVEP_TDCA` training by accumulating the channel scatter matrix one trial at a time.
+- Load :func:`moabb.benchmark` lazily on first use, so plain ``import moabb`` no longer imports the ``moabb.benchmark`` module (by `Bruno Aristimunha`_).
 - Add :class:`moabb.datasets.Dzianok2022`, the 3-stimulus visual oddball of the Nencki-Symfonia dataset (OpenNeuro ds004621, CC0): 42 healthy adults, 127-channel actiCHamp EEG at 1000 Hz, 659-775 recorded stimuli per subject (nominal protocol: 660); targets are ``Target``, standards and distractors are ``NonTarget``. Only the oddball recordings (about 700 MB per subject) are downloaded.
 - Reuse scikit-learn's estimator representation when building a saved-score key. Existing HDF5 keys remain readable, and each call still checks the current pipeline parameters.
 - Limit partial evaluation cache reads to the selected dataset and check current classifier parameters on each evaluation call. Concurrent first-time evaluations preserve scores already written to the same file. CSV-only benchmark reports skip plotting imports and plot-specific statistics. Exact permutation tests return the existing tie correction directly when all paired differences are zero. Reports batch Wilcoxon comparisons with the same zero and tied-rank patterns.

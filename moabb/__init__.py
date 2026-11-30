@@ -1,7 +1,7 @@
 # flake8: noqa
 import importlib
-
-from .benchmark import benchmark
+import sys
+import types
 
 
 __version__ = "1.8.0"
@@ -20,6 +20,23 @@ _SUBPACKAGES = ("analysis", "datasets", "evaluations", "paradigms", "pipelines",
 __all__ = ["__version__", "benchmark", *_UTILS_EXPORTS]
 
 
+class _MoabbModule(types.ModuleType):
+    """Keep ``moabb.benchmark`` as the function even if the submodule loads first."""
+
+    def __getattribute__(self, name):
+        if name == "benchmark":
+            val = super().__getattribute__("__dict__").get("benchmark")
+            if not callable(val):
+                mod = importlib.import_module("moabb.benchmark")
+                val = getattr(mod, "benchmark")
+                super().__getattribute__("__dict__")["benchmark"] = val
+            return val
+        return super().__getattribute__(name)
+
+
+sys.modules[__name__].__class__ = _MoabbModule
+
+
 def __getattr__(name):
     if name in _UTILS_EXPORTS:
         utils = importlib.import_module("moabb.utils")
@@ -34,4 +51,4 @@ def __getattr__(name):
 
 
 def __dir__():
-    return sorted(set(globals()) | set(_UTILS_EXPORTS) | set(_SUBPACKAGES))
+    return sorted(set(globals()) | {"benchmark"} | set(_UTILS_EXPORTS) | set(_SUBPACKAGES))
