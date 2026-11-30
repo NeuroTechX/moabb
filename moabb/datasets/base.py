@@ -330,16 +330,9 @@ def summary_row_from_metadata(
 
 def summary_row_from_bids(bids_root: str | Path, dataset: Any = None) -> dict[str, Any]:
     """Build a dataset summary row from BIDS events (``*_events.tsv``) and sidecars."""
-    import mne
     import mne_bids
 
     bids_root, ds = Path(bids_root), _instantiate_for_summary(dataset)
-    p = getattr(ds, "paradigm", None) or "imagery"
-    paradigm, event_id, interval = (
-        ("p300" if p == "erp" else p),
-        getattr(ds, "event_id", None),
-        getattr(ds, "interval", None),
-    )
     search_params = (
         ds._get_path_search_params(None)
         if isinstance(ds, BaseBIDSDataset)
@@ -350,6 +343,19 @@ def summary_row_from_bids(bids_root: str | Path, dataset: Any = None) -> dict[st
     ) or mne_bids.find_matching_paths(
         root=bids_root, suffixes=["events"], extensions=[".tsv"], ignore_json=True
     )
+    return _summary_from_bids_paths(bids_root, ds, bids_paths)
+
+
+def _summary_from_bids_paths(bids_root, ds, bids_paths):
+    """Build the summary from the recording paths selected for this dataset."""
+    import mne
+    import mne_bids
+
+    p = getattr(ds, "paradigm", None) or "imagery"
+    paradigm = "p300" if p == "erp" else p
+    event_id = getattr(ds, "event_id", None)
+    interval = getattr(ds, "interval", None)
+    use_durations = interval is None or len(interval) != 2
     subjects = sorted({bp.subject for bp in bids_paths if bp.subject is not None})
     if not subjects and (bids_root / "participants.tsv").exists():
         subjects = [
@@ -482,7 +488,7 @@ def summary_row_from_bids(bids_root: str | Path, dataset: Any = None) -> dict[st
             sub_dict = subj_counts.setdefault(sub, {})
             for lbl, cnt in labels_s[mask].value_counts().items():
                 sub_dict[str(lbl)] = sub_dict.get(str(lbl), 0) + int(cnt)
-            if "duration" in ev_df.columns:
+            if use_durations and "duration" in ev_df.columns:
                 d_vals = pd.to_numeric(ev_df.loc[mask, "duration"], errors="coerce")
                 durations.extend(float(d) for d in d_vals.dropna() if float(d) > 0)
         elif bp.fpath.exists() and bp.extension != ".tsv":
@@ -533,7 +539,7 @@ def summary_row_from_bids(bids_root: str | Path, dataset: Any = None) -> dict[st
     )
     trial_len = (
         round(float(interval[1] - interval[0]), 6)
-        if interval is not None and len(interval) == 2
+        if not use_durations
         else (round(float(np.median(durations)), 6) if durations else None)
     )
     return _pack_summary_row(
@@ -2562,7 +2568,13 @@ class LocalBIDSDataset(BaseBIDSDataset):
             unit_factor,
             return_all_modalities=return_all_modalities,
         )
-        self._summary_table = summary_row_from_bids(self.bids_root, dataset=self)
+        # Custom search hooks may use fields set by BaseDataset.__init__.
+        if type(self)._get_path_search_params is LocalBIDSDataset._get_path_search_params:
+            self._summary_table = _summary_from_bids_paths(
+                Path(bids_root), self, bids_paths
+            )
+        else:
+            self._summary_table = summary_row_from_bids(self.bids_root, dataset=self)
 
     def _download_subject(self, subject, path, force_update, update_path, verbose):
         return self.bids_root
