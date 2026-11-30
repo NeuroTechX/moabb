@@ -404,14 +404,17 @@ class Kodera2023(BaseDataset):
         cls = _class_from_stem(Path(vhdr_path).stem)
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")
-            # Type the aux channels at read time so their units are born
-            # correct instead of changing EEG -> misc after the fact.
-            raw = mne.io.read_raw_brainvision(
-                vhdr_path, misc=list(_AUX_CHANNELS), preload=True, verbose=False
-            )
+            raw = mne.io.read_raw_brainvision(vhdr_path, preload=True, verbose=False)
 
         setup = _SETUPS.get(self.cohort)
         channels = setup["channels"] if setup else _COMMON_EEG_CHANNELS
+        # The BrainVision header types the aux channels as EEG; they are
+        # not EEG, so retyping them (and the resulting unit change) is
+        # intentional -- declare it via on_unit_change.
+        raw.set_channel_types(
+            {ch: "misc" for ch in raw.ch_names if ch in _AUX_CHANNELS},
+            on_unit_change="ignore",
+        )
         missing = [ch for ch in channels if ch not in raw.ch_names]
         if missing:
             raise ValueError(

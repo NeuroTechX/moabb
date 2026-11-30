@@ -636,10 +636,14 @@ class ErpCore2021(BaseDataset):
         event_category, mapping = self.encoding(events_df=events_df)
 
         # Create the event array using the sample column and the encoded
-        # event categories
-        events = np.column_stack(
-            (events_df["sample"].values, np.zeros(len(event_category)), event_category)
-        )
+        # event categories. Encodings that drop rows (e.g. N170) return a
+        # Series indexed by the surviving rows; align samples to it.
+        if hasattr(event_category, "index"):
+            samples = events_df.loc[event_category.index, "sample"].values
+            event_category = event_category.values
+        else:
+            samples = events_df["sample"].values
+        events = np.column_stack((samples, np.zeros(len(event_category)), event_category))
 
         # Create and set annotations from the events
         annotations = mne.annotations_from_events(
@@ -729,7 +733,10 @@ class ErpCore2021_N170(ErpCore2021):
             "Stimulus - scrambled faces": "NonTarget",
             "Stimulus - scrambled cars": "NonTarget",
         }
-        return encoded_column.values, mapping
+        # Return the Series (not .values): its index identifies the rows
+        # that survived the drops above, which handle_events_reading
+        # aligns the sample column to.
+        return encoded_column, mapping
 
 
 class ErpCore2021_MMN(ErpCore2021):
