@@ -1,6 +1,7 @@
 import os
 import shutil
 import warnings
+from itertools import product
 from pathlib import Path
 
 import numpy as np
@@ -188,6 +189,22 @@ class TestStats:
         np.testing.assert_array_equal(
             ma.compute_pvals_perm(scores), np.array([[15, 11], [11, 15]]) / 16
         )
+
+    @pytest.mark.parametrize("n_subjects", [11, 14])
+    def test_batched_permutations_match_dense_counts(self, n_subjects):
+        scores = np.random.RandomState(7).randint(0, 8, size=(n_subjects, 9))
+        diffs = scores[:, :, None] - scores[:, None, :]
+        if n_subjects == 11:
+            signs = np.array(list(product((-1, 1), repeat=n_subjects)))
+            correction = 0
+        else:
+            signs = np.random.RandomState(42).choice([1, -1], size=(10000, n_subjects))
+            correction = 1
+        flat = diffs.reshape(n_subjects, -1)
+        counts = correction + (signs @ flat >= flat.sum(axis=0)).sum(axis=0)
+        expected = np.minimum(counts, len(signs) - 1).reshape(9, 9) / len(signs)
+        result = ma.compute_pvals_perm(pd.DataFrame(scores), seed=42)
+        np.testing.assert_array_equal(result, expected)
 
     def test_perm_exhaustive_counts_tied_permutations(self):
         # Accuracy-like scores are multiples of 1/20, so many permuted sums
