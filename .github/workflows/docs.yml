@@ -82,7 +82,7 @@ jobs:
 
       - name: Install moabb
         run: |
-          uv pip install -e .[docs,deeplearning,optuna,external,carbonemission]
+          uv pip install -e .[docs,deeplearning,optuna,carbonemission]
           uv pip install google-auth requests
 
       - name: Export GA4 page views snapshot

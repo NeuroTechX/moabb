@@ -714,10 +714,10 @@ class ErpCore2021_N170(ErpCore2021):
 
     def encoding(self, events_df):
         # Drop rows corresponding to the responses
-        events_df.drop(events_df[events_df["value"].isin([201, 202])].index, inplace=True)
+        events_df = events_df.drop(events_df[events_df["value"].isin([201, 202])].index)
 
         # Drop rows which correspond to trial_type = STATUS
-        events_df.drop(events_df[events_df["trial_type"] == "STATUS"].index, inplace=True)
+        events_df = events_df.drop(events_df[events_df["trial_type"] == "STATUS"].index)
 
         # Apply the encoding function to each row
         encoded_column = events_df.apply(self.encode_event, axis=1)
@@ -760,7 +760,7 @@ class ErpCore2021_MMN(ErpCore2021):
 
     def encoding(self, events_df):
         # Remove rows which correspond to trial_type = STATUS
-        events_df.drop(events_df[events_df["trial_type"] == "STATUS"].index, inplace=True)
+        events_df = events_df.drop(events_df[events_df["trial_type"] == "STATUS"].index)
         # Apply the encoding function to each row
         encoded_column = events_df.apply(self.encode_event, axis=1)
 
@@ -812,10 +812,10 @@ class ErpCore2021_N2pc(ErpCore2021):
 
     def encoding(self, events_df):
         # Drop rows corresponding to the responses
-        events_df.drop(events_df[events_df["value"].isin([201, 202])].index, inplace=True)
+        events_df = events_df.drop(events_df[events_df["value"].isin([201, 202])].index)
 
         # Drop rows which correspond to trial_type = STATUS
-        events_df.drop(events_df[events_df["trial_type"] == "STATUS"].index, inplace=True)
+        events_df = events_df.drop(events_df[events_df["trial_type"] == "STATUS"].index)
 
         # Apply the encoding function to each row
         encoded_column = events_df.apply(self.encode_event, axis=1)
@@ -913,10 +913,10 @@ class ErpCore2021_P3(ErpCore2021):
 
     def encoding(self, events_df):
         # Drop rows corresponding to the responses
-        events_df.drop(events_df[events_df["value"].isin([201, 202])].index, inplace=True)
+        events_df = events_df.drop(events_df[events_df["value"].isin([201, 202])].index)
 
         # Drop rows which correspond to trial_type = STATUS
-        events_df.drop(events_df[events_df["trial_type"] == "STATUS"].index, inplace=True)
+        events_df = events_df.drop(events_df[events_df["trial_type"] == "STATUS"].index)
 
         # Apply the encoding function to each row
         encoded_column = events_df.apply(self.encode_event, axis=1)
@@ -992,7 +992,7 @@ class ErpCore2021_N400(ErpCore2021):
         )
 
         # Drop rows which correspond to trial_type = STATUS
-        events_df.drop(events_df[events_df["trial_type"] == "STATUS"].index, inplace=True)
+        events_df = events_df.drop(events_df[events_df["trial_type"] == "STATUS"].index)
 
         # Apply the encoding function to each row
         encoded_column = events_df.apply(self.encode_event, axis=1)
@@ -1076,7 +1076,7 @@ class ErpCore2021_ERN(ErpCore2021):
         )
 
         # Drop rows which correspond to trial_type = STATUS
-        events_df.drop(events_df[events_df["trial_type"] == "STATUS"].index, inplace=True)
+        events_df = events_df.drop(events_df[events_df["trial_type"] == "STATUS"].index)
 
         # Apply the encoding function to each row
         encoded_column = events_df.apply(self.encode_event, axis=1)
@@ -1164,7 +1164,7 @@ class ErpCore2021_LRP(ErpCore2021):
         )
 
         # Drop rows which correspond to trial_type = STATUS
-        events_df.drop(events_df[events_df["trial_type"] == "STATUS"].index, inplace=True)
+        events_df = events_df.drop(events_df[events_df["trial_type"] == "STATUS"].index)
 
         # Apply the encoding function to each row
         encoded_column = events_df.apply(self.encode_event, axis=1)

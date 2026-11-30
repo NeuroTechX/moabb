@@ -21,24 +21,25 @@ There are different ways to install MOABB:
     .. grid-item-card::
         :text-align: center
 
-        .. rst-class:: font-weight-bold mb-0
+        .. card-header::
 
-            Install via ``pip``
+            .. rst-class:: font-weight-bold mb-0
 
-        .. rst-class:: card-subtitle text-muted mt-0
+                Install via ``pip``
 
-            For Beginners
+            .. rst-class:: card-subtitle text-muted mt-0
 
-        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                For Beginners
+
         .. image:: ../../source/_static/moabb_install.png
            :alt: MOABB Installer with pip
 
         **New to Python?** Use our standalone installers that include
         everything to get you started!
-        +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 
+        .. card-footer::
 
-        .. button-ref:: install_pip
+            .. button-ref:: install_pip
             :ref-type: ref
             :color: primary
             :shadow:
@@ -50,23 +51,25 @@ There are different ways to install MOABB:
     .. grid-item-card::
         :text-align: center
 
-        .. rst-class:: font-weight-bold mb-0
+        .. card-header::
 
-           Building from src and the dev env
+            .. rst-class:: font-weight-bold mb-0
 
-        .. rst-class:: card-subtitle text-muted mt-0
+               Building from src and the dev env
 
-            For Advanced Users
+            .. rst-class:: card-subtitle text-muted mt-0
 
-        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                For Advanced Users
+
         .. image:: https://mne.tools/stable/_images/mne_installer_console.png
            :alt: Terminal Window
 
         **Already familiar with Python?**
         Follow our setup instructions for building from Github and start to contribute!
-        +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 
-        .. button-ref:: install_source
+        .. card-footer::
+
+            .. button-ref:: install_source
             :ref-type: ref
             :color: primary
             :shadow:
