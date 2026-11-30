@@ -194,6 +194,61 @@ print("ok")
     assert out == "ok"
 
 
+def test_import_moabb_does_not_load_benchmark_module():
+    """Plain `import moabb` must not load moabb.benchmark or its heavy deps."""
+    out = _run_python(
+        """
+import sys
+import moabb
+
+eager = [
+    m for m in (
+        "moabb.benchmark",
+        "pandas",
+        "mne",
+    )
+    if m in sys.modules
+]
+print(",".join(eager))
+"""
+    )
+    assert out == ""
+
+
+def test_benchmark_resolves_lazily():
+    """`benchmark` stays importable from the top level and listed in dir(moabb)."""
+    out = _run_python(
+        """
+import sys
+import moabb
+
+assert "benchmark" in dir(moabb)
+assert "moabb.benchmark" not in sys.modules
+from moabb import benchmark
+assert callable(benchmark)
+assert "moabb.benchmark" in sys.modules
+print("ok")
+"""
+    )
+    assert out == "ok"
+
+
+def test_benchmark_function_wins_over_submodule_first_import():
+    """Importing moabb.benchmark first must not shadow the benchmark function."""
+    out = _run_python(
+        """
+import moabb.benchmark
+import moabb
+
+assert callable(moabb.benchmark)
+from moabb import benchmark
+assert benchmark is moabb.benchmark
+print("ok")
+"""
+    )
+    assert out == "ok"
+
+
 def test_import_style_and_chance_level_is_lazy():
     """Importing style and chance_level must not eagerly import seaborn, pyplot, or scipy.stats."""
     out = _run_python(
