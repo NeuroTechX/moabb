@@ -92,3 +92,83 @@ chance_levels = chance_by_chance(results, alpha=[0.05, 0.01])
 
 score_plot(results, chance_level=chance_levels)
 plt.show()
+
+###############################################################################
+# Sharing trial covariances during a grid search
+# ---------------------------------------------
+#
+# If every classifier uses the same per-trial covariance estimator, compute
+# each covariance once with the evaluation's ``postprocess_pipeline``. The
+# resulting matrices are inputs to every fold and search candidate. CSP learns
+# from training labels, and tangent space learns a reference matrix from the
+# training trials. Keep both steps inside their respective pipelines.
+#
+# .. code-block:: python
+#
+#     from pyriemann.estimation import Covariances
+#     from pyriemann.spatialfilters import CSP
+#     from pyriemann.tangentspace import TangentSpace
+#     from sklearn.pipeline import make_pipeline
+#     from sklearn.svm import SVC
+#
+#     from moabb.datasets import PhysionetMI
+#     from moabb.evaluations import WithinSessionEvaluation
+#     from moabb.paradigms import LeftRightImagery
+#
+#     evaluation = WithinSessionEvaluation(
+#         paradigm=LeftRightImagery(),
+#         datasets=[PhysionetMI(subjects=[1, 2], imagined=True, executed=False)],
+#         random_state=42,
+#         suffix="imagery-oas-grid-v1",
+#     )
+#     classifiers = {
+#         "CSP": make_pipeline(CSP(), SVC()),
+#         "Tangent space": make_pipeline(TangentSpace(), SVC()),
+#     }
+#     grids = {
+#         "CSP": {"csp__nfilter": [2, 4, 6], "svc__C": [0.5, 1, 1.5]},
+#         "Tangent space": {"svc__C": [0.5, 1, 1.5]},
+#     }
+#     scores = evaluation.process(
+#         classifiers, param_grid=grids, postprocess_pipeline=Covariances(estimator="oas")
+#     )
+#
+# The default evaluation reuses saved scores on a repeat call. Use a fresh
+# ``suffix`` when changing the search grid or split so the new experiment
+# computes its own scores.
+#
+# To use the top-level :func:`moabb.benchmark` with a single pipeline, place
+# the per-trial transform before an inner search over the learned steps.
+# This computes the training covariances once per outer fold. The code below
+# uses MOABB's within-session AUC scorer and three shuffled inner folds.
+#
+# .. code-block:: python
+#
+#     from sklearn.model_selection import GridSearchCV, StratifiedKFold
+#
+#     from moabb import benchmark
+#     from moabb.datasets import BNCI2014_001
+#
+#     search = GridSearchCV(
+#         classifiers["CSP"],
+#         {
+#             "csp__nfilter": list(range(2, 9)),
+#             "svc__C": [0.5, 1, 1.5],
+#             "svc__kernel": ["rbf", "linear"],
+#         },
+#         scoring=LeftRightImagery().scoring,
+#         cv=StratifiedKFold(3, shuffle=True, random_state=42),
+#         n_jobs=1,
+#         return_train_score=True,
+#     )
+#     config = {
+#         "name": "CSP + SVM Grid",
+#         "paradigms": ["LeftRightImagery"],
+#         "pipeline": make_pipeline(Covariances(estimator="oas"), search),
+#     }
+#     scores = benchmark(
+#         pipelines=[config],
+#         evaluations=["WithinSession"],
+#         include_datasets=[BNCI2014_001(subjects=[1])],
+#         n_jobs=1,
+#     )

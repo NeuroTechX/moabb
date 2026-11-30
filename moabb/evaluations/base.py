@@ -1392,6 +1392,11 @@ class BaseEvaluation(ABC):
             This pipeline must return a :class:`numpy.ndarray`.
             This pipeline must be "fixed" because it will not be trained,
             i.e. no call to ``fit`` will be made.
+            For example, ``Covariances(estimator="oas")`` computes one matrix
+            per EEG trial. Passing it here lets pipelines and grid candidates
+            share those matrices. Keep transforms that learn from other trials,
+            such as CSP, xDAWN and tangent-space fitting, inside the classifier
+            pipeline so they are fitted on each training fold.
 
         Returns
         -------
