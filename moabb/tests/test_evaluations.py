@@ -1905,6 +1905,118 @@ class TestUtilEvaluation:
         assert save_path == expected_path
 
 
+@pytest.mark.parametrize("mode", ["scores", "save_model", "fit_metadata"])
+def test_oas_grid_shares_only_fixed_covariances(tmp_path, monkeypatch, mode):
+    from sklearn import config_context
+    from sklearn.svm import SVC
+
+    from moabb.paradigms import LeftRightImagery
+
+    dataset = FakeDataset(
+        ["left_hand", "right_hand"], n_subjects=1, n_sessions=1, n_runs=1, seed=42
+    )
+    svc = SVC()
+    if mode == "fit_metadata":
+        with config_context(enable_metadata_routing=True):
+            svc.set_fit_request(sample_weight="subject")
+    model = make_pipeline(Covariances(estimator="oas"), CSP(nfilter=2), svc)
+    grid = {"model": {"svc__C": [0.5, 1]}}
+    options = {
+        "paradigm": LeftRightImagery(),
+        "datasets": [dataset],
+        "hdf5_path": tmp_path,
+        "n_splits": 2,
+        "random_state": 42,
+        "save_model": mode == "save_model",
+    }
+    sizes = []
+    transform = Covariances.transform
+
+    def record(self, X):
+        sizes.append(len(X))
+        return transform(self, X)
+
+    monkeypatch.setattr(Covariances, "transform", record)
+    scores = ev.WithinSessionEvaluation(**options).process({"model": model}, grid)
+    if mode == "save_model":
+        paths = list(tmp_path.rglob("fitted_model_*.pkl"))
+        assert len(paths) == 2
+        with paths[0].open("rb") as f:
+            search = pickle.load(f)
+        assert isinstance(search, GridSearchCV)
+        assert isinstance(search.best_estimator_[0], Covariances)
+        assert "mean_train_score" in search.cv_results_
+    if mode == "scores":
+        # Each of the two folds transforms its training and held-out epochs once.
+        assert len(sizes) == 4
+    else:
+        assert len(sizes) > 4
+
+    sizes.clear()
+    cached = ev.WithinSessionEvaluation(**options).process({"model": model}, grid)
+    pd.testing.assert_frame_equal(cached, scores, check_exact=True)
+    assert sizes == []
+
+
+def test_oas_grid_keeps_custom_steps_scorers_and_covariance_grids(tmp_path):
+    from pyriemann.estimation import XdawnCovariances
+    from sklearn.metrics import get_scorer
+    from sklearn.svm import SVC
+
+    from moabb.evaluations.base import _share_oas_grid_covariances
+
+    fixed = make_pipeline(Covariances(estimator="oas"), CSP(), SVC())
+    grid = {"svc__C": [1, 2]}
+    for pipe, params, scoring in (
+        (make_pipeline(XdawnCovariances(), CSP(), SVC()), grid, "roc_auc"),
+        (make_pipeline(Covariances(estimator="scm"), CSP(), SVC()), grid, "accuracy"),
+        (
+            make_pipeline(
+                Covariances(estimator="oas"), CSP(), SVC(), memory=str(tmp_path)
+            ),
+            grid,
+            "accuracy",
+        ),
+        (fixed, {"covariances__estimator": ["oas", "scm"]}, "roc_auc"),
+        (fixed, {"svc": [SVC()]}, "roc_auc"),
+        (fixed, [grid], "roc_auc"),
+        (fixed, grid, get_scorer("roc_auc")),
+    ):
+        search = GridSearchCV(pipe, params, scoring=scoring)
+        assert _share_oas_grid_covariances(search) is search
+        assert search.estimator is pipe
+
+
+@pytest.mark.parametrize("spatial_name", ["csp", "tangentspace"])
+def test_oas_grid_preserves_inner_scores_and_held_out_decisions(spatial_name):
+    from pyriemann.tangentspace import TangentSpace
+    from sklearn.base import clone
+    from sklearn.svm import SVC
+
+    from moabb.evaluations.base import _share_oas_grid_covariances
+
+    X = np.random.default_rng(42).normal(size=(36, 4, 32))
+    y = np.arange(len(X)) % 2
+    spatial = CSP(nfilter=2) if spatial_name == "csp" else TangentSpace()
+    pipe = make_pipeline(Covariances(estimator="oas"), spatial, SVC())
+    original = GridSearchCV(
+        pipe, {"svc__C": [0.1, 1]}, cv=3, scoring="roc_auc", return_train_score=True
+    )
+    shared = _share_oas_grid_covariances(clone(original))
+    original.fit(X[:24], y[:24])
+    shared.fit(X[:24], y[:24])
+    search = shared[-1]
+    assert original.best_params_ == search.best_params_
+    for key in original.cv_results_:
+        if key.endswith("_score"):
+            np.testing.assert_array_equal(
+                original.cv_results_[key], search.cv_results_[key]
+            )
+    np.testing.assert_array_equal(
+        original.decision_function(X[24:]), shared.decision_function(X[24:])
+    )
+
+
 class TestBatchNotYetComputed:
     """Tests for Results.batch_not_yet_computed()."""
 

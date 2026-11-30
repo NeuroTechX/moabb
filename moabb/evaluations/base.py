@@ -1,5 +1,6 @@
 import logging
 import math
+import sys
 from abc import ABC, abstractmethod
 from collections import defaultdict
 from copy import deepcopy
@@ -15,7 +16,8 @@ from joblib import Parallel, delayed
 from sklearn import config_context
 from sklearn.base import BaseEstimator, clone
 from sklearn.metrics import accuracy_score, roc_auc_score
-from sklearn.model_selection import StratifiedKFold
+from sklearn.model_selection import GridSearchCV, StratifiedKFold
+from sklearn.pipeline import Pipeline, make_pipeline
 from sklearn.preprocessing import LabelEncoder
 from sklearn.utils.metadata_routing import get_routing_for_object
 
@@ -158,6 +160,61 @@ def _grid_search_static(
             return grid_clf, False
     else:
         return grid_clf, False
+
+
+def _share_oas_grid_covariances(search):
+    """Move fixed per-trial OAS outside a fold's inner hyperparameter search.
+
+    Each epoch determines its own covariance. CSP and tangent space learn from
+    multiple epochs and must still fit on each inner training split.
+    """
+    if (
+        type(search) is not GridSearchCV
+        or not isinstance(search.scoring, str)
+        or search.scoring not in ("accuracy", "roc_auc")
+        or not isinstance(search.param_grid, dict)
+        or "pyriemann.estimation" not in sys.modules
+    ):
+        return search
+    pipe = search.estimator
+    if (
+        type(pipe) is not Pipeline
+        or len(pipe) != 3
+        or pipe.memory is not None
+        or pipe.verbose
+        or pipe.transform_input is not None
+    ):
+        return search
+
+    from pyriemann.estimation import Covariances
+
+    (name, cov), (spatial_name, spatial), (clf_name, clf) = pipe.steps
+    if (
+        type(cov) is not Covariances
+        or not isinstance(cov.estimator, str)
+        or cov.estimator != "oas"
+        or cov.kwds
+        or not all(
+            isinstance(k, str) and k.startswith((f"{spatial_name}__", f"{clf_name}__"))
+            for k in search.param_grid
+        )
+    ):
+        return search
+
+    from pyriemann.spatialfilters import CSP
+    from pyriemann.tangentspace import TangentSpace
+    from sklearn.linear_model import LogisticRegression
+    from sklearn.svm import SVC
+
+    if type(spatial) not in (CSP, TangentSpace) or type(clf) not in (
+        SVC,
+        LogisticRegression,
+    ):
+        return search
+
+    # Keep step-name validation and the learned transforms inside the search.
+    search.estimator = Pipeline([(name, "passthrough"), *pipe.steps[1:]])
+    return make_pipeline(cov, search)
 
 
 def _evaluate_fold(
@@ -304,6 +361,16 @@ def _evaluate_fold(
                         fit_params["X_target_labeled"] = X_calib
                     if "y_target_labeled" in requested:
                         fit_params["y_target_labeled"] = y_calib
+
+    if (
+        is_search
+        and not config["save_model"]
+        and not fit_params
+        and isinstance(X, np.ndarray)
+        and X.ndim == 3
+        and X.shape[1] <= X.shape[2]  # The covariance fits within the epoch's shape.
+    ):
+        cvclf = _share_oas_grid_covariances(cvclf)
 
     # Fit model
     task_name = None
