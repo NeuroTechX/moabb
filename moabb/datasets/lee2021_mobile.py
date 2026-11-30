@@ -316,6 +316,7 @@ class Lee2021Mobile(BaseDataset):
 
             # The /sourcedata/ .vhdr header types VEOGU/VEOGL as EEG; re-type all
             # 4 EOG channels as 'eog' (and any IMU channels if present as 'misc').
+            # The unit changes are intentional, hence on_unit_change.
             ch_type_map = {}
             for ch in raw.ch_names:
                 ch_upper = ch.upper()
@@ -324,7 +325,7 @@ class Lee2021Mobile(BaseDataset):
                 elif any(tag in ch_upper for tag in ("ACC", "GYRO", "MAG")):
                     ch_type_map[ch] = "misc"
             if ch_type_map:
-                raw.set_channel_types(ch_type_map, verbose=False)
+                raw.set_channel_types(ch_type_map, on_unit_change="ignore", verbose=False)
 
             # Rename stimulus markers to match event names
             if self._task_name == "SSVEP":

@@ -20,7 +20,7 @@ def test_default_config():
     emissions = Emissions()
 
     # Check default configuration is set
-    assert emissions.codecarbon_config == {"save_to_file": False, "log_level": "error"}
+    assert emissions.codecarbon_config == {"output_methods": [], "log_level": "error"}
     # Check codecarbon_offline is set to False for default config
     assert emissions.codecarbon_offline is False
 
@@ -81,7 +81,7 @@ def test_custom_config_offline_mode_multiple_params():
 
 
 @pytest.mark.skipif(not CODECARBON_AVAILABLE, reason="codecarbon not installed")
-@patch("moabb.evaluations.utils.EmissionsTracker")
+@patch("codecarbon.EmissionsTracker")
 def test_create_tracker_default_config(mock_emissions_tracker):
     """Test create_tracker with default config uses EmissionsTracker."""
     mock_tracker = MagicMock()
@@ -91,12 +91,12 @@ def test_create_tracker_default_config(mock_emissions_tracker):
     tracker = emissions.create_tracker()
 
     # Verify EmissionsTracker was called with correct config
-    mock_emissions_tracker.assert_called_once_with(save_to_file=False, log_level="error")
+    mock_emissions_tracker.assert_called_once_with(output_methods=[], log_level="error")
     assert tracker == mock_tracker
 
 
 @pytest.mark.skipif(not CODECARBON_AVAILABLE, reason="codecarbon not installed")
-@patch("moabb.evaluations.utils.EmissionsTracker")
+@patch("codecarbon.EmissionsTracker")
 def test_create_tracker_online_mode(mock_emissions_tracker):
     """Test create_tracker with online config uses EmissionsTracker."""
     mock_tracker = MagicMock()
@@ -106,13 +106,17 @@ def test_create_tracker_online_mode(mock_emissions_tracker):
     emissions = Emissions(codecarbon_config=custom_config)
     tracker = emissions.create_tracker()
 
-    # Verify EmissionsTracker was called with custom config
-    mock_emissions_tracker.assert_called_once_with(save_to_file=True, log_level="info")
+    # Legacy save_to_* keys are translated to output_methods (codecarbon 3).
+    from codecarbon.output import OutputMethod
+
+    mock_emissions_tracker.assert_called_once_with(
+        output_methods=[OutputMethod.CSV], log_level="info"
+    )
     assert tracker == mock_tracker
 
 
 @pytest.mark.skipif(not CODECARBON_AVAILABLE, reason="codecarbon not installed")
-@patch("moabb.evaluations.utils.OfflineEmissionsTracker")
+@patch("codecarbon.OfflineEmissionsTracker")
 def test_create_tracker_offline_mode(mock_offline_emissions_tracker):
     """Test create_tracker with offline config uses OfflineEmissionsTracker."""
     mock_tracker = MagicMock()
@@ -128,7 +132,7 @@ def test_create_tracker_offline_mode(mock_offline_emissions_tracker):
 
     # Verify OfflineEmissionsTracker was called with custom config
     mock_offline_emissions_tracker.assert_called_once_with(
-        save_to_file=False, log_level="error", country_iso_code="USA"
+        output_methods=[], log_level="error", country_iso_code="USA"
     )
     assert tracker == mock_tracker
 

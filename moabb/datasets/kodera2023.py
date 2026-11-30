@@ -287,6 +287,8 @@ class Kodera2023(BaseDataset):
         channels at 500 Hz; ``"9ch"`` the 15 subjects of the 2021-2023 setup
         at 1000 Hz.
 
+    Notes
+    -----
     The Zenodo record states no reference or ground electrode. A 2024 paper
     that uses this dataset (Titkanlou, Monjezi and Moucek, HEALTHINF 2024,
     citing its Zenodo DOI) says "a reference electrode of the EEG cap was
@@ -406,7 +408,13 @@ class Kodera2023(BaseDataset):
 
         setup = _SETUPS.get(self.cohort)
         channels = setup["channels"] if setup else _COMMON_EEG_CHANNELS
-        raw.set_channel_types({ch: "misc" for ch in raw.ch_names if ch in _AUX_CHANNELS})
+        # The BrainVision header types the aux channels as EEG; they are
+        # not EEG, so retyping them (and the resulting unit change) is
+        # intentional -- declare it via on_unit_change.
+        raw.set_channel_types(
+            {ch: "misc" for ch in raw.ch_names if ch in _AUX_CHANNELS},
+            on_unit_change="ignore",
+        )
         missing = [ch for ch in channels if ch not in raw.ch_names]
         if missing:
             raise ValueError(

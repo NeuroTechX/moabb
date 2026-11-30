@@ -5,7 +5,7 @@ from numpy import ndarray
 from sklearn.base import BaseEstimator, TransformerMixin
 
 
-class LogVariance(BaseEstimator, TransformerMixin):
+class LogVariance(TransformerMixin, BaseEstimator):
     """LogVariance transformer."""
 
     def fit(self, X, y):
@@ -19,7 +19,7 @@ class LogVariance(BaseEstimator, TransformerMixin):
         return np.log(np.var(X, -1))
 
 
-class FM(BaseEstimator, TransformerMixin):
+class FM(TransformerMixin, BaseEstimator):
     """Transformer to scale sampling frequency."""
 
     def __init__(self, freq=128):
@@ -48,7 +48,7 @@ class FM(BaseEstimator, TransformerMixin):
         return np.median(self.freq * np.diff(xphase, axis=-1) / (2 * np.pi), axis=-1)
 
 
-class ExtendedSSVEPSignal(BaseEstimator, TransformerMixin):
+class ExtendedSSVEPSignal(TransformerMixin, BaseEstimator):
     """Prepare FilterBank SSVEP EEG signal for estimating extended covariances.
 
     Riemannian approaches on SSVEP rely on extended covariances
@@ -77,7 +77,7 @@ class ExtendedSSVEPSignal(BaseEstimator, TransformerMixin):
         return out
 
 
-class AugmentedDataset(BaseEstimator, TransformerMixin):
+class AugmentedDataset(TransformerMixin, BaseEstimator):
     """Dataset augmentation methods in a higher dimensional space.
 
     This transformation allow to create an embedding version of the current
@@ -112,7 +112,7 @@ class AugmentedDataset(BaseEstimator, TransformerMixin):
         return X_new
 
 
-class StandardScaler_Epoch(BaseEstimator, TransformerMixin):
+class StandardScaler_Epoch(TransformerMixin, BaseEstimator):
     """Function to standardize the X raw data."""
 
     def __init__(self):
@@ -129,7 +129,7 @@ class StandardScaler_Epoch(BaseEstimator, TransformerMixin):
         return (X - mean) / std
 
 
-class Resampler_Epoch(BaseEstimator, TransformerMixin):
+class Resampler_Epoch(TransformerMixin, BaseEstimator):
     """Function that copies and resamples an epochs object."""
 
     def __init__(self, sfreq):
@@ -144,7 +144,7 @@ class Resampler_Epoch(BaseEstimator, TransformerMixin):
         return X
 
 
-class Convert_Epoch_Array(BaseEstimator, TransformerMixin):
+class Convert_Epoch_Array(TransformerMixin, BaseEstimator):
     """Function that copies and resamples an epochs object."""
 
     def __init__(self):

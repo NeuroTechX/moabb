@@ -144,9 +144,9 @@ def benchmark(  # noqa: C901
         Configuration dictionary for CodeCarbon emissions tracking.
         If None, uses CodeCarbon defaults. Defaults to ``None``.
         Available options include:
-        - save_to_file (bool): Save emissions to CSV file
+        - output_methods (list): CodeCarbon output methods, e.g. ['csv'] to save
+        emissions to a CSV file or ['api'] to send data to the CodeCarbon API
         - log_level (str): Logging level ('debug', 'info', 'warning', 'error')
-        - save_to_api (bool): Send data to CodeCarbon API
         - tracking_mode (str): 'machine' or 'process'
         - experiment_name (str): Name of the experiment
         See CodeCarbon documentation for all available options.
@@ -190,7 +190,7 @@ def benchmark(  # noqa: C901
     separate_reports = len(set(evaluations)) > 1
 
     if codecarbon_config is None:
-        codecarbon_config = {"save_to_file": False, "log_level": "error"}
+        codecarbon_config = {"output_methods": [], "log_level": "error"}
 
     eval_type = {
         "WithinSession": WithinSessionEvaluation,

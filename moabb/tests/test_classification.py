@@ -3,6 +3,7 @@ import unittest
 import numpy as np
 import pytest
 from pyriemann.estimation import Covariances
+from sklearn.base import is_classifier
 from sklearn.preprocessing import LabelEncoder
 from sklearn.utils.validation import NotFittedError, check_is_fitted
 
@@ -20,6 +21,16 @@ from moabb.pipelines import (
     SSVEP_MsetCCA,
 )
 from moabb.pipelines.csp import TRCSP
+from moabb.pipelines.features import (
+    FM,
+    AugmentedDataset,
+    Convert_Epoch_Array,
+    ExtendedSSVEPSignal,
+    LogVariance,
+    Resampler_Epoch,
+    StandardScaler_Epoch,
+)
+from moabb.pipelines.utils import FilterBank
 
 
 @pytest.mark.parametrize("metric", ["euclid", "riemann", "logeuclid"])
@@ -444,3 +455,64 @@ def test_unknown_attribute_raises(name, match):
     with pytest.raises(AttributeError, match=match):
         getattr(moabb.pipelines, name)
     assert not hasattr(moabb.pipelines, name)
+
+
+@pytest.mark.parametrize(
+    "cls",
+    [
+        SSVEP_CCA,
+        SSVEP_TRCA,
+        SSVEP_MsetCCA,
+        SSVEP_itCCA,
+        SSVEP_eCCA,
+        SSVEP_TRCA_R,
+        SSVEP_SSCOR,
+        SSVEP_TDCA,
+    ],
+)
+def test_ssvep_classifiers_are_classifiers(cls):
+    assert is_classifier(cls())
+
+
+@pytest.mark.parametrize(
+    "estimator",
+    [
+        pytest.param(LogVariance(), id="LogVariance"),
+        pytest.param(FM(), id="FM"),
+        pytest.param(ExtendedSSVEPSignal(), id="ExtendedSSVEPSignal"),
+        pytest.param(AugmentedDataset(), id="AugmentedDataset"),
+        pytest.param(StandardScaler_Epoch(), id="StandardScaler_Epoch"),
+        pytest.param(Resampler_Epoch(sfreq=256), id="Resampler_Epoch"),
+        pytest.param(Convert_Epoch_Array(), id="Convert_Epoch_Array"),
+    ],
+)
+def test_feature_transformers_have_transformer_tags(estimator):
+    assert estimator.__sklearn_tags__().transformer_tags is not None
+
+
+def test_filterbank_has_transformer_tags():
+    estimator = FilterBank(estimator=LogVariance())
+    assert estimator.__sklearn_tags__().transformer_tags is not None
+
+
+def test_ssvep_cca_binary_evaluation(tmp_path):
+    from moabb.evaluations import WithinSessionEvaluation
+
+    dataset = FakeDataset(
+        n_sessions=1,
+        n_runs=2,
+        n_subjects=1,
+        paradigm="ssvep",
+        event_list=("13", "17"),
+        sfreq=256,
+    )
+    evaluation = WithinSessionEvaluation(
+        paradigm=SSVEP(n_classes=2),
+        datasets=[dataset],
+        overwrite=True,
+        return_epochs=True,
+        mne_labels=True,
+        hdf5_path=str(tmp_path),
+    )
+    results = evaluation.process({"CCA": SSVEP_CCA(n_harmonics=2)})
+    assert len(results) == 1
