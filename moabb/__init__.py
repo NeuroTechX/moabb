@@ -51,4 +51,6 @@ def __getattr__(name):
 
 
 def __dir__():
-    return sorted(set(globals()) | {"benchmark"} | set(_UTILS_EXPORTS) | set(_SUBPACKAGES))
+    return sorted(
+        set(globals()) | {"benchmark"} | set(_UTILS_EXPORTS) | set(_SUBPACKAGES)
+    )
