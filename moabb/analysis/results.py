@@ -3,6 +3,7 @@ import importlib.util
 import os
 import os.path as osp
 import re
+import types
 import warnings
 from datetime import datetime
 
@@ -64,9 +65,58 @@ def get_digest(obj):
     return hashlib.md5(get_string_rep(obj)).hexdigest()
 
 
+class _RenderedStep:
+    def __init__(self, step):
+        self.text = repr(step)
+
+    def __repr__(self):
+        return self.text
+
+
+def _plain_classifier_pipeline(clf, process):
+    """Keep user-defined parameter representations on their original path."""
+    if type(clf) is not Pipeline or "get_params" in vars(clf):
+        return False
+    if process is not None:
+        from moabb.datasets.preprocessing import FixedPipeline
+
+        if type(process) is not FixedPipeline:
+            return False
+
+    scalars = (type(None), bool, int, float, str, bytes, types.FunctionType)
+    options = clf.get_params(deep=False)
+    steps = options["steps"]
+    if type(steps) is not list or any(
+        type(v) not in scalars for k, v in options.items() if k != "steps"
+    ):
+        return False
+    for entry in steps:
+        if type(entry) is not tuple or len(entry) != 2:
+            return False
+        name, estimator = entry
+        cls = type(estimator)
+        if (
+            type(name) is not str
+            or not cls.__module__.startswith(("sklearn.", "moabb."))
+            or cls.__repr__ is not BaseEstimator.__repr__
+            or cls.get_params is not BaseEstimator.get_params
+            or "get_params" in vars(estimator)
+            or any(
+                type(v) not in scalars for v in estimator.get_params(deep=False).values()
+            )
+        ):
+            return False
+    return True
+
+
 def get_pipeline_digest(process_pipeline, clf_pipeline):
     full_pipeline = Pipeline(steps=[("process", process_pipeline), ("clf", clf_pipeline)])
-    return get_digest(full_pipeline)
+    params = full_pipeline.get_params()
+    if _plain_classifier_pipeline(clf_pipeline, process_pipeline):
+        # sklearn renders this classifier in both "steps" and "clf".
+        params["clf"] = _RenderedStep(clf_pipeline)
+        params["steps"] = [("process", process_pipeline), ("clf", params["clf"])]
+    return get_digest(params)
 
 
 class _EvaluationPipelines(dict):
