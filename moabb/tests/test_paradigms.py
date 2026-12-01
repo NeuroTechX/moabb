@@ -1115,6 +1115,20 @@ class TestSSVEP:
 
 
 class TestFixedIntervalWindowsProcessing:
+    def test_skips_run_shorter_than_window(self):
+        dataset = FakeDataset(
+            n_subjects=1,
+            n_sessions=1,
+            n_runs=2,
+            duration=[60, 4],
+            n_events=[5, 1],
+            seed=0,
+        )
+        _, _, metadata = FixedIntervalWindowsProcessing(length=5, stride=10).get_data(
+            dataset, [1]
+        )
+        assert set(metadata.run) == {"0"}
+
     def test_processing(self):
         processings = [
             FixedIntervalWindowsProcessing(length=0.51, stride=0.27, resample=99),

@@ -586,12 +586,10 @@ def test_raw_to_fixed_interval_not_raw_raises():
 
 
 def test_raw_to_fixed_interval_no_events():
-    assert (
-        RawToFixedIntervalEvents(
-            length=1.0, stride=0.5, start_offset=0, stop_offset=None
-        ).transform(_raw(duration=0.1, stim_events=[(0, 0)]))
-        is None
-    )
+    events = RawToFixedIntervalEvents(
+        length=1.0, stride=0.5, start_offset=0, stop_offset=None
+    ).transform(_raw(duration=0.1, stim_events=[(0, 0)]))
+    assert events.shape == (0, 3)
 
 
 # ── EpochsToEvents & EventsToLabels ──────────────────────────────────────────

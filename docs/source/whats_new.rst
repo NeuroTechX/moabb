@@ -114,6 +114,7 @@ Requirements
 
 Bugs
 ~~~~
+- Skip recordings shorter than one window in :class:`~moabb.paradigms.FixedIntervalWindowsProcessing` instead of raising ``TypeError: object of type 'NoneType' has no len()``.
 - Fix :class:`moabb.paradigms.MotorImagery` raising ``TypeError`` when ``events`` is given without ``n_classes``, and keeping the class count of the first dataset when later datasets have a different number of classes.
 - Fix :class:`moabb.datasets.compound_dataset.CompoundDataset` labelling trials with the first dataset's event names, which silently swapped labels or raised ``KeyError`` when datasets use different trigger codes (by `ptlnextdoor`_).
 - Remove deprecation and future warnings across tests, documentation and examples: import OptunaSearchCV from ``optuna-integration``, migrate CodeCarbon configs to ``output_methods``, use current matplotlib/seaborn/pandas APIs in plotting, pass ``on_bad_position`` when interpolating synthetic channels, normalize the deprecated ``standard_1005`` montage name, extract TAR archives with ``filter='data'``, and drop ``inplace=True`` DataFrame drops. Raise dependency floors (``pandas>=2.2``, ``scipy>=1.13``, ``matplotlib>=3.8``, ``seaborn>=0.13``, ``pooch>=1.8``) and add ``hedtools`` to the tests extra (by `Bruno Aristimunha`_).

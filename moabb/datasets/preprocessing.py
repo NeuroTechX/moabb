@@ -907,8 +907,8 @@ class RawToFixedIntervalEvents(FixedTransformer):
             raw.first_samp + start_offset_samples, stop_samples, stride_samples
         )
         if len(onset) == 0:
-            # skip raw if no event found
-            return
+            # no window fits: RawToEpochs raises "No events found" and the run is skipped
+            return np.zeros((0, 3), dtype=int)
         events = np.empty((len(onset), 3), dtype=int)
         events[:, 0] = onset
         events[:, 1] = length_samples
