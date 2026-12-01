@@ -516,3 +516,21 @@ def test_ssvep_cca_binary_evaluation(tmp_path):
     )
     results = evaluation.process({"CCA": SSVEP_CCA(n_harmonics=2)})
     assert len(results) == 1
+
+
+_TRCA_FAMILY = (SSVEP_TRCA, SSVEP_TRCA_R, SSVEP_SSCOR, SSVEP_TDCA)
+
+
+@pytest.mark.parametrize("clf_cls", _TRCA_FAMILY)
+def test_ssvep_trca_family_predict_proba_contract_and_refit(clf_cls, ssvep_epochs_data):
+    X, y, _ = ssvep_epochs_data
+    clf = clf_cls(n_fbands=2).fit(X, y)
+    proba = clf.predict_proba(X)
+    assert proba.min() >= 0
+    np.testing.assert_allclose(proba.sum(axis=1), 1.0)
+    y_pred = np.asarray(clf.predict(X))
+    assert np.array_equal(y_pred, clf.classes_[np.argmax(proba, axis=1)])
+
+    keep = y != y[-1]
+    clf.fit(X[keep], y[keep])
+    assert clf.predict_proba(X[keep]).shape[1] == 2

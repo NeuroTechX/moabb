@@ -651,8 +651,12 @@ class SetRawAnnotations(FixedTransformer):
         values = _get_event_id_values(self.event_id)
         if len(np.unique(values)) != len(values):
             raise ValueError("Duplicate event code")
-        self.event_desc = _compute_events_desc(self.event_id)
         self.interval = interval
+
+    @property
+    def event_desc(self):
+        # Derived on access: CompoundDataset reassigns ``event_id`` per subject.
+        return _compute_events_desc(self.event_id)
 
     def __repr__(self):
         events = _format_event_names(self.event_id)
@@ -934,7 +938,6 @@ class EventsToLabels(FixedTransformer):
     def __init__(self, event_id):
         super().__init__()
         self.event_id = event_id
-        self._inv_events = _compute_events_desc(event_id)
 
     def __repr__(self):
         return "EventsToLabels"
@@ -943,7 +946,7 @@ class EventsToLabels(FixedTransformer):
         return _format_event_names(self.event_id)
 
     def transform(self, events, y=None):
-        inv_events = self._inv_events
+        inv_events = _compute_events_desc(self.event_id)
         return [inv_events[e] for e in events[:, -1]]
 
 

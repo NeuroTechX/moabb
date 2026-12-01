@@ -1877,3 +1877,25 @@ def test_metadata_has_the_device_of_each_session():
         (b.code, "0", "Amp X"),
         (b.code, "1", "Amp X"),
     }
+
+
+def test_compound_dataset_uses_each_subject_event_codes():
+    from moabb.datasets.compound_dataset import CompoundDataset
+
+    kw = {
+        "n_subjects": 1,
+        "n_sessions": 1,
+        "n_runs": 1,
+        "seed": 0,
+        "stim": False,
+        "annotations": True,
+    }
+    a = FakeDataset(event_list=["left_hand", "right_hand"], **kw)
+    b = FakeDataset(event_list=["right_hand", "left_hand"], code="FakeB", **kw)
+    paradigm = MotorImagery()
+    _, y_b, _ = paradigm.get_data(b, [1])
+    comp = CompoundDataset(
+        [(a, 1, None, None), (b, 1, None, None)], code="CompoundAB", interval=[0, 3]
+    )
+    _, y_c, _ = paradigm.get_data(comp, [2])
+    assert list(y_c) == list(y_b)
