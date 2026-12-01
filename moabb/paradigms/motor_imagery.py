@@ -319,8 +319,8 @@ class MotorImagery(BaseMotorImagery):
             reject_by_annotation=reject_by_annotation,
         )
         self.n_classes = n_classes
-        # used_events fills n_classes in from the first dataset when it is None;
-        # only a value the user passed limits the events taken from later ones.
+        # used_events refreshes n_classes from each dataset when it is None;
+        # only a value the user passed limits the events taken from datasets.
         self._n_classes_given = n_classes is not None
 
         if self.events is None:
@@ -335,14 +335,14 @@ class MotorImagery(BaseMotorImagery):
         ret = True
         if not dataset.paradigm == "imagery":
             ret = False
-        elif self.n_classes is None and self.events is None:
+        elif not self._n_classes_given and self.events is None:
             pass
         elif self.events is None:
             if not len(dataset.event_id) >= self.n_classes:
                 ret = False
         else:
             overlap = len(set(self.events) & set(dataset.event_id.keys()))
-            if self.n_classes is not None and not overlap >= self.n_classes:
+            if self._n_classes_given and not overlap >= self.n_classes:
                 ret = False
         return ret
 
@@ -353,14 +353,14 @@ class MotorImagery(BaseMotorImagery):
                 out[k] = v
                 if self._n_classes_given and len(out) == self.n_classes:
                     break
-            if self.n_classes is None:
-                self.n_classes = len(out)
         else:
             for event in self.events:
                 if event in dataset.event_id.keys():
                     out[event] = dataset.event_id[event]
-                if len(out) == self.n_classes:
+                if self._n_classes_given and len(out) == self.n_classes:
                     break
+        if not self._n_classes_given:
+            self.n_classes = len(out)
         if len(out) < self.n_classes:
             raise (
                 ValueError(
