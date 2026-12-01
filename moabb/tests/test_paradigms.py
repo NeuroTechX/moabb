@@ -109,6 +109,27 @@ class TestMotorImagery(unittest.TestCase):
         ep2, _, _ = paradigm.get_data(datasetB, subjects=[1], return_epochs=True)
         assert ep1.info["ch_names"] == ep2.info["ch_names"]
 
+    def test_motor_imagery_events_without_n_classes(self):
+        dataset = FakeDataset(
+            paradigm="imagery", event_list=["left_hand", "right_hand", "feet"]
+        )
+        paradigm = MotorImagery(events=["left_hand", "right_hand"])
+        _, labels, _ = paradigm.get_data(dataset, subjects=[1])
+        assert set(labels) == {"left_hand", "right_hand"}
+
+    def test_motor_imagery_n_classes_follows_each_dataset(self):
+        three = FakeDataset(
+            paradigm="imagery", event_list=["left_hand", "right_hand", "feet"]
+        )
+        two = FakeDataset(paradigm="imagery", event_list=["left_hand", "right_hand"])
+        for first, second, scoring in [(three, two, "roc_auc"), (two, three, "accuracy")]:
+            paradigm = MotorImagery()
+            for dataset in (first, second):
+                assert paradigm.is_valid(dataset)
+                _, labels, _ = paradigm.get_data(dataset, subjects=[1])
+                assert len(set(labels)) == len(dataset.event_id)
+            assert paradigm.scoring == scoring
+
     def test_BaseImagery_tmintmax(self):
         with pytest.raises(ValueError):
             SimpleMotorImagery(tmin=1, tmax=0)
