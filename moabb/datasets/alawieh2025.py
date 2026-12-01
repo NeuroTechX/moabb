@@ -271,7 +271,9 @@ class Alawieh2025(BaseDataset):
         keep = set(_EEG_CHANNELS) | set(_AUX_CHANNELS)
         raw.drop_channels([ch for ch in raw.ch_names if ch not in keep])
         aux_present = [ch for ch in _AUX_CHANNELS if ch in raw.ch_names]
-        raw.set_channel_types(dict.fromkeys(aux_present, "eog"))
+        # The GDF header does not type the sens channels as EOG; retyping
+        # them (and the resulting unit change) is intentional.
+        raw.set_channel_types(dict.fromkeys(aux_present, "eog"), on_unit_change="ignore")
 
         missing_eeg = [ch for ch in _EEG_CHANNELS if ch not in raw.ch_names]
         if missing_eeg:

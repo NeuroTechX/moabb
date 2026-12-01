@@ -45,6 +45,11 @@ def _identity(x):
     return x
 
 
+def _log_variance(X):
+    """Log-variance per trial (replaces lambda to avoid MOABB hash warnings)."""
+    return np.array([[np.log(np.var(t))] for t in X])
+
+
 class OpaqueLeaveOneGroupOut(LeaveOneGroupOut):
     """Real group CV whose constructor signature cannot be inspected."""
 
@@ -3579,7 +3584,7 @@ def test_cross_subject_on_nested_trials_of_different_shapes(tmp_path):
         hdf5_path=str(tmp_path),
         overwrite=True,
     )
-    log_var = FunctionTransformer(lambda X: np.array([[np.log(np.var(t))] for t in X]))
+    log_var = FunctionTransformer(_log_variance)
     results = evaluation.process({"var": make_pipeline(log_var, LDA())})
 
     # 2 systems x 2 subjects x 2 sessions, each system held out once

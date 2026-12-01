@@ -150,6 +150,44 @@ _TRIAL_TYPE_TO_LABEL = {
 }
 
 
+def _complete_bids_tree(bids_root):
+    """Complete the released BIDS tree so standard readers accept it as-is.
+
+    The figshare release ships no ``*_eeg.json`` sidecar (mne-bids then
+    warns and falls back to the BDF header) and its ``participants.tsv``
+    uses pre-standard column names (``gender``/``handedness``) that
+    mne-bids cannot map onto ``subject_info``. Write the missing task
+    sidecars from the known acquisition parameters and rename the
+    columns to the BIDS-standard ``sex``/``hand`` (in the TSV and in
+    ``participants.json``) in MOABB's local copy. Custom columns
+    (``group``, ``education_level``) are kept: they are described in
+    ``participants.json`` and mne-bids accepts them silently. The
+    released zips are left untouched. The same completion is staged
+    for the pending NEMAR deposit nm000466.
+    """
+    for task in ("CCSHI", "SVHI"):
+        sidecar = bids_root / f"task-{task}_eeg.json"
+        if not sidecar.exists():
+            sidecar.write_text(
+                json.dumps({"TaskName": task, "SamplingFrequency": _SFREQ})
+            )
+    participants = bids_root / "participants.tsv"
+    if participants.exists():
+        table = pd.read_csv(participants, sep="\t")
+        renamed = table.rename(columns={"gender": "sex", "handedness": "hand"})
+        if set(renamed.columns) != set(table.columns):
+            renamed.to_csv(participants, sep="\t", index=False)
+    participants_json = bids_root / "participants.json"
+    if participants_json.exists():
+        descriptions = json.loads(participants_json.read_text())
+        renamed = {
+            {"gender": "sex", "handedness": "hand"}.get(key, key): value
+            for key, value in descriptions.items()
+        }
+        if set(renamed) != set(descriptions):
+            participants_json.write_text(json.dumps(renamed, indent=2) + "\n")
+
+
 class Wang2026Handwriting(BaseBIDSDataset):
     """Chinese handwriting imagery dataset (CCS-HI / SV-HI) from Wang et al. 2026 (cognitive paradigm).
 
@@ -442,6 +480,7 @@ class Wang2026Handwriting(BaseBIDSDataset):
             raise FileNotFoundError(f"Download of {subject_zip} failed")
         with zipfile.ZipFile(subject_dir) as zf:
             zf.extractall(bids_root)
+        _complete_bids_tree(bids_root)
         return str(bids_root)
 
     def download(
