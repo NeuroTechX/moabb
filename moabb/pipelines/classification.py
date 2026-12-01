@@ -940,9 +940,10 @@ class SSVEP_TRCA(ClassifierMixin, BaseEstimator):
         self.peaks_ = np.array([float(f) for f in self.freqs_])
         self.fb_coefs = [(x + 1) ** (-1.25) + 0.25 for x in range(self.n_fbands)]
         self.le_ = LabelEncoder().fit(self.freqs_)
-        self.classes_ = self.le_.transform(self.freqs_)
+        self.classes_ = np.asarray(self.freqs_)
         self.n_classes = len(self.classes_)
-        for i, k in zip(self.freqs_, self.classes_):
+        self.one_hot_, self.one_inv_ = {}, {}
+        for k, i in enumerate(self.freqs_):
             self.one_hot_[i] = k
             self.one_inv_[k] = i
         if self.n_fbands > len(self.peaks_):
@@ -1082,7 +1083,7 @@ class SSVEP_TRCA(ClassifierMixin, BaseEstimator):
         )
         normalized_coefs = np.asarray(self.fb_coefs) / np.sum(self.fb_coefs)
         rhos = np.tensordot(corr_array, normalized_coefs, axes=([1], [0]))
-        return rhos / np.sum(rhos, axis=1, keepdims=True)
+        return _normalize_score_matrix(rhos)
 
 
 def _whitening(X):
@@ -1918,9 +1919,10 @@ class SSVEP_TRCA_R(ClassifierMixin, BaseEstimator):
         self.peaks_ = np.array([float(f) for f in self.freqs_])
         self.fb_coefs = [(x + 1) ** (-1.25) + 0.25 for x in range(self.n_fbands)]
         self.le_ = LabelEncoder().fit(self.freqs_)
-        self.classes_ = self.le_.transform(self.freqs_)
+        self.classes_ = np.asarray(self.freqs_)
         self.n_classes = len(self.classes_)
-        for i, k in zip(self.freqs_, self.classes_):
+        self.one_hot_, self.one_inv_ = {}, {}
+        for k, i in enumerate(self.freqs_):
             self.one_hot_[i] = k
             self.one_inv_[k] = i
 
@@ -2035,7 +2037,7 @@ class SSVEP_TRCA_R(ClassifierMixin, BaseEstimator):
         )
         normalized_coefs = np.asarray(self.fb_coefs) / np.sum(self.fb_coefs)
         rhos = np.tensordot(corr_array, normalized_coefs, axes=([1], [0]))
-        return rhos / np.sum(rhos, axis=1, keepdims=True)
+        return _normalize_score_matrix(rhos)
 
 
 class SSVEP_SSCOR(ClassifierMixin, BaseEstimator):
@@ -2172,9 +2174,10 @@ class SSVEP_SSCOR(ClassifierMixin, BaseEstimator):
         self.peaks_ = np.array([float(f) for f in self.freqs_])
         self.fb_coefs = [(x + 1) ** (-1.25) + 0.25 for x in range(self.n_fbands)]
         self.le_ = LabelEncoder().fit(self.freqs_)
-        self.classes_ = self.le_.transform(self.freqs_)
+        self.classes_ = np.asarray(self.freqs_)
         self.n_classes = len(self.classes_)
-        for i, k in zip(self.freqs_, self.classes_):
+        self.one_hot_, self.one_inv_ = {}, {}
+        for k, i in enumerate(self.freqs_):
             self.one_hot_[i] = k
             self.one_inv_[k] = i
 
@@ -2284,7 +2287,7 @@ class SSVEP_SSCOR(ClassifierMixin, BaseEstimator):
         )
         normalized_coefs = np.asarray(self.fb_coefs) / np.sum(self.fb_coefs)
         rhos = np.tensordot(corr_array, normalized_coefs, axes=([1], [0]))
-        return rhos / np.sum(rhos, axis=1, keepdims=True)
+        return _normalize_score_matrix(rhos)
 
 
 class SSVEP_TDCA(ClassifierMixin, BaseEstimator):
@@ -2426,9 +2429,10 @@ class SSVEP_TDCA(ClassifierMixin, BaseEstimator):
         self.peaks_ = np.array([float(f) for f in self.freqs_])
         self.fb_coefs = [(x + 1) ** (-1.25) + 0.25 for x in range(self.n_fbands)]
         self.le_ = LabelEncoder().fit(self.freqs_)
-        self.classes_ = self.le_.transform(self.freqs_)
+        self.classes_ = np.asarray(self.freqs_)
         self.n_classes = len(self.classes_)
-        for i, k in zip(self.freqs_, self.classes_):
+        self.one_hot_, self.one_inv_ = {}, {}
+        for k, i in enumerate(self.freqs_):
             self.one_hot_[i] = k
             self.one_inv_[k] = i
 
@@ -2572,4 +2576,4 @@ class SSVEP_TDCA(ClassifierMixin, BaseEstimator):
         corr_array = self._tdca_corr_scores(X)
         normalized_coefs = np.asarray(self.fb_coefs) / np.sum(self.fb_coefs)
         rhos = np.tensordot(corr_array, normalized_coefs, axes=([1], [0]))
-        return rhos / np.sum(rhos, axis=1, keepdims=True)
+        return _normalize_score_matrix(rhos)
