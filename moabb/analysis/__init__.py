@@ -22,11 +22,9 @@ def analyze(results, out_path, name="analysis", plot=False):
 
     results: Dataframe generated from Results object
 
-    path: string/None
+    name: subfolder of out_path to write the analysis into
 
     plot: whether to plot results
-
-    Either path or results is necessary
     """
     from mne.utils import _open_lock
 
