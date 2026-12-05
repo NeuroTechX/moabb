@@ -162,6 +162,9 @@ class P300(BaseP300):
         return "roc_auc"
 
 
+ERP = P300
+
+
 class FakeP300Paradigm(P300):
     """Fake P300 for Target/NonTarget classification."""
 
