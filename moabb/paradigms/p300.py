@@ -108,6 +108,8 @@ class BaseP300(BaseParadigm):
 class P300(BaseP300):
     """P300 for Target/NonTarget classification.
 
+    Also available as ``ERP``.
+
     Metric is 'roc_auc' by default
 
     Parameters
