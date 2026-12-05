@@ -924,3 +924,29 @@ def test_euclidean_alignment_is_clonable():
     assert al.get_params() == {"estimator": "scm"}
     cloned = clone(al)
     assert cloned.get_params() == al.get_params()
+
+
+def test_set_raw_annotations_with_first_samp_and_meas_date():
+    """Trials stay at their trigger samples when ``first_samp > 0``."""
+    import datetime
+
+    first_samp, sfreq = 1280, 100.0
+    data = np.zeros((2, 3000))
+    triggers = [200, 600, 1000]
+    data[1, triggers] = 1
+    info = mne.create_info(["Cz", "STI"], sfreq, ["eeg", "stim"])
+    raw = mne.io.RawArray(data, info, first_samp=first_samp, verbose=False)
+    meas_date = datetime.datetime(2020, 1, 1, tzinfo=datetime.timezone.utc)
+    raw.set_meas_date(meas_date)
+    raw.set_annotations(
+        mne.Annotations(
+            [(first_samp + triggers[0]) / sfreq], [0.1], ["note"], orig_time=meas_date
+        )
+    )
+    raw.annotations.extras = [{"k": "v"}]
+
+    out = SetRawAnnotations({"x": 1}, (0, 1)).transform(raw)
+
+    events, _ = mne.events_from_annotations(out, verbose=False)
+    np.testing.assert_array_equal(events[:, 0] - first_samp, triggers)
+    assert out.annotations.extras[0] == {"k": "v"}
