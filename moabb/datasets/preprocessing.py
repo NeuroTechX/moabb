@@ -1005,8 +1005,10 @@ class RawToEpochs(FixedTransformer):
             picks = pick_channels_for_modalities(raw.info, self.return_all_modalities)
         else:
             available_channels = raw.info["ch_names"]
-            if self.interpolate_missing_channels:
-                missing_channels = list(set(self.channels).difference(available_channels))
+            missing_channels = list(set(self.channels).difference(available_channels))
+            if self.interpolate_missing_channels and missing_channels:
+                # add_reference_channels and interpolate_bads need loaded data
+                raw.load_data()
 
                 # Remove montage before adding channels to avoid
                 # "Location for this channel is unknown" warning,

@@ -701,6 +701,29 @@ def test_raw_to_epochs_interpolate_missing():
     assert len(result.ch_names) == 4
 
 
+@pytest.mark.parametrize("channels", [["C3", "Cz", "C4", "Fz"], ["C3", "Cz", "C4"]])
+def test_raw_to_epochs_interpolate_missing_not_preloaded(tmp_path, channels):
+    info = mne.create_info(ch_names=["C3", "Cz", "C4"], sfreq=250, ch_types=["eeg"] * 3)
+    data = np.random.RandomState(42).randn(3, 2500) * 1e-6
+    raw = mne.io.RawArray(data, info, verbose=False)
+    raw.set_montage(
+        mne.channels.make_standard_montage("colin27_1020"), on_missing="ignore"
+    )
+    fname = tmp_path / "test_raw.fif"
+    raw.save(fname, verbose=False)
+    raw = mne.io.read_raw_fif(fname, preload=False, verbose=False)
+    ev = np.array([[500, 0, 1]], dtype="int32")
+    result = RawToEpochs(
+        event_id={"l": 1},
+        tmin=0,
+        tmax=0.5,
+        baseline=None,
+        channels=channels,
+        interpolate_missing_channels=True,
+    ).transform({"raw": raw, "events": ev})
+    assert result.ch_names == channels
+
+
 # ── NamedFunctionTransformer & pipeline helpers ───────────────────────────────
 
 
