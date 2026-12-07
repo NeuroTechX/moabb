@@ -6,7 +6,7 @@
   <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
    <cc:Work>
     <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
-    <dc:date>2026-12-01T15:13:51.034926</dc:date>
+    <dc:date>2026-12-07T20:05:49.395323</dc:date>
     <dc:format>image/svg+xml</dc:format>
     <dc:creator>
      <cc:Agent>
@@ -40,7 +40,7 @@ Q 22.975624 47.318533 22.975624 51.262439
 L 22.975624 125.210675 
 Q 22.975624 129.154581 26.919529 129.154581 
 z
-" clip-path="url(#pf7a5de5e72)" style="fill: #90caf9; stroke: #1565c0; stroke-width: 1.2"/>
+" clip-path="url(#pd5477fffac)" style="fill: #90caf9; stroke: #1565c0; stroke-width: 1.2"/>
    </g>
    <g id="patch_3">
     <path d="M 71.288471 129.154581 
@@ -53,25 +53,25 @@ Q 67.344565 47.318533 67.344565 51.262439
 L 67.344565 125.210675 
 Q 67.344565 129.154581 71.288471 129.154581 
 z
-" clip-path="url(#pf7a5de5e72)" style="fill: #4285f4; stroke: #1565c0; stroke-width: 1.2"/>
+" clip-path="url(#pd5477fffac)" style="fill: #4285f4; stroke: #1565c0; stroke-width: 1.2"/>
    </g>
    <g id="line2d_1">
     <path d="M 26.919529 130.140557 
 L 26.919529 136.056416 
-" clip-path="url(#pf7a5de5e72)" style="fill: none; stroke: #7f7f7f; stroke-width: 0.8; stroke-linecap: square"/>
+" clip-path="url(#pd5477fffac)" style="fill: none; stroke: #7f7f7f; stroke-width: 0.8; stroke-linecap: square"/>
    </g>
    <g id="line2d_2">
     <path d="M 71.288471 130.140557 
 L 71.288471 136.056416 
-" clip-path="url(#pf7a5de5e72)" style="fill: none; stroke: #7f7f7f; stroke-width: 0.8; stroke-linecap: square"/>
+" clip-path="url(#pd5477fffac)" style="fill: none; stroke: #7f7f7f; stroke-width: 0.8; stroke-linecap: square"/>
    </g>
    <g id="line2d_3">
     <path d="M 656.301176 130.140557 
 L 656.301176 136.056416 
-" clip-path="url(#pf7a5de5e72)" style="fill: none; stroke: #7f7f7f; stroke-width: 0.8; stroke-linecap: square"/>
+" clip-path="url(#pd5477fffac)" style="fill: none; stroke: #7f7f7f; stroke-width: 0.8; stroke-linecap: square"/>
    </g>
    <g id="text_1">
-    <g clip-path="url(#pf7a5de5e72)">
+    <g clip-path="url(#pd5477fffac)">
      <!-- Cue -->
      <g style="fill: #2c3e50" transform="translate(37.952672 90.964096) scale(0.105 -0.105)">
       <defs>
@@ -152,7 +152,7 @@ z
     </g>
    </g>
    <g id="text_2">
-    <g clip-path="url(#pf7a5de5e72)">
+    <g clip-path="url(#pd5477fffac)">
      <!-- Motor Execution -->
      <g style="fill: #ffffff" transform="translate(320.003534 90.704702) scale(0.095 -0.095)">
       <defs>
@@ -874,7 +874,7 @@ z
   </g>
  </g>
  <defs>
-  <clipPath id="pf7a5de5e72">
+  <clipPath id="pd5477fffac">
    <rect x="7.2" y="29.077969" width="698.4" height="128.176941"/>
   </clipPath>
  </defs>

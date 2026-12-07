@@ -16,7 +16,7 @@
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://moabb.neurotechx.com/docs/whats_new.html" />
 <meta property="og:site_name" content="MOABB - Mother of all BCI Benchmarks" />
-<meta property="og:description" content="What’s new === “Enhancements” for new features, “Bugs” for bug fixes, “API changes” for backward-incompatible changes. Enhancements: Speed up moabb.pipelines.classification.SSVEP_TDCA training by a..." />
+<meta property="og:description" content="What’s new === “Enhancements” for new features, “Bugs” for bug fixes, “API changes” for backward-incompatible changes. Enhancements: Link SPD Learn from the pip install page for Riemannian deep lea..." />
 <meta property="og:image" content="https://moabb.neurotechx.com/docs/_static/moabb_og_card.png" />
 <meta property="og:image:alt" content="MOABB - Mother of all BCI Benchmarks: 158 open EEG datasets for reproducible BCI research" />
 <meta name="twitter:card" content="summary_large_image" />
@@ -616,6 +616,7 @@
 <section id="enhancements">
 <h2>Enhancements<a class="headerlink" href="#enhancements" title="Link to this heading">#</a></h2>
 <ul class="simple">
+<li><p>Link <a class="reference external" href="https://spdlearn.org/">SPD Learn</a> from the pip install page for Riemannian deep learning pipelines on covariance matrices (<a class="reference external" href="https://github.com/NeuroTechX/moabb/issues/1411">#1411</a> by <a class="reference external" href="https://github.com/bruAristimunha">Bruno Aristimunha</a>).</p></li>
 <li><p>Speed up <a class="reference internal" href="generated/moabb.pipelines.classification.SSVEP_TDCA.html#moabb.pipelines.classification.SSVEP_TDCA" title="moabb.pipelines.classification.SSVEP_TDCA"><code class="xref py py-class docutils literal notranslate"><span class="pre">moabb.pipelines.classification.SSVEP_TDCA</span></code></a> training by accumulating the channel scatter matrix one trial at a time.</p></li>
 <li><p>Load <a class="reference internal" href="generated/moabb.benchmark.html#moabb.benchmark" title="moabb.benchmark"><code class="xref py py-func docutils literal notranslate"><span class="pre">moabb.benchmark()</span></code></a> lazily on first use, so plain <code class="docutils literal notranslate"><span class="pre">import</span> <span class="pre">moabb</span></code> no longer imports the <code class="docutils literal notranslate"><span class="pre">moabb.benchmark</span></code> module (by <a class="reference external" href="https://github.com/bruAristimunha">Bruno Aristimunha</a>).</p></li>
 <li><p>Add <a class="reference internal" href="generated/moabb.datasets.Dzianok2022.html#moabb.datasets.Dzianok2022" title="moabb.datasets.Dzianok2022"><code class="xref py py-class docutils literal notranslate"><span class="pre">moabb.datasets.Dzianok2022</span></code></a>, the 3-stimulus visual oddball of the Nencki-Symfonia dataset (OpenNeuro ds004621, CC0): 42 healthy adults, 127-channel actiCHamp EEG at 1000 Hz, 659-775 recorded stimuli per subject (nominal protocol: 660); targets are <code class="docutils literal notranslate"><span class="pre">Target</span></code>, standards and distractors are <code class="docutils literal notranslate"><span class="pre">NonTarget</span></code>. Only the oddball recordings (about 700 MB per subject) are downloaded.</p></li>
