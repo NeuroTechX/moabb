@@ -410,7 +410,7 @@ def _inc_exc_datasets(
 
     Parameters
     ----------
-    datasets : list
+    paradigm_datasets : list
         List of dataset class instances (each with a `.code` attribute).
     paradigm_name: str
         Paradigm name.
