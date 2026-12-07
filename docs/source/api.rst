@@ -457,6 +457,9 @@ datasets and the existing ``paradigm="imagery"`` tag.
 P300 Paradigms
 --------------
 
+Use ``ERP`` for Target/NonTarget event-related potential classification.
+It is an alias for :class:`P300`.
+
 .. autosummary::
     :toctree: generated/
     :template: class.rst

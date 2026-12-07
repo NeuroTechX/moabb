@@ -28,6 +28,7 @@ _LAZY_IMPORTS = {
     "MotorImagery": ".motor_imagery",
     "SpeechImagery": ".motor_imagery",
     "P300": ".p300",
+    "ERP": ".p300",
     "BaseP300": ".p300",
     "FakeP300Paradigm": ".p300",
     "RestingStateToP300Adapter": ".resting_state",

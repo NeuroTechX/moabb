@@ -108,6 +108,8 @@ class BaseP300(BaseParadigm):
 class P300(BaseP300):
     """P300 for Target/NonTarget classification.
 
+    Also available as ``ERP``.
+
     Metric is 'roc_auc' by default
 
     Parameters
@@ -160,6 +162,9 @@ class P300(BaseP300):
         if self.scorer is not None:
             return self.scorer
         return "roc_auc"
+
+
+ERP = P300
 
 
 class FakeP300Paradigm(P300):
