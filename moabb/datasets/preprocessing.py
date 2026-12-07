@@ -676,6 +676,7 @@ class SetRawAnnotations(FixedTransformer):
         # Check for annotation extras before events extraction potentially
         # destroys the original annotations.  This works regardless of
         # whether a stim channel is present.
+        orig_time = raw.annotations.orig_time if raw.annotations else None
         orig_extras = (
             getattr(raw.annotations, "extras", None) if raw.annotations else None
         )
@@ -683,7 +684,10 @@ class SetRawAnnotations(FixedTransformer):
             has_annotation_extras = True
             extras_by_sample = {}
             for ann, extra in zip(raw.annotations, orig_extras):
-                sample = int(round(ann["onset"] * sfreq)) + raw.first_samp
+                index = raw.time_as_index(
+                    ann["onset"], use_rounding=True, origin=orig_time
+                )
+                sample = int(index[0]) + raw.first_samp
                 extras_by_sample[sample] = extra
 
         # Preserve artifact / bad-segment annotations (e.g. per-trial BNCI
@@ -720,10 +724,8 @@ class SetRawAnnotations(FixedTransformer):
             onsets = (events[:, 0] - raw.first_samp) / sfreq
             durations = np.full(len(events), duration, dtype=float)
             descriptions = [self.event_desc[int(c)] for c in events[:, 2]]
-            orig_time = raw.annotations.orig_time if raw.annotations else None
-            annotations = mne.Annotations(
-                onsets, durations, descriptions, orig_time=orig_time
-            )
+            # Onsets are relative to the first sample, as with ``orig_time=None``.
+            annotations = mne.Annotations(onsets, durations, descriptions)
 
             # Transfer extras from original annotations to new ones
             if has_annotation_extras:
