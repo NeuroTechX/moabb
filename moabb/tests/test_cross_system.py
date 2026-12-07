@@ -12,9 +12,9 @@ import pytest
 from pyriemann.geometry.mean import mean_riemann
 
 from moabb.pipelines.cross_system import (
-    MDMM,
     RecentredMDMM,
     TranscendedMDM,
+    _held_out,
     match_statistics_covariances,
     recenter_covariances,
     transcend_covariances,
@@ -90,6 +90,14 @@ def _accuracy_per_subject(clf, X, y, subjects):
     ]
 
 
+def test_held_out_needs_exactly_one_device():
+    assert _held_out(MASKS, ["A", "B"]) == "C"
+    with pytest.raises(ValueError, match="exactly one held-out device"):
+        _held_out(MASKS, ["A"])
+    with pytest.raises(ValueError, match="exactly one held-out device"):
+        _held_out(MASKS, ["A", "B", "C"])
+
+
 def test_recenter_covariances_mean_is_identity():
     X, _, devices, subjects, _, _, _ = _make_benchmark()
     masks = [MASKS[d] for d in devices]
@@ -104,19 +112,6 @@ def test_recenter_covariances_mean_is_identity():
         np.testing.assert_allclose(mean_riemann(blocks), np.eye(len(idx)), atol=1e-6)
 
 
-def test_mdmm_fit_predict():
-    X, y, devices, _, X_test, y_test, test_subjects = _make_benchmark()
-    clf = MDMM(masks=MASKS).fit(X, y, device=devices)
-    assert clf.predict(X_test[test_subjects == 3]).shape == (50,)
-    assert set(np.unique(clf.predict(X_test))) <= {0, 1}
-
-
-def test_mdmm_requires_device():
-    X, y, _, _, _, _, _ = _make_benchmark()
-    with pytest.raises(ValueError, match="device"):
-        MDMM(masks=MASKS).fit(X, y)
-
-
 def test_recentred_mdmm_requires_device_and_subject():
     X, y, devices, subjects, _, _, _ = _make_benchmark()
     with pytest.raises(ValueError, match="device"):
@@ -125,16 +120,20 @@ def test_recentred_mdmm_requires_device_and_subject():
         RecentredMDMM(masks=MASKS).fit(X, y, device=devices)
 
 
-def test_recentred_mdmm_beats_mdmm_under_subject_shift():
+def test_recentred_mdmm_fit_predict():
     X, y, devices, subjects, X_test, y_test, test_subjects = _make_benchmark()
-    mdmm = MDMM(masks=MASKS).fit(X, y, device=devices)
+    clf = RecentredMDMM(masks=MASKS).fit(X, y, device=devices, subject=subjects)
+    assert clf.predict(X_test[test_subjects == 3]).shape == (50,)
+    assert set(np.unique(clf.predict(X_test))) <= {0, 1}
+
+
+def test_recentred_mdmm_recovers_class_signal_under_subject_shift():
+    X, y, devices, subjects, X_test, y_test, test_subjects = _make_benchmark()
     recentred = RecentredMDMM(masks=MASKS).fit(X, y, device=devices, subject=subjects)
-    mdmm_acc = np.mean(_accuracy_per_subject(mdmm, X_test, y_test, test_subjects))
     recentred_acc = np.mean(
         _accuracy_per_subject(recentred, X_test, y_test, test_subjects)
     )
     assert recentred_acc >= 0.9
-    assert recentred_acc > mdmm_acc
 
 
 def test_transcend_covariances_is_isometric_and_spd():
@@ -197,13 +196,10 @@ def test_transcended_mdm_fit_predict_without_subject():
     assert set(np.unique(clf.predict(X_test))) <= {0, 1}
 
 
-def test_transcended_mdm_beats_mdmm_under_subject_shift():
+def test_transcended_mdm_recovers_class_signal_under_subject_shift():
     X, y, devices, subjects, X_test, y_test, test_subjects = _make_benchmark()
-    mdmm = MDMM(masks=MASKS).fit(X, y, device=devices)
     transcended = TranscendedMDM(masks=MASKS).fit(X, y, device=devices, subject=subjects)
-    mdmm_acc = np.mean(_accuracy_per_subject(mdmm, X_test, y_test, test_subjects))
     transcended_acc = np.mean(
         _accuracy_per_subject(transcended, X_test, y_test, test_subjects)
     )
     assert transcended_acc >= 0.9
-    assert transcended_acc > mdmm_acc

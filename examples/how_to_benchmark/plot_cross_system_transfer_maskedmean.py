@@ -45,6 +45,8 @@ from matplotlib.colors import ListedColormap
 from matplotlib.lines import Line2D
 from pyriemann.classification import MDM
 from pyriemann.estimation import Covariances
+from pyriemann.geometry.distance import distance_riemann
+from pyriemann.geometry.mean import maskedmean_riemann
 from sklearn import config_context
 from sklearn.base import BaseEstimator, TransformerMixin
 from sklearn.model_selection import LeaveOneGroupOut
@@ -54,7 +56,7 @@ from moabb.datasets.compound_dataset import CompoundDataset
 from moabb.datasets.fake import FakeDataset
 from moabb.evaluations import CrossSubjectEvaluation
 from moabb.paradigms import LeftRightImagery
-from moabb.pipelines.cross_system import MDMM, RecentredMDMM, TranscendedMDM
+from moabb.pipelines.cross_system import RecentredMDMM, TranscendedMDM
 
 
 ###############################################################################
@@ -290,6 +292,44 @@ class TrialCovariances(Covariances):
 # in the zero-filled channels.
 
 
+class MDMM(MDM):
+    """Minimum distance to masked Riemannian mean.
+
+    ``masks`` maps each device to its boolean mask on the channel union. The
+    mask applied at prediction is the one of the held-out device.
+    """
+
+    def __init__(self, masks=None, metric="riemann", n_jobs=1):
+        super().__init__(metric=metric, n_jobs=n_jobs)
+        self.masks = masks
+
+    def _mask(self, system):
+        """Semi-orthogonal mask matrix of a system."""
+        return np.eye(len(self.masks[system]))[:, self.masks[system]]
+
+    def fit(self, X, y, *, device=None):
+        if device is None:
+            raise ValueError("MDMM needs the `device` metadata.")
+        X, y = np.asarray(X), np.asarray(y)
+        self.classes_ = np.unique(y)
+        self.target_ = held_out(self.masks, device)
+        masks = [self._mask(d) for d in device]
+        self.covmeans_ = np.stack(
+            [
+                maskedmean_riemann(X[y == c], [m for m, yi in zip(masks, y) if yi == c])
+                for c in self.classes_
+            ]
+        )
+        return self
+
+    def _predict_distances(self, X):
+        mask = self._mask(self.target_)
+        maskedX = mask.T @ np.asarray(X) @ mask
+        return np.stack(
+            [distance_riemann(maskedX, mask.T @ G @ mask) for G in self.covmeans_], axis=1
+        )
+
+
 ###############################################################################
 # Recentering by subject
 # ----------------------
@@ -354,7 +394,7 @@ class TrialCovariances(Covariances):
 # montages of the systems are known in advance, so the common channels are
 # given to the pipeline as a parameter.
 #
-# Note that the two baselines and the plain masked-mean MDM do not apply a
+# The two baselines and the plain masked-mean MDM do not apply a
 # recentering of the covariances by subject; only the recentred classifier
 # below does.
 

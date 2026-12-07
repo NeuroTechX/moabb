@@ -7,13 +7,16 @@ channels its system records. The classifiers here work on a channel union:
 every trial is zero-filled on the channels its system does not record, and
 each system is described by a mask matrix selecting the channels it records.
 
-:class:`MDMM` represents each class by the masked Riemannian mean of its
-training covariance matrices [Yger2020]_. :class:`RecentredMDMM` first
-recenters the covariance matrices of each subject by their Riemannian mean,
-following Zanini et al. [Zanini2018]_, and then applies the same masked-mean
-classification. Recentering removes the subject-specific shift of the
-covariance distribution, which is the main obstacle when the training and
-test systems record different subjects.
+:class:`RecentredMDMM` represents each class by the masked Riemannian mean
+of its training covariance matrices [Yger2020]_, after recentering the
+covariance matrices of each subject by their Riemannian mean, following
+Zanini et al. [Zanini2018]_. Recentering removes the subject-specific shift
+of the covariance distribution, which is the main obstacle when the training
+and test systems record different subjects. The plain masked-mean
+classifier stays in the tutorial instead of moving here: on heterogeneous real
+data its masked-mean descent does not converge, and recentering is what
+makes it run, so the plain version is a possible later addition, not part
+of this change.
 
 :class:`TranscendedMDM` does it the other way round [Rodrigues2021]_.
 Instead of cutting every trial down to the channels its system records, each
@@ -25,6 +28,27 @@ system — but that only gives a common mathematical space to compare
 systems in. It does not recover the missing channels, and the distances
 between systems are only as meaningful as that construction makes them.
 The class centroids are then plain Riemannian means.
+
+References
+----------
+.. [Yger2020] Yger, F., Chevallier, S., Barthelemy, Q., & Sra, S. (2020).
+   Geodesically-convex optimization for averaging partially observed
+   covariance matrices. *Asian Conference on Machine Learning*, 417-432.
+   https://hal.archives-ouvertes.fr/hal-02984423
+.. [Zanini2018] Zanini, P., Congedo, M., Jutten, C., Said, S., &
+   Berthoumieu, Y. (2018). Transfer Learning: A Riemannian Geometry
+   Framework With Applications to Brain-Computer Interfaces.
+   *IEEE Transactions on Biomedical Engineering*, 65(5), 1107-1116.
+   https://doi.org/10.1109/TBME.2017.2742541
+.. [Rodrigues2021] Rodrigues, P. L. C., Congedo, M., & Jutten, C. (2021).
+   Dimensionality Transcending: A Method for Merging BCI Datasets With
+   Different Dimensionalities. *IEEE Transactions on Biomedical
+   Engineering*, 68(2), 673-684.
+   https://doi.org/10.1109/TBME.2020.3010854
+.. [Rodrigues2019] Rodrigues, P. L. C., Jutten, C., & Congedo, M. (2019).
+   Riemannian Procrustes Analysis: Transfer Learning for Brain-Computer
+   Interfaces. *IEEE Transactions on Biomedical Engineering*, 66(8),
+   2390-2401. https://doi.org/10.1109/TBME.2018.2889705
 """
 
 import numpy as np
@@ -101,18 +125,31 @@ def recenter_covariances(covs, masks, groups):
 
 
 def _held_out(devices, training_devices):
-    """The device missing from the training devices."""
-    (device,) = set(devices) - set(training_devices)
+    """The device missing from the training devices.
+
+    This only works for leave-one-device-out: exactly one device must be
+    missing from the training devices, otherwise there is no single
+    held-out device to predict on.
+    """
+    held_out = set(devices) - set(training_devices)
+    if len(held_out) != 1:
+        raise ValueError(
+            "Expected exactly one held-out device, got "
+            f"{len(held_out)}: {sorted(held_out, key=str)}. "
+            "These classifiers only support leave-one-device-out."
+        )
+    (device,) = held_out
     return device
 
 
-class MDMM(MDM):
-    """Minimum distance to masked Riemannian mean.
+class _MaskedMeanMDM(MDM):
+    """Minimum distance to masked Riemannian mean, kept private.
 
-    ``masks`` maps each device to its boolean mask on the channel union. The
-    mask applied at prediction is the one of the held-out device. To know the
-    device of each training trial, and so the held-out device, it requests
-    the ``device`` metadata.
+    This is only the shared part of the recentred classifier below, not a
+    classifier of its own. ``masks`` maps each device to its boolean mask
+    on the channel union. The mask applied at prediction is the one of the
+    held-out device. To know the device of each training trial, and so the
+    held-out device, it requests the ``device`` metadata.
     """
 
     def __init__(self, masks=None, metric="riemann", n_jobs=1):
@@ -125,7 +162,7 @@ class MDMM(MDM):
 
     def fit(self, X, y, *, device=None):
         if device is None:
-            raise ValueError("MDMM needs the `device` metadata.")
+            raise ValueError("This classifier needs the `device` metadata.")
         X, y = np.asarray(X), np.asarray(y)
         self.classes_ = np.unique(y)
         self.target_ = _held_out(self.masks, device)
@@ -146,7 +183,7 @@ class MDMM(MDM):
         )
 
 
-class RecentredMDMM(MDMM):
+class RecentredMDMM(_MaskedMeanMDM):
     """Minimum distance to masked mean, after recentering by subject.
 
     Each training subject's covariance matrices are recentered by their
