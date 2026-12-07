@@ -35,6 +35,7 @@ _LAZY_IMPORTS = {
     "BNCI2015_001": ".bnci",
     "BNCI2015_003": ".bnci",
     "BNCI2015_004": ".bnci",
+    "BNCI2015_005": ".bnci",
     "BNCI2015_006": ".bnci",
     "BNCI2015_007": ".bnci",
     "BNCI2015_008": ".bnci",

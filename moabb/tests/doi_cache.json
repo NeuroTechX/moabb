@@ -1385,6 +1385,18 @@
         "title": "EEG Datasets for Sensory-Guided Joint Learning in Motor Imagery Brain-Computer Interfaces",
         "year": 2026
     },
+    "10.1186/1743-0003-8-24": {
+        "authors": [
+            "Matthias S Treder",
+            "Ali Bahramisharif",
+            "Nico M Schmidt",
+            "Marcel AJ van Gerven",
+            "Benjamin Blankertz"
+        ],
+        "doi": "10.1186/1743-0003-8-24",
+        "title": "Brain-computer interfacing using modulations of alpha activity induced by covert shifts of attention",
+        "year": 2011
+    },
     "10.13026/0byy-ry86": {
         "authors": [
             "Boyla Mainsah",
@@ -3243,6 +3255,6 @@
         "title": "Multi-channel EEG recording during motor imagery of different joints from the same limb (dataset)"
     },
     "_metadata": {
-        "total": 270
+        "total": 271
     }
 }

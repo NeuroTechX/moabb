@@ -90,6 +90,7 @@ Enhancements
 - Explain the default 8-32 Hz band-pass of :class:`moabb.paradigms.MotorImagery` and :class:`moabb.paradigms.LeftRightImagery` in a Notes section: it keeps the mu and beta rhythms, limits muscle and ocular artifacts, and matches the MOABB benchmark, and the section shows how to change it (``fmin``/``fmax``), disable it (``fmin=None, fmax=None``) or use a filter bank. The defaults are unchanged (:gh:`533` by `Bruno Aristimunha`_).
 - State the units returned by :meth:`moabb.paradigms.base.BaseParadigm.get_data`: the default array is in microvolts (scaled by ``dataset.unit_factor``), while ``return_epochs=True`` and ``return_raws=True`` return MNE objects in volts (:gh:`1354` by `Mark Kuang`_).
 - Add :class:`moabb.datasets.Luciw2014`, the WAY-EEG-GAL grasp-and-lift dataset (Luciw et al., 2014, Scientific Data; figshare): 12 participants, 32 EEG channels at 500 Hz, nine lifting series each. Classified under the general cognitive paradigm (:class:`~moabb.paradigms.CognitiveTask`). Executed right-hand grasp (1 s from hand-movement onset) vs rest (1 s before the cue, kept only when movement-free), 6,809 trials; each trial carries the object's weight and surface as annotation extras (:gh:`942`).
+- Add :class:`moabb.datasets.BNCI2015_005`, the covert shifts of attention dataset of BNCI Horizon 2020 (Treder et al., 2011, Journal of NeuroEngineering and Rehabilitation): 8 participants, 60 EEG and 2 EOG channels at 200 Hz, six runs each. Classified under the general cognitive paradigm (:class:`~moabb.paradigms.CognitiveTask`) with the six cued directions as classes. As in the paper, only the trials whose target came at least 2000 ms after the cue are used (2,490 trials), with a 0.5-2 s window after cue onset; each trial carries target latency, cue validity, hit and response latency as annotation extras (:gh:`920` by `Apoorv Saraogee`_).
 
 API changes
 ~~~~~~~~~~~
@@ -1374,3 +1375,4 @@ API changes
 .. _ptlnextdoor: https://github.com/ptlnextdoor
 .. _Don Yin: https://github.com/Don-Yin
 .. _Morgan Hough: https://github.com/m9h
+.. _Apoorv Saraogee: https://github.com/asaraog
