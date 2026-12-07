@@ -11,7 +11,14 @@ import numpy as np
 import pytest
 from pyriemann.geometry.mean import mean_riemann
 
-from moabb.pipelines.cross_system import MDMM, RecentredMDMM, recenter_covariances
+from moabb.pipelines.cross_system import (
+    MDMM,
+    RecentredMDMM,
+    TranscendedMDM,
+    match_statistics_covariances,
+    recenter_covariances,
+    transcend_covariances,
+)
 
 
 MASKS = {
@@ -128,3 +135,75 @@ def test_recentred_mdmm_beats_mdmm_under_subject_shift():
     )
     assert recentred_acc >= 0.9
     assert recentred_acc > mdmm_acc
+
+
+def test_transcend_covariances_is_isometric_and_spd():
+    from pyriemann.geometry.distance import distance_riemann
+
+    rng = np.random.default_rng(3)
+    # Two trials of the same system: distances must be preserved exactly.
+    blocks = np.stack([_spd(rng, 4) for _ in range(2)])
+    covs = np.zeros((2, 5, 5))
+    idx = np.flatnonzero(MASKS["A"])
+    covs[:, idx[:, None], idx] = blocks
+    transcended = transcend_covariances(covs, [MASKS["A"]] * 2)
+    assert transcended.shape == covs.shape
+    assert np.isfinite(transcended).all()
+    for matrix, block in zip(transcended, blocks):
+        assert np.linalg.eigvalsh(matrix).min() > 0
+        # The recorded block is untouched, the missing channel is the identity.
+        np.testing.assert_allclose(matrix[np.ix_(idx, idx)], block, atol=0)
+        assert matrix[4, 4] == 1.0
+    d_before = distance_riemann(blocks[0][None], blocks[1][None])[0]
+    d_after = distance_riemann(transcended[0][None], transcended[1][None])[0]
+    np.testing.assert_allclose(d_after, d_before, atol=1e-10)
+    # Trials of different systems still land in one SPD space.
+    X, _, devices, _, _, _, _ = _make_benchmark()
+    first_a = int(np.flatnonzero(devices == "A")[0])
+    first_b = int(np.flatnonzero(devices == "B")[0])
+    mixed = transcend_covariances(X[[first_a, first_b]], [MASKS["A"], MASKS["B"]])
+    assert np.isfinite(mixed).all()
+    assert all(np.linalg.eigvalsh(matrix).min() > 0 for matrix in mixed)
+    assert np.isfinite(distance_riemann(mixed[0][None], mixed[1][None])[0])
+
+
+def test_match_statistics_covariances_mean_identity_dispersion_one():
+    from pyriemann.geometry.distance import distance_riemann
+
+    X, _, devices, subjects, _, _, _ = _make_benchmark()
+    masks = [MASKS[d] for d in devices]
+    transcended = transcend_covariances(X, masks)
+    matched = match_statistics_covariances(transcended, subjects)
+    assert matched.shape == transcended.shape
+    assert np.isfinite(matched).all()
+    for subject in sorted(set(subjects)):
+        rows = subjects == subject
+        blocks = matched[rows]
+        np.testing.assert_allclose(mean_riemann(blocks), np.eye(5), atol=1e-6)
+        squared = distance_riemann(blocks, np.eye(5)[None], squared=True)
+        np.testing.assert_allclose(np.sqrt(squared.mean()), 1.0, atol=1e-6)
+
+
+def test_transcended_mdm_requires_device():
+    X, y, _, _, _, _, _ = _make_benchmark()
+    with pytest.raises(ValueError, match="device"):
+        TranscendedMDM(masks=MASKS).fit(X, y)
+
+
+def test_transcended_mdm_fit_predict_without_subject():
+    X, y, devices, _, X_test, y_test, test_subjects = _make_benchmark()
+    clf = TranscendedMDM(masks=MASKS).fit(X, y, device=devices)
+    assert clf.predict(X_test[test_subjects == 3]).shape == (50,)
+    assert set(np.unique(clf.predict(X_test))) <= {0, 1}
+
+
+def test_transcended_mdm_beats_mdmm_under_subject_shift():
+    X, y, devices, subjects, X_test, y_test, test_subjects = _make_benchmark()
+    mdmm = MDMM(masks=MASKS).fit(X, y, device=devices)
+    transcended = TranscendedMDM(masks=MASKS).fit(X, y, device=devices, subject=subjects)
+    mdmm_acc = np.mean(_accuracy_per_subject(mdmm, X_test, y_test, test_subjects))
+    transcended_acc = np.mean(
+        _accuracy_per_subject(transcended, X_test, y_test, test_subjects)
+    )
+    assert transcended_acc >= 0.9
+    assert transcended_acc > mdmm_acc

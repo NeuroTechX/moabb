@@ -20,6 +20,7 @@ _LAZY_IMPORTS = {
     "SSVEP_MsetCCA": ".classification",
     "MDMM": ".cross_system",
     "RecentredMDMM": ".cross_system",
+    "TranscendedMDM": ".cross_system",
     "FM": ".features",
     "AugmentedDataset": ".features",
     "ExtendedSSVEPSignal": ".features",

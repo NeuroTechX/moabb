@@ -14,11 +14,22 @@ following Zanini et al. [Zanini2018]_, and then applies the same masked-mean
 classification. Recentering removes the subject-specific shift of the
 covariance distribution, which is the main obstacle when the training and
 test systems record different subjects.
+
+:class:`TranscendedMDM` does it the other way round [Rodrigues2021]_.
+Instead of cutting every trial down to the channels its system records, each
+covariance matrix is lifted up to the full channel union: the recorded
+block stays as it is, and the channels that system never saw get an
+identity matrix. Two trials from the same system keep exactly the same
+distance from each other after the lift, so nothing is lost within a
+system — but that only gives a common mathematical space to compare
+systems in. It does not recover the missing channels, and the distances
+between systems are only as meaningful as that construction makes them.
+The class centroids are then plain Riemannian means.
 """
 
 import numpy as np
 from pyriemann.classification import MDM
-from pyriemann.geometry.base import invsqrtm
+from pyriemann.geometry.base import invsqrtm, powm
 from pyriemann.geometry.distance import distance_riemann
 from pyriemann.geometry.mean import maskedmean_riemann, mean_riemann
 
@@ -164,4 +175,143 @@ class RecentredMDMM(MDMM):
         X = np.asarray(X)
         masks = [self.masks[self.target_]] * len(X)
         X = recenter_covariances(X, masks, np.zeros(len(X), dtype=int))
+        return super()._predict_distances(X)
+
+
+def transcend_covariances(covs, masks):
+    """Augment covariance matrices to the channel union, isometrically.
+
+    Each trial's covariance matrix only means something on the channels
+    its system records. It is lifted to the full channel union the way
+    Rodrigues et al. do [Rodrigues2021]_, Eq. (14): the recorded block
+    goes in as it is, and the channels that system never saw get an
+    identity matrix. The result is block diagonal, so it stays SPD as
+    long as the recorded block is. The identity is just white noise — no
+    signal is made up for the missing channels — and two trials from the
+    same system keep exactly the same distance after the lift. That only
+    says the lift is faithful within a system: it gives one mathematical
+    space to compare systems in, it does not recover the missing
+    channels.
+
+    Parameters
+    ----------
+    covs : ndarray, shape (n_trials, n_channels, n_channels)
+        Covariance matrices on the channel union, zero-filled on the
+        channels each trial's system does not record.
+    masks : sequence of ndarray, shape (n_channels,), dtype bool
+        Boolean mask of the recorded channels, one per trial.
+
+    Returns
+    -------
+    transcended : ndarray, shape (n_trials, n_channels, n_channels)
+        SPD covariance matrices on the full channel union.
+    """
+    covs = np.asarray(covs)
+    n_trials, n_channels, _ = covs.shape
+    transcended = np.zeros_like(covs)
+    for i in range(n_trials):
+        mask = np.asarray(masks[i], dtype=bool)
+        idx = np.flatnonzero(mask)
+        out = np.eye(n_channels)
+        out[np.ix_(idx, idx)] = _masked_block(covs[i], mask)
+        transcended[i] = out
+    return transcended
+
+
+def match_statistics_covariances(covs, groups):
+    """Match the statistics of covariance matrices by group.
+
+    This is a label-free bit of Riemannian Procrustes analysis
+    [Rodrigues2019]_, not the full procedure. For each group (a subject when
+    fitting, one subject/session when predicting) the matrices are
+    recentered by their Riemannian mean, so the group's mean becomes the identity,
+    then stretched — each matrix to the power ``1 / sigma``, where
+    ``sigma`` is how spread out the group is — so every group ends up
+    with dispersion one. It only uses the covariance matrices, never the
+    labels.
+
+    The rotation step is left out. It lines up the class means of one
+    system with another, and that needs labelled trials from the target
+    system. A held-out system has none at prediction time, so there is
+    nothing to line up against.
+
+    Parameters
+    ----------
+    covs : ndarray, shape (n_trials, n_channels, n_channels)
+        SPD covariance matrices, all on the same channel space.
+    groups : array-like, shape (n_trials,)
+        Group label of each trial, e.g. the subject it comes from.
+
+    Returns
+    -------
+    matched : ndarray, shape (n_trials, n_channels, n_channels)
+        Recentered and stretched covariance matrices.
+    """
+    covs = np.asarray(covs)
+    groups = np.asarray(groups)
+    n_channels = covs.shape[-1]
+    identity = np.eye(n_channels)
+    matched = np.zeros_like(covs)
+    for group in np.unique(groups):
+        idx = np.flatnonzero(groups == group)
+        blocks = covs[idx]
+        center = mean_riemann(blocks)
+        whitener = invsqrtm(center)
+        centered = np.stack([whitener @ cov @ whitener for cov in blocks])
+        squared_distances = distance_riemann(
+            centered, np.broadcast_to(identity, centered.shape), squared=True
+        )
+        dispersion = np.sqrt(np.mean(squared_distances))
+        if np.isfinite(dispersion) and dispersion > 0:
+            matched[idx] = np.stack([powm(cov, 1.0 / dispersion) for cov in centered])
+        else:
+            matched[idx] = centered
+    return matched
+
+
+class TranscendedMDM(MDM):
+    """Minimum distance to mean on dimensionality-transcended covariances.
+
+    Each trial is lifted to the full channel union first (see
+    :func:`transcend_covariances`): the recorded block stays, the rest is
+    an identity matrix. Trials from systems with different montages then
+    live in one SPD space, so a plain minimum distance to mean works,
+    with plain Riemannian class centroids. Nothing is thrown away, but
+    the lift only makes the systems comparable as maths: it does not
+    recover the missing channels, and the results have to show whether
+    the distances between systems mean anything.
+
+    With ``subject`` metadata at fit time, the statistics are also matched
+    per subject (recenter, then stretch the dispersion to
+    one) and the same is done to the test trials using their own unlabelled
+    mean and dispersion. Without it, only the lift is applied.
+
+    One catch: the test batch is matched as a single subject/session,
+    which is how :class:`~moabb.evaluations.CrossSubjectEvaluation`
+    scores a cross-system fold — one held-out subject/session per call —
+    so don't mix trials from several subjects in one ``predict`` call.
+    """
+
+    def __init__(self, masks=None, metric="riemann", n_jobs=1):
+        super().__init__(metric=metric, n_jobs=n_jobs)
+        self.masks = masks
+
+    def fit(self, X, y, *, device=None, subject=None):
+        if device is None:
+            raise ValueError("TranscendedMDM needs the `device` metadata.")
+        X, y = np.asarray(X), np.asarray(y)
+        self.target_ = _held_out(self.masks, device)
+        masks = [self.masks[d] for d in device]
+        X = transcend_covariances(X, masks)
+        self._match_statistics_ = subject is not None
+        if self._match_statistics_:
+            X = match_statistics_covariances(X, subject)
+        return super().fit(X, y)
+
+    def _predict_distances(self, X):
+        X = np.asarray(X)
+        masks = [self.masks[self.target_]] * len(X)
+        X = transcend_covariances(X, masks)
+        if self._match_statistics_:
+            X = match_statistics_covariances(X, np.zeros(len(X), dtype=int))
         return super()._predict_distances(X)
