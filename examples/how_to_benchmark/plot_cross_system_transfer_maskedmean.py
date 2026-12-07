@@ -25,7 +25,10 @@ that are only partially observed. We will:
 2. describe the channels recorded by each system with a mask matrix;
 3. estimate covariance matrices at the sampling rate of each system;
 4. estimate class centroids with a masked mean of the covariance matrices;
-5. compare this classifier with two simpler ways of handling missing channels.
+5. compare this classifier with two simpler ways of handling missing channels;
+6. recenter each subject's covariance matrices by their Riemannian mean
+   before estimating the centroids, and compare that recentred classifier
+   with the plain masked-mean one.
 """
 
 # Author: Quentin Barthélemy
@@ -39,8 +42,6 @@ from matplotlib.colors import ListedColormap
 from matplotlib.lines import Line2D
 from pyriemann.classification import MDM
 from pyriemann.estimation import Covariances
-from pyriemann.geometry.distance import distance_riemann
-from pyriemann.geometry.mean import maskedmean_riemann
 from sklearn import config_context
 from sklearn.base import BaseEstimator, TransformerMixin
 from sklearn.model_selection import LeaveOneGroupOut
@@ -50,6 +51,7 @@ from moabb.datasets.compound_dataset import CompoundDataset
 from moabb.datasets.fake import FakeDataset
 from moabb.evaluations import CrossSubjectEvaluation
 from moabb.paradigms import LeftRightImagery
+from moabb.pipelines.cross_system import MDMM, RecentredMDMM
 
 
 ###############################################################################
@@ -285,42 +287,26 @@ class TrialCovariances(Covariances):
 # in the zero-filled channels.
 
 
-class MDMM(MDM):
-    """Minimum distance to masked Riemannian mean.
-
-    ``masks`` maps each device to its boolean mask on the channel union. The
-    mask applied at prediction is the one of the held-out device.
-    """
-
-    def __init__(self, masks=None, metric="riemann", n_jobs=1):
-        super().__init__(metric=metric, n_jobs=n_jobs)
-        self.masks = masks
-
-    def _mask(self, system):
-        """Semi-orthogonal mask matrix of a system."""
-        return np.eye(len(self.masks[system]))[:, self.masks[system]]
-
-    def fit(self, X, y, *, device=None):
-        if device is None:
-            raise ValueError("MDMM needs the `device` metadata.")
-        X, y = np.asarray(X), np.asarray(y)
-        self.classes_ = np.unique(y)
-        self.target_ = held_out(self.masks, device)
-        masks = [self._mask(d) for d in device]
-        self.covmeans_ = np.stack(
-            [
-                maskedmean_riemann(X[y == c], [m for m, yi in zip(masks, y) if yi == c])
-                for c in self.classes_
-            ]
-        )
-        return self
-
-    def _predict_distances(self, X):
-        mask = self._mask(self.target_)
-        maskedX = mask.T @ np.asarray(X) @ mask
-        return np.stack(
-            [distance_riemann(maskedX, mask.T @ G @ mask) for G in self.covmeans_], axis=1
-        )
+###############################################################################
+# Recentering by subject
+# ----------------------
+#
+# The masked-mean MDM above still mixes subjects: each subject's covariance
+# matrices sit in a different place on the manifold, so a class centroid
+# averages over subject shifts as well as over classes. Zanini et al. [3]_
+# remove that shift before classifying: each subject's covariance matrices
+# are whitened by the inverse square root of their Riemannian mean, so the
+# subject's mean becomes the identity matrix. The class centroids are then
+# estimated from recentered matrices, and a held-out subject's trials are
+# recentered by their own (unlabelled) mean before they are classified.
+# Recentering is unsupervised — it uses only the covariance matrices, never
+# the labels — and it is applied on the channels each subject's system
+# records, so the masks still apply exactly as above.
+#
+# :class:`~moabb.pipelines.cross_system.RecentredMDMM` needs the ``subject``
+# metadata at fit time as well as ``device``, so both are requested here.
+# At prediction it recenters the test batch as one subject/session, which is
+# how :class:`~moabb.evaluations.CrossSubjectEvaluation` scores a fold.
 
 
 ###############################################################################
@@ -337,8 +323,9 @@ class MDMM(MDM):
 # montages of the systems are known in advance, so the common channels are
 # given to the pipeline as a parameter.
 #
-# Note that none of these three methods applies a recentering of the
-# covariances by subject.
+# Note that the two baselines and the plain masked-mean MDM do not apply a
+# recentering of the covariances by subject; only the recentred classifier
+# below does.
 
 
 class ChannelSelector(TransformerMixin, BaseEstimator):
@@ -358,6 +345,9 @@ common = np.flatnonzero(np.all(list(system_masks.values()), axis=0))
 
 with config_context(enable_metadata_routing=True):
     mdmm = MDMM(masks=system_masks).set_fit_request(device=True)
+    recentred_mdmm = RecentredMDMM(masks=system_masks).set_fit_request(
+        device=True, subject=True
+    )
 
 pipelines = {
     "Zero-filled MDM": make_pipeline(channel_union(), TrialCovariances("oas"), MDM()),
@@ -365,6 +355,9 @@ pipelines = {
         channel_union(), TrialCovariances("scm"), ChannelSelector(common), MDM()
     ),
     "Masked-mean MDM": make_pipeline(channel_union(), TrialCovariances("scm"), mdmm),
+    "Recentred masked-mean MDM": make_pipeline(
+        channel_union(), TrialCovariances("scm"), recentred_mdmm
+    ),
 }
 
 
@@ -372,7 +365,7 @@ pipelines = {
 # Channels used by each cross-system classifier
 # ---------------------------------------------
 #
-# When the target system is held out, the three classifiers do not use the
+# When the target system is held out, the four classifiers do not use the
 # same channels, neither to train on the source systems nor to predict the
 # target trials:
 #
@@ -411,6 +404,10 @@ channel_usage = {
         channel_groups(source_masks.all(axis=0) & target_mask, nowhere),
     ),
     "Masked-mean MDM": (
+        channel_groups(source_masks.any(axis=0), nowhere),
+        channel_groups(target_mask, nowhere),
+    ),
+    "Recentred masked-mean MDM": (
         channel_groups(source_masks.any(axis=0), nowhere),
         channel_groups(target_mask, nowhere),
     ),
@@ -478,7 +475,7 @@ print(
 # Inspect paired target results
 # -----------------------------
 #
-# Each thin line below connects the three pipelines on the same target subject
+# Each thin line below connects the four pipelines on the same target subject
 # and session. The diamonds show pipeline means.
 #
 # Do not interpret the ranking produced by ``FakeDataset``: its labels contain
@@ -492,7 +489,7 @@ paired = target_results.pivot(
 )
 order = list(pipelines)
 scores = paired[order].dropna().to_numpy()
-colors = ["#4C78A8", "#F58518", "#54A24B"]
+colors = ["#4C78A8", "#F58518", "#54A24B", "#E45756"]
 positions = np.arange(len(order))
 offsets = np.linspace(-0.06, 0.06, len(scores))
 
@@ -604,3 +601,8 @@ plt.show()
 #        Geodesically-convex optimization for averaging partially observed
 #        covariance matrices. *Asian Conference on Machine Learning (ACML)*,
 #        417-432. https://hal.archives-ouvertes.fr/hal-02984423
+# .. [3] Zanini, P., Congedo, M., Jutten, C., Said, S., & Berthoumieu, Y.
+#        (2018). Transfer Learning: A Riemannian Geometry Framework With
+#        Applications to Brain-Computer Interfaces. *IEEE Transactions on
+#        Biomedical Engineering*, 65(5), 1107-1116.
+#        https://doi.org/10.1109/TBME.2017.2742541
