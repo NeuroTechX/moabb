@@ -115,6 +115,7 @@ Requirements
 
 Bugs
 ~~~~
+- :class:`moabb.datasets.Dreyer2023` and :class:`moabb.datasets.Dreyer2023A` no longer return subject 13's sixth run (``R6online``), from either the NEMAR store or OSF: in the authors' archive (Zenodo 10.5281/zenodo.8089820 and its two earlier versions) its file, ``A13_R6_onlineT.gdf``, contains the EEG of subject 14's third run under a different label sequence, so subject 13 now has 5 runs and 200 trials instead of 6 and 240, and ``Total_trials`` in the imagery summary table is 14280 for :class:`moabb.datasets.Dreyer2023A` and 20760 for :class:`moabb.datasets.Dreyer2023` (by `Bruno Aristimunha`_).
 - Skip recordings shorter than one window in :class:`~moabb.paradigms.FixedIntervalWindowsProcessing` instead of raising ``TypeError: object of type 'NoneType' has no len()``.
 - Fix :class:`moabb.paradigms.MotorImagery` raising ``TypeError`` when ``events`` is given without ``n_classes``, and keeping the class count of the first dataset when later datasets have a different number of classes.
 - Fix :class:`moabb.datasets.compound_dataset.CompoundDataset` labelling trials with the first dataset's event names, which silently swapped labels or raised ``KeyError`` when datasets use different trigger codes (by `ptlnextdoor`_).
