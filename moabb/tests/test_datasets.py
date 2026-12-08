@@ -1161,6 +1161,20 @@ class TestCompoundDataset:
         expected_runs_number = self.n_runs if runs is None else 1
         assert len(data[1]["0"]) == expected_runs_number
 
+    def test_runs_filter_without_sessions(self):
+        """Runs are selected even when every session is kept."""
+        subjects_list = [(self.ds, 1, None, "0")]
+        compound_data = CompoundDataset(
+            subjects_list, code="CompoundDataset-test", interval=[0, 1]
+        )
+
+        data = compound_data.get_data()[1]
+
+        assert {k: list(v) for k, v in data.items() if k != "data_origin"} == {
+            "0": ["0"],
+            "1": ["0"],
+        }
+
     def test_get_data_invalid_subject(self):
         """Test that requesting data for a non-existing subject raises ValueError"""
         subjects_list = [(self.ds, 1, None, None)]
