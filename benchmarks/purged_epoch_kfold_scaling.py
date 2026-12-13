@@ -6,6 +6,7 @@ Run from a MOABB checkout:
 The reference reproduces the previous per-recording/per-fold implementation.
 Both paths use the same exact half-open interval overlap predicate.
 """
+
 from __future__ import annotations
 
 import argparse
