@@ -79,8 +79,11 @@ def benchmark_size(
     groups = make_groups(n_samples, n_runs, seed)
     X = np.empty(n_samples, dtype=np.uint8)
 
-    reference = lambda: reference_split(groups, n_splits)
-    optimized = lambda: list(PurgedEpochKFold(n_splits).split(X, groups=groups))
+    def reference():
+        return reference_split(groups, n_splits)
+
+    def optimized():
+        return list(PurgedEpochKFold(n_splits).split(X, groups=groups))
 
     expected = reference()
     actual = optimized()
