@@ -1,40 +1,39 @@
-# PurgedEpochKFold scaling follow-up — 2026-12-13
+# PurgedEpochKFold — chronological boundary audit (2026-12-13)
 
-A CPU-only source-equivalent benchmark compares the previous per-recording/per-fold split implementation with the new single-sort, fold-boundary purge implementation. Both use the same exact half-open overlap predicate and are required to produce identical train/test indices before timings are accepted.
+## Independent correctness and scaling check
 
-## Local source-equivalent measurement
+A source-equivalent NumPy CPU audit compared the previous sorted-prefix overlap algorithm, the proposed one-sort boundary algorithm, and an independent dense interval-intersection oracle. It used randomized shuffled recordings (1–8), 2–8 folds, tied starts, nested/overlapping intervals and offsets near both int64 limits, without overflowing interval endpoints.
 
-Environment: Python 3.13, NumPy 2.3.5, CPU backend, one pinned CPU core. Synthetic data uses 16 recordings, 5 folds, random integer sample starts, and interval lengths in [1, 512]. Each cell is the median of 15 alternating paired runs.
+- 1,000 randomized input cases, 5,023 folds, 463,272 epoch/fold membership comparisons.
+- All train and test index arrays agreed across all three algorithms.
+- This isolates interval membership; it is not an execution of the full MOABB class (input parsing, class support checks, and public API integration are outside the local audit).
 
-| Epochs | Previous implementation | New implementation | Speedup |
-|---:|---:|---:|---:|
-| 10,000 | 3.168 ms | 1.334 ms | 2.376x |
-| 50,000 | 13.452 ms | 7.937 ms | 1.695x |
-| 100,000 | 26.577 ms | 16.339 ms | 1.627x |
-| 200,000 | 48.784 ms | 31.985 ms | 1.525x |
+For 100,000 intervals and five folds, NumPy 2.3.5 CPU, nine alternating paired timings per recording count (median milliseconds; interval inputs already parsed):
 
-All four sizes produced identical train/test indices for all five folds. The measured advantage narrows as the dataset grows because the new algorithm still pays for one global lexicographic sort and materializes per-fold masks; the important result is that it avoids repeatedly sorting and searching the same recordings for each fold.
+| Recordings | Previous | Boundary | Speedup |
+| ---: | ---: | ---: | ---: |
+| 16 | 21.253 | 17.883 | 1.19x |
+| 128 | 38.800 | 18.602 | 2.09x |
+| 512 | 102.220 | 18.111 | 5.64x |
 
-These timings are from source-equivalent local implementations, **not** from executing the added benchmark script inside the exact MOABB checkout. They are not CI timings and do not imply a universal speedup across machines or recording distributions.
+Each timed case first passed exact train/test equality. These synthetic, source-equivalent measurements exclude input parsing, are not native CI results, and do not guarantee a speedup on other recording distributions.
 
-## Reproduction in a MOABB checkout
+## Reproduction using the actual class
 
-Run:
+The existing `benchmarks/purged_epoch_kfold_scaling.py` script imports the checkout's implementation, checks exact fold equality, includes input parsing, and reports its own timings. Run separately at each recording count (the data generator and timing boundary differ from the independent audit above):
 
 ```bash
-python benchmarks/purged_epoch_kfold_scaling.py
+python benchmarks/purged_epoch_kfold_scaling.py --sizes 100000 --runs 16 --repeats 9
+python benchmarks/purged_epoch_kfold_scaling.py --sizes 100000 --runs 128 --repeats 9
+python benchmarks/purged_epoch_kfold_scaling.py --sizes 100000 --runs 512 --repeats 9
 ```
-
-The script imports the actual `PurgedEpochKFold` implementation from the checkout, runs the previous algorithm as a reference, asserts exact fold-index equality, and reports Python/NumPy versions plus paired timings. The default sizes are 10k, 50k, 100k, and 200k epochs.
 
 ## Correctness and complexity
 
-- The old and new algorithms share the same exact half-open interval predicate.
-- Per-recording chronological ordering is preserved, including equal-start stable ordering.
-- Each fold's purge decision uses the first held-out start for earlier intervals and the maximum held-out stop for later intervals; this is sufficient because each train interval is constrained to one side of the chronological held-out block within its own recording.
-- The implementation uses (O(N log N + K N)) time and (O(N + R K)) auxiliary memory for (N) epochs, (R) recordings and (K) folds; it does not materialize an (N 	imes N) overlap matrix.
-- Randomized dense-oracle tests cover ties, nested intervals, multiple recordings, near-int64 coordinates, and exact touching boundaries.
+For a chronologically ordered held-out block, an earlier interval overlaps some held-out interval iff its stop is strictly greater than the first held-out start. A later interval overlaps iff its start is strictly less than the maximum held-out stop. The strict inequalities implement half-open intervals, including touching boundaries. Equal starts preserve stable ordering. One global lexicographic sort followed by fold boundary summaries and masks uses O(N log N + KN) time and O(N + RK) auxiliary memory, excluding materialized fold outputs (N epochs, R recordings, K folds).
 
-## Current CI caveat
+This only addresses overlap of declared epoch extraction windows; it does not establish absence of continuous-signal preprocessing leakage.
 
-The 2026-12-13 full MOABB test job ran 6,179 tests successfully and 1,231 were skipped, but failed five existing evaluation tests under scikit-learn 1.10.0. The same base commit's 2026-12-07 test matrix passed with scikit-learn 1.9.1. The failures concern OAS grid-search behavior and estimator repr call counts in `tests/test_evaluations.py`; the new PurgedEpochKFold boundary tests passed. This is dependency-version drift outside the changed splitter files and should be independently triaged rather than hidden or attributed to this algorithm patch.
+## CI caveat
+
+The most recent inspected PR head `971b817` has a failed Test workflow (run 49104841083). Python 3.13 with scikit-learn 1.10.0 reported 6,179 passed, 5 failed and 1,231 skipped. The failures are existing OAS grid-search and estimator repr-count tests in `test_evaluations.py`. The base commit's December 7 run passed under scikit-learn 1.9.1. Dependency drift is a plausible explanation, not a controlled same-version base comparison. The latest Link Check workflow also failed. No full green CI or maintainer approval is claimed.
