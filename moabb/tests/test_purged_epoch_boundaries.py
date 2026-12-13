@@ -20,7 +20,9 @@ def test_chronological_boundary_purge_matches_dense_oracle(shift, n_splits):
         lengths[0] = 110
         for j in range(size):
             groups[offset + j] = (
-                (run, "session", "run"), int(starts[j]) + shift, int(lengths[j])
+                (run, "session", "run"),
+                int(starts[j]) + shift,
+                int(lengths[j]),
             )
         offset += size
     groups = groups[rng.permutation(len(groups))]

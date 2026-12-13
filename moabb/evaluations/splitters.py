@@ -1597,8 +1597,7 @@ class PurgedEpochKFold(GroupsConsumerMixin, BaseCrossValidator):
         )
         fold_ids = np.empty(n_samples, dtype=np.intp)
         fold_ids[order] = np.repeat(
-            np.tile(folds, len(counts)),
-            np.diff(np.append(boundaries, n_samples)),
+            np.tile(folds, len(counts)), np.diff(np.append(boundaries, n_samples))
         )
 
         n_required = len(np.unique(y)) if y is not None else 0
