@@ -115,6 +115,7 @@ Requirements
 
 Bugs
 ~~~~
+- Fix the licence recorded for :class:`moabb.datasets.Zhou2016` (``CC0-1.0``, as registered for the authors' figshare deposit, instead of ``CC-BY-4.0``) and the DOI in the module docstring, which pointed to another article (by `Bruno Aristimunha`_).
 - Skip recordings shorter than one window in :class:`~moabb.paradigms.FixedIntervalWindowsProcessing` instead of raising ``TypeError: object of type 'NoneType' has no len()``.
 - Fix :class:`moabb.paradigms.MotorImagery` raising ``TypeError`` when ``events`` is given without ``n_classes``, and keeping the class count of the first dataset when later datasets have a different number of classes.
 - Fix :class:`moabb.datasets.compound_dataset.CompoundDataset` labelling trials with the first dataset's event names, which silently swapped labels or raised ``KeyError`` when datasets use different trigger codes (by `ptlnextdoor`_).
