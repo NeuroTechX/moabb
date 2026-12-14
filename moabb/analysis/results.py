@@ -87,8 +87,12 @@ def _plain_classifier_pipeline(clf, process):
     scalars = (type(None), bool, int, float, str, bytes, types.FunctionType)
     options = clf.get_params(deep=False)
     steps = options["steps"]
+    # scikit-learn 1.10 defaults Pipeline.transform_input to ("X_val",).
     if type(steps) is not list or any(
-        type(v) not in scalars for k, v in options.items() if k != "steps"
+        type(v) not in scalars
+        and not (type(v) is tuple and all(type(s) is str for s in v))
+        for k, v in options.items()
+        if k != "steps"
     ):
         return False
     for entry in steps:
