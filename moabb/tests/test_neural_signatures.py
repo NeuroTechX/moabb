@@ -267,6 +267,17 @@ def test_handler_tuple_structure():
         assert callable(handler[0]) and callable(handler[1])
 
 
+def test_ssvep_frequencies_from_event_names():
+    """Regression: SSVEP frequencies come from event names, not event codes."""
+    from moabb.analysis.neural_signatures import _load_and_compute
+
+    ds = _make_dataset(_PARADIGM_CONFIGS["ssvep"])
+    sig, _, _ = _load_and_compute(
+        ds, [1], compute_ssvep_signature, plot_ssvep_interactive
+    )
+    assert sig.data["stimulus_frequencies"] == [13.0, 15.0]
+
+
 @pytest.mark.parametrize("paradigm", _PARADIGM_IDS)
 def test_head_svg_present_all_paradigms(paradigm):
     """Regression: head SVG diagram must appear for every paradigm."""
