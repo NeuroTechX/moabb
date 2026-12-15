@@ -480,6 +480,7 @@ def _snr_spectrum(
 def compute_ssvep_signature(
     epochs: mne.Epochs,
     stimulus_frequencies: list[float] | None = None,
+    *,
     label_map: dict[str, str] | None = None,
 ) -> NeuralSignatureData:
     """Compute SSVEP PSD and SNR at stimulus frequencies (MNE tutorial approach).
