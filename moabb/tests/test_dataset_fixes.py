@@ -20,7 +20,10 @@ from moabb.datasets.mainsah2025 import _parse_manifest
 from moabb.datasets.schirrmeister2017 import Schirrmeister2017
 from moabb.datasets.ssvep_chen2017 import Chen2017SingleFlicker
 from moabb.datasets.ssvep_mamem import MAMEM1
-from moabb.datasets.yang2025 import Yang2025, _scale_unrecognized_signal_units
+from moabb.datasets.yang2025 import (
+    Yang2025,
+    _scale_unrecognized_signal_units,
+)
 
 
 def _fake_bciexp(n_channels=3, n_samples=4, n_trials=5):
@@ -319,7 +322,7 @@ def test_kaneshiro2015_valid_for_declared_paradigm():
 
 
 def test_yang2025_scales_only_unrecognized_signal_units():
-    """Unknown BDF microvolt units are converted once; recognized and stim channels stay intact."""
+    """Convert unknown BDF microvolt units once, preserving recognized and stim channels."""
     info = mne.create_info(
         ["EEG_unknown", "ECG_unknown", "EOG_known", "STI 014"],
         sfreq=100.0,
