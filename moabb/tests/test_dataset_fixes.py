@@ -20,7 +20,7 @@ from moabb.datasets.mainsah2025 import _parse_manifest
 from moabb.datasets.schirrmeister2017 import Schirrmeister2017
 from moabb.datasets.ssvep_chen2017 import Chen2017SingleFlicker
 from moabb.datasets.ssvep_mamem import MAMEM1
-from moabb.datasets.yang2025 import Yang2025
+from moabb.datasets.yang2025 import Yang2025, _scale_unrecognized_signal_units
 
 
 def _fake_bciexp(n_channels=3, n_samples=4, n_trials=5):
@@ -316,3 +316,28 @@ def test_kaneshiro2015_valid_for_declared_paradigm():
         assert paradigm.used_events(dataset) == dataset.event_id
     # The old declaration was broken: P300 requires Target/NonTarget.
     assert not P300().is_valid(dataset)
+
+
+def test_yang2025_scales_only_unrecognized_signal_units():
+    """Unknown BDF microvolt units are converted once; recognized and stim channels stay intact."""
+    info = mne.create_info(
+        ["EEG_unknown", "ECG_unknown", "EOG_known", "STI 014"],
+        sfreq=100.0,
+        ch_types=["eeg", "ecg", "eog", "stim"],
+    )
+    data = np.full((4, 20), 5.0)
+    raw = mne.io.RawArray(data.copy(), info, verbose=False)
+    raw._orig_units = {
+        "EEG_unknown": "n/a",
+        "ECG_unknown": "n/a",
+        "EOG_known": "µV",
+        "STI 014": "n/a",
+    }
+
+    returned = _scale_unrecognized_signal_units(raw)
+
+    assert returned is raw
+    np.testing.assert_allclose(raw.get_data(picks=["EEG_unknown"]), 5e-6)
+    np.testing.assert_allclose(raw.get_data(picks=["ECG_unknown"]), 5e-6)
+    np.testing.assert_allclose(raw.get_data(picks=["EOG_known"]), 5.0)
+    np.testing.assert_allclose(raw.get_data(picks=["STI 014"]), 5.0)
