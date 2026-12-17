@@ -288,12 +288,9 @@ class Yang2025(BaseDataset):
 
             raw = mne.io.read_raw_bdf(str(data_bdf), preload=True, verbose=False)
 
-            # Some Neuracle BDF headers encode microvolts as ?V, which
-            # MNE reports as an unrecognized unit ("n/a"). Scale only those
-            # signal channels; recognized units are already handled by MNE.
-            _scale_unrecognized_signal_units(raw)
-
-            # Set proper channel types for non-EEG channels
+            # Set proper channel types before unit conversion so ECG and EOG
+            # channels are included alongside EEG, while stimulus channels
+            # remain untouched.
             type_mapping = {
                 ch: self._CH_TYPE_MAP[ch]
                 for ch in raw.ch_names
@@ -301,6 +298,11 @@ class Yang2025(BaseDataset):
             }
             if type_mapping:
                 raw.set_channel_types(type_mapping)
+
+            # Some Neuracle BDF headers encode microvolts as ?V, which
+            # MNE reports as an unrecognized unit ("n/a"). Scale only those
+            # signal channels; recognized units are already handled by MNE.
+            _scale_unrecognized_signal_units(raw)
 
             # Read trial events from the separate evt.bdf
             annots = mne.read_annotations(str(evt_bdf))
