@@ -30,6 +30,26 @@ from .metadata.schema import (
 
 log = logging.getLogger(__name__)
 
+
+def _scale_unrecognized_signal_units(raw):
+    """Convert unrecognized BDF signal channels from microvolts to volts.
+
+    Some Neuracle BDF headers encode the microvolt unit as ?V. MNE
+    preserves those physical values but cannot infer the prefix, recording
+    them as unit n/a. Recognized channels are already converted by MNE
+    and must not be scaled again. Stimulus channels are never modified.
+    """
+    original_units = getattr(raw, "_orig_units", {})
+    picks = [
+        idx
+        for idx, name in enumerate(raw.ch_names)
+        if original_units.get(name) == "n/a"
+        and raw.get_channel_types(picks=[idx])[0] in ("eeg", "ecg", "eog")
+    ]
+    if picks:
+        raw._data[picks] *= 1e-6
+    return raw
+
 # Figshare download URL for the single ZIP archive.
 _ZIP_URL = "https://ndownloader.figshare.com/files/51001884"
 _ZIP_MD5 = "e5384a58ac51b0d0c78a28a500185479"
@@ -268,11 +288,10 @@ class Yang2025(BaseDataset):
 
             raw = mne.io.read_raw_bdf(str(data_bdf), preload=True, verbose=False)
 
-            # Neuracle BDF files use "nV" (nanovolts) as physical dimension,
-            # which MNE does not recognize — values are treated as Volts.
-            # Scale all signal channels from nV to V.
-            picks = mne.pick_types(raw.info, eeg=True, ecg=True, eog=True)
-            raw._data[picks] *= 1e-9
+            # Some Neuracle BDF headers encode microvolts as ?V, which
+            # MNE reports as an unrecognized unit ("n/a"). Scale only those
+            # signal channels; recognized units are already handled by MNE.
+            _scale_unrecognized_signal_units(raw)
 
             # Set proper channel types for non-EEG channels
             type_mapping = {
