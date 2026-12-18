@@ -127,6 +127,7 @@ Bugs
 - Fix the licence recorded for :class:`moabb.datasets.Zhou2016` (``CC0-1.0``, as registered for the authors' figshare deposit, instead of ``CC-BY-4.0``) and the DOI in the module docstring, which pointed to another article (:gh:`1418` by `Bruno Aristimunha`_).
 - Fix the neural signature of SSVEP datasets, which read the SNR and drew the marker lines at the integer event codes instead of the stimulus frequencies.
 - Fix :class:`~moabb.evaluations.splitters.WithinSessionSplitter` and :class:`~moabb.evaluations.splitters.WithinSubjectSplitter` ``get_n_splits`` disagreeing with ``split`` for inner CVs whose fold count depends on the data (e.g. ``LeaveOneGroupOut``, ``LeaveOneOut``) and raising ``TypeError`` for callable ``cv_kwargs``.
+- Fix ``ValueError: could not broadcast input array`` when a filter-bank paradigm such as :class:`~moabb.paradigms.FilterBankLeftRightImagery` uses ``match_all`` with ``channel_merge_strategy="union"`` (by `ptlnextdoor`_).
 - Fix :class:`moabb.datasets.preprocessing.RawToEpochs` with ``interpolate_missing_channels=True`` raising ``RuntimeError`` on a recording that is not preloaded (by `ptlnextdoor`_).
 - Skip runs without trial annotations in :class:`~moabb.datasets.preprocessing.SetRawAnnotations` when the recording has no stim channel, instead of raising ``ValueError: Could not find any of the events you specified.`` (by `ptlnextdoor`_).
 - Skip recordings shorter than one window in :class:`~moabb.paradigms.FixedIntervalWindowsProcessing` instead of raising ``TypeError: object of type 'NoneType' has no len()``.

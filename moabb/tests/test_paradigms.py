@@ -1900,3 +1900,23 @@ def test_compound_dataset_uses_each_subject_event_codes():
     )
     _, y_c, _ = paradigm.get_data(comp, [2])
     assert list(y_c) == list(y_b)
+
+
+def test_filterbank_union_match_all_interpolates_each_band():
+    ds1 = FakeDataset(
+        paradigm="imagery",
+        event_list=["left_hand", "right_hand"],
+        channels=["C3", "Cz", "Fz"],
+        sfreq=128,
+    )
+    ds2 = FakeDataset(
+        paradigm="imagery",
+        event_list=["left_hand", "right_hand"],
+        channels=["C3", "C4", "Cz"],
+        sfreq=128,
+    )
+    paradigm = FilterBankLeftRightImagery(filters=[[8, 12], [12, 30]])
+    paradigm.match_all([ds1, ds2], channel_merge_strategy="union")
+    X, _, _ = paradigm.get_data(ds1, subjects=[1])
+    assert X.shape[1] == 4  # union of C3, Cz, Fz, C4
+    assert X.shape[-1] == 2  # two filter bands

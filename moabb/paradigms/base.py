@@ -633,15 +633,10 @@ class BaseProcessing(metaclass=MoabbMetaClass):
                             continue
                         if not getattr(raw, "preload", False):
                             raw.load_data()
-                        orig_data = raw._data.copy()
                         for idx, tail in enumerate(tail_pipelines):
-                            if idx > 0:
-                                raw._data[:] = orig_data
-                            r = (
-                                raw.copy()
-                                if return_raws and idx < len(tail_pipelines) - 1
-                                else raw
-                            )
+                            # Copy per band: a tail may change the channel count
+                            # (interpolation), which an in-place data reset cannot undo.
+                            r = raw.copy() if idx < len(tail_pipelines) - 1 else raw
                             data[idx][subj][sess][run_id] = tail.transform(r)
         else:
             data = [
