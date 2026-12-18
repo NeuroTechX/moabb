@@ -711,9 +711,14 @@ class SetRawAnnotations(FixedTransformer):
                     "No stim channel nor annotations found, skipping setting annotations."
                 )
                 return raw
-            events, _ = mne.events_from_annotations(
-                raw, event_id=_annotation_event_id(self.event_id), verbose=False
-            )
+            try:
+                events, _ = mne.events_from_annotations(
+                    raw, event_id=_annotation_event_id(self.event_id), verbose=False
+                )
+            except ValueError as e:
+                if str(e) != "Could not find any of the events you specified.":
+                    raise
+                events = np.zeros((0, 3), dtype="int32")
         else:
             events = mne.find_events(
                 raw, stim_channel=stim_channels, shortest_event=0, verbose=False
@@ -1005,8 +1010,10 @@ class RawToEpochs(FixedTransformer):
             picks = pick_channels_for_modalities(raw.info, self.return_all_modalities)
         else:
             available_channels = raw.info["ch_names"]
-            if self.interpolate_missing_channels:
-                missing_channels = list(set(self.channels).difference(available_channels))
+            missing_channels = list(set(self.channels).difference(available_channels))
+            if self.interpolate_missing_channels and missing_channels:
+                # add_reference_channels and interpolate_bads need loaded data
+                raw.load_data()
 
                 # Remove montage before adding channels to avoid
                 # "Location for this channel is unknown" warning,
