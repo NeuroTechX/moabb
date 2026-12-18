@@ -711,9 +711,14 @@ class SetRawAnnotations(FixedTransformer):
                     "No stim channel nor annotations found, skipping setting annotations."
                 )
                 return raw
-            events, _ = mne.events_from_annotations(
-                raw, event_id=_annotation_event_id(self.event_id), verbose=False
-            )
+            try:
+                events, _ = mne.events_from_annotations(
+                    raw, event_id=_annotation_event_id(self.event_id), verbose=False
+                )
+            except ValueError as e:
+                if str(e) != "Could not find any of the events you specified.":
+                    raise
+                events = np.zeros((0, 3), dtype="int32")
         else:
             events = mne.find_events(
                 raw, stim_channel=stim_channels, shortest_event=0, verbose=False
