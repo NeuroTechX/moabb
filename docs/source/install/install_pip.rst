@@ -25,4 +25,8 @@ For example, to install all the optional dependencies.
 
    pip install moabb[deeplearning,carbonemission,docs]
 
+For Riemannian deep learning pipelines on covariance (SPD) matrices, such as
+SPDNet, TSMNet or Tensor-CSPNet, see `SPD Learn <https://spdlearn.org/>`__,
+which works with MOABB datasets.
+
 See the issue at Github if you have a problem.

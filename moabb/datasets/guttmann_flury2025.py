@@ -55,6 +55,11 @@ _DOI = "10.1038/s41597-025-04861-9"
 # Event mappings per paradigm family.
 _MI_ME_EVENTS = {"left_hand": 1, "right_hand": 2}
 
+# Trig marks fixation onset; the left/right cue follows 2.18 s later on average,
+# so the MI/ME default epoch starts at the cue and spans the 4 s task period
+# (issue #1416).
+_MI_ME_INTERVAL = [2.18, 6.18]
+
 # SSVEP: 4 frequencies at 4 spatial positions.
 # Actual frequencies from the E-Prime sync CSV: 10, 11, 12, 13 Hz.
 _SSVEP_EVENTS = {"10.0": 1, "11.0": 2, "12.0": 3, "13.0": 4}
@@ -577,6 +582,9 @@ class GuttmannFlury2025_MI(BaseDataset):
 
     Each MI/ME session has 40 trials (20 left, 20 right). Trial
     structure: 2 s fixation + 4 s imagery/execution + 1-1.5 s rest.
+    The ``Trig`` marker fires at fixation onset, about 2.18 s before the
+    left/right cue, so the default epoch interval ``[2.18, 6.18]`` starts
+    at the cue and covers the 4 s task period.
 
     The data is hosted on Zenodo (re-hosted from Synapse with EEG
     converted from CSV to BDF format).
@@ -670,7 +678,7 @@ class GuttmannFlury2025_MI(BaseDataset):
             sessions_per_subject=3,
             events=dict(_MI_ME_EVENTS),
             code="GuttmannFlury2025-MI",
-            interval=[0, 4],
+            interval=list(_MI_ME_INTERVAL),
             paradigm="imagery",
             doi=_DOI,
             selected_subjects=subjects,
@@ -778,7 +786,7 @@ class GuttmannFlury2025_ME(BaseDataset):
             sessions_per_subject=3,
             events=dict(_MI_ME_EVENTS),
             code="GuttmannFlury2025-ME",
-            interval=[0, 4],
+            interval=list(_MI_ME_INTERVAL),
             paradigm="imagery",
             doi=_DOI,
             selected_subjects=subjects,
