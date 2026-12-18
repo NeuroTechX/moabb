@@ -668,17 +668,18 @@ class BaseProcessing(metaclass=MoabbMetaClass):
                     proc = [data_i[subject][session][run] for data_i in data]
 
                     if additional_metadata:
-                        ext_metadata = [
-                            dataset.get_additional_metadata(
-                                subject=subject, session=session, run=run
-                            )
-                        ] * len(process_pipelines)
-
-                        if isinstance(additional_metadata, list):
-                            ext_metadata = [
-                                dm[["session", "subject", "run"] + additional_metadata]
-                                for dm in ext_metadata
-                            ]
+                        dm = dataset.get_additional_metadata(
+                            subject=subject, session=session, run=run
+                        )
+                        if isinstance(dm, pd.DataFrame):
+                            # keep only the trials the paradigm epochs
+                            dm = dm[dm["trial_type"].isin(self.used_events(dataset))]
+                            dm = dm.reset_index(drop=True)
+                            if isinstance(additional_metadata, list):
+                                dm = dm[
+                                    ["session", "subject", "run"] + additional_metadata
+                                ]
+                        ext_metadata = [dm] * len(process_pipelines)
                     else:
                         ext_metadata = [None] * len(process_pipelines)
 
@@ -742,12 +743,15 @@ class BaseProcessing(metaclass=MoabbMetaClass):
                         if additional_metadata:
                             # extend the metadata according to the filters
 
-                            dmeta_ext = (
-                                ext_metadata[0].copy()
-                                if isinstance(ext_metadata[0], pd.DataFrame)
-                                else pd.DataFrame()
-                            )
-                            metadata[-1] = dmeta_ext
+                            # datasets without extra metadata keep the default columns
+                            if isinstance(ext_metadata[0], pd.DataFrame):
+                                if len(ext_metadata[0]) != len(met):
+                                    raise ValueError(
+                                        f"additional metadata of {subject}/{session}/{run} "
+                                        f"has {len(ext_metadata[0])} rows for "
+                                        f"{len(met)} trials."
+                                    )
+                                metadata[-1] = ext_metadata[0].copy()
 
                         if return_epochs:
                             x.metadata = (
