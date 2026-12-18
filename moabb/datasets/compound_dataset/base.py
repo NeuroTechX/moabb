@@ -27,9 +27,6 @@ class CompoundDataset(BaseDataset):
 
             [CompoundDataset(subjects_list1), CompoundDataset(subjects_list2)]
 
-    sessions_per_subject : int
-        Number of sessions per subject (if varying, take minimum).
-
     code : str
         Unique identifier for dataset, used in all plots.
 

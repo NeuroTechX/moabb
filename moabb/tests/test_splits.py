@@ -576,6 +576,24 @@ def test_within_subject_get_n_splits(data):
 
 
 @pytest.mark.parametrize("splitter", [WithinSessionSplitter, WithinSubjectSplitter])
+@pytest.mark.parametrize(
+    "cv_kwargs",
+    [
+        {"cv_class": LeaveOneGroupOut, "groups": "run"},
+        {"cv_class": LeaveOneOut},
+        {
+            "cv_class": PredefinedSplit,
+            "test_fold": lambda md: np.where(md["run"] == md["run"].iloc[0], 0, -1),
+        },
+    ],
+)
+def test_within_get_n_splits_matches_split(small_data, splitter, cv_kwargs):
+    _, y, metadata = small_data
+    split = splitter(shuffle=False, **cv_kwargs)
+    assert split.get_n_splits(metadata) == len(list(split.split(y, metadata)))
+
+
+@pytest.mark.parametrize("splitter", [WithinSessionSplitter, WithinSubjectSplitter])
 def test_cv_kwargs_n_splits_not_overwritten(data, splitter):
     """Explicit n_splits in cv_kwargs must not be overwritten by n_folds."""
     _, y, metadata = data
