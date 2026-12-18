@@ -10,21 +10,10 @@ def _fake_mat():
     sfreq = 100.0
     ch_names = ["C3", "Cz", "C4", "CCP1", "CFC3"]
     rng = np.random.default_rng(0)
-    cal = {
-        "x": rng.standard_normal((1200, len(ch_names))),
-        "clab": ch_names,
-        "fs": sfreq,
-    }
-    fb = {
-        "x": rng.standard_normal((2000, len(ch_names))),
-        "clab": ch_names,
-        "fs": sfreq,
-    }
+    cal = {"x": rng.standard_normal((1200, len(ch_names))), "clab": ch_names, "fs": sfreq}
+    fb = {"x": rng.standard_normal((2000, len(ch_names))), "clab": ch_names, "fs": sfreq}
     # Interleaved blocks of condition 1 (clean: 11/12) and condition 2 (eyesclosed: 21/22)
-    mrk_cal = {
-        "time": np.array([1000.0, 5000.0]),
-        "event": {"desc": np.array([11, 12])},
-    }
+    mrk_cal = {"time": np.array([1000.0, 5000.0]), "event": {"desc": np.array([11, 12])}}
     mrk_fb = {
         "time": np.array([2000.0, 4000.0, 8000.0, 10000.0]),
         "event": {"desc": np.array([11, 22, 21, 12])},
