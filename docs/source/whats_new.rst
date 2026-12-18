@@ -22,6 +22,7 @@ Version 1.8.0 (2026-10-06)
 
 Enhancements
 ~~~~~~~~~~~~
+- Align Code of Conduct and contributor-guide links with ``develop`` and make pull-request target instructions consistent (:gh:`1395`).
 - Link `SPD Learn <https://spdlearn.org/>`__ from the pip install page for Riemannian deep learning pipelines on covariance matrices (:gh:`1411` by `Bruno Aristimunha`_).
 - Speed up :class:`moabb.pipelines.classification.SSVEP_TDCA` training by accumulating the channel scatter matrix one trial at a time.
 - Load :func:`moabb.benchmark` lazily on first use, so plain ``import moabb`` no longer imports the ``moabb.benchmark`` module (by `Bruno Aristimunha`_).
@@ -91,6 +92,7 @@ Enhancements
 - Explain the default 8-32 Hz band-pass of :class:`moabb.paradigms.MotorImagery` and :class:`moabb.paradigms.LeftRightImagery` in a Notes section: it keeps the mu and beta rhythms, limits muscle and ocular artifacts, and matches the MOABB benchmark, and the section shows how to change it (``fmin``/``fmax``), disable it (``fmin=None, fmax=None``) or use a filter bank. The defaults are unchanged (:gh:`533` by `Bruno Aristimunha`_).
 - State the units returned by :meth:`moabb.paradigms.base.BaseParadigm.get_data`: the default array is in microvolts (scaled by ``dataset.unit_factor``), while ``return_epochs=True`` and ``return_raws=True`` return MNE objects in volts (:gh:`1354` by `Mark Kuang`_).
 - Add :class:`moabb.datasets.Luciw2014`, the WAY-EEG-GAL grasp-and-lift dataset (Luciw et al., 2014, Scientific Data; figshare): 12 participants, 32 EEG channels at 500 Hz, nine lifting series each. Classified under the general cognitive paradigm (:class:`~moabb.paradigms.CognitiveTask`). Executed right-hand grasp (1 s from hand-movement onset) vs rest (1 s before the cue, kept only when movement-free), 6,809 trials; each trial carries the object's weight and surface as annotation extras (:gh:`942`).
+- Add :class:`moabb.datasets.BNCI2015_005`, the covert shifts of attention dataset of BNCI Horizon 2020 (Treder et al., 2011, Journal of NeuroEngineering and Rehabilitation): 8 participants, 60 EEG and 2 EOG channels at 200 Hz, six runs each. Classified under the general cognitive paradigm (:class:`~moabb.paradigms.CognitiveTask`) with the six cued directions as classes. As in the paper, only the trials whose target came at least 2000 ms after the cue are used (2,490 trials), with a 0.5-2 s window after cue onset; each trial carries target latency, cue validity, hit and response latency as annotation extras (:gh:`920` by `Apoorv Saraogee`_).
 
 API changes
 ~~~~~~~~~~~
@@ -115,9 +117,13 @@ Requirements
 
 Bugs
 ~~~~
+- Fix :class:`moabb.datasets.Liu2024` shifting trial labels on subjects 20 and 43: ``create_event_array()`` paired the labels with the first ``len(event_category)`` requested triggers, so stray value-2 triggers were taken as motor-imagery onsets. A motor-imagery onset is now a value-2 trigger immediately followed by the value-3 break trigger 4 s later; stray, trailing and interrupted triggers are ignored, and the optional instruction/break events are paired with the completed trials (:gh:`1424` by `lindicaphxag-tech`_).
+- Fix the default epoch window of :class:`moabb.datasets.GuttmannFlury2025_MI` and :class:`moabb.datasets.GuttmannFlury2025_ME`: the ``Trig`` marker fires at fixation onset, about 2.18 s before the left/right cue, so ``interval`` is now ``[2.18, 6.18]`` and epochs cover the 4 s task period instead of the fixation cross (:gh:`1416` by `lindicaphxag-tech`_).
 - Fix :class:`moabb.datasets.Yang2025` scaling unrecognized BDF microvolt channels (``?V`` / ``n/a``) by ``1e-9`` instead of ``1e-6``, while leaving recognized-unit and stimulus channels untouched (:gh:`1422` by `lindicaphxag-tech`_).
 - Fix compatibility with scikit-learn 1.10, where :class:`sklearn.pipeline.Pipeline` defaults ``transform_input`` to ``("X_val",)``: the shared OAS covariance step of grid searches and the single-render pipeline digest were silently skipped (by `ptlnextdoor`_).
 - :class:`moabb.datasets.Dreyer2023` and :class:`moabb.datasets.Dreyer2023A` no longer return subject 13's sixth run (``R6online``), from either the NEMAR store or OSF: in the authors' archive (Zenodo 10.5281/zenodo.8089820 and its two earlier versions) its file, ``A13_R6_onlineT.gdf``, contains the EEG of subject 14's third run under a different label sequence, so subject 13 now has 5 runs and 200 trials instead of 6 and 240, and ``Total_trials`` in the imagery summary table is 14280 for :class:`moabb.datasets.Dreyer2023A` and 20760 for :class:`moabb.datasets.Dreyer2023` (:gh:`1414` by `Bruno Aristimunha`_).
+- Fix three docstrings that name a parameter the callable does not take, so the name a reader copies out of the rendered documentation can now be passed: :func:`moabb.analysis.analyze` documented a stale ``path`` and not its ``name``, ``moabb.benchmark._inc_exc_datasets`` documented ``datasets`` for ``paradigm_datasets``, and :class:`moabb.datasets.compound_dataset.CompoundDataset` documented ``sessions_per_subject``, which it derives from ``subjects_list`` (:gh:`1405`).
+- Fix the licence recorded for :class:`moabb.datasets.Zhou2016` (``CC0-1.0``, as registered for the authors' figshare deposit, instead of ``CC-BY-4.0``) and the DOI in the module docstring, which pointed to another article (:gh:`1418` by `Bruno Aristimunha`_).
 - Skip recordings shorter than one window in :class:`~moabb.paradigms.FixedIntervalWindowsProcessing` instead of raising ``TypeError: object of type 'NoneType' has no len()``.
 - Fix :class:`moabb.paradigms.MotorImagery` raising ``TypeError`` when ``events`` is given without ``n_classes``, and keeping the class count of the first dataset when later datasets have a different number of classes.
 - Fix :class:`moabb.datasets.compound_dataset.CompoundDataset` labelling trials with the first dataset's event names, which silently swapped labels or raised ``KeyError`` when datasets use different trigger codes (by `ptlnextdoor`_).
@@ -1378,3 +1384,4 @@ API changes
 .. _ptlnextdoor: https://github.com/ptlnextdoor
 .. _Don Yin: https://github.com/Don-Yin
 .. _Morgan Hough: https://github.com/m9h
+.. _Apoorv Saraogee: https://github.com/asaraog

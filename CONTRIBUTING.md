@@ -10,7 +10,7 @@ check out our [issues](https://github.com/NeuroTechX/moabb/issues).
 
 Please note that it's very important to us that we maintain a positive and supportive
 environment for everyone who wants to participate. When you join us we ask that you follow
-our [code of conduct](https://github.com/NeuroTechX/moabb/blob/master/CODE_OF_CONDUCT.md)
+our [code of conduct](https://github.com/NeuroTechX/moabb/blob/develop/CODE_OF_CONDUCT.md)
 in all interactions both on and offline.
 
 The following is a small set of guidelines for how to contribute to the project
@@ -19,14 +19,14 @@ The following is a small set of guidelines for how to contribute to the project
 
 ### Code of Conduct
 
-This project adheres to the Contributor Covenant [Code of Conduct](https://github.com/NeuroTechX/moabb/blob/master/CODE_OF_CONDUCT.md). By
+This project adheres to the Contributor Covenant [Code of Conduct](https://github.com/NeuroTechX/moabb/blob/develop/CODE_OF_CONDUCT.md). By
 participating you are expected to adhere to these expectations. Please report unacceptable
 behavior.
 
 ### Contributing on Github
 
 If you're new to Git and want to learn how to fork this repo, make your own additions, and
-include those additions in the master version of this project, check out this
+include those additions in the development version of this project, check out this
 [great tutorial](https://docs.github.com/en/get-started/exploring-projects-on-github/contributing-to-a-project).
 
 ### Community
@@ -39,7 +39,7 @@ If there's a feature you'd be interested in building or you find a bug or have a
 suggestion on how to improve the project, go ahead! Let us know on the
 [open an issue](https://github.com/NeuroTechX/moabb/issues) so others
 can follow along and we'll support you as much as we can. When you're finished submit a
-pull request to the master branch referencing the specific issue you addressed.
+pull request to the `develop` branch referencing the specific issue you addressed.
 
 ### Steps to Contribute
 
