@@ -33,6 +33,25 @@ from .metadata.schema import (
 
 log = logging.getLogger(__name__)
 
+
+def _scale_unrecognized_signal_units(raw):
+    """Convert unrecognized BDF signal channels from microvolts to volts.
+
+    Some Neuracle BDF headers encode the microvolt unit as ?V. MNE
+    preserves those physical values but cannot infer the prefix, recording
+    them as unit n/a. Recognized channels are already converted by MNE
+    and must not be scaled again. Stimulus channels are never modified.
+    """
+    original_units = getattr(raw, "_orig_units", {})
+    signal_picks = mne.pick_types(raw.info, eeg=True, ecg=True, eog=True)
+    picks = [
+        idx for idx in signal_picks if original_units.get(raw.ch_names[idx]) == "n/a"
+    ]
+    if picks:
+        raw._data[picks] *= 1e-6
+    return raw
+
+
 # Figshare download URL for the single ZIP archive.
 _ZIP_URL = "https://ndownloader.figshare.com/files/51001884"
 _ZIP_MD5 = "e5384a58ac51b0d0c78a28a500185479"
@@ -324,13 +343,9 @@ class Yang2025(BaseDataset):
 
             raw = mne.io.read_raw_bdf(str(data_bdf), preload=True, verbose=False)
 
-            # Neuracle BDF files use "nV" (nanovolts) as physical dimension,
-            # which MNE does not recognize — values are treated as Volts.
-            # Scale all signal channels from nV to V.
-            picks = mne.pick_types(raw.info, eeg=True, ecg=True, eog=True)
-            raw._data[picks] *= 1e-9
-
-            # Set proper channel types for non-EEG channels
+            # Set proper channel types before unit conversion so ECG and EOG
+            # channels are included alongside EEG, while stimulus channels
+            # remain untouched.
             type_mapping = {
                 ch: self._CH_TYPE_MAP[ch]
                 for ch in raw.ch_names
@@ -338,6 +353,11 @@ class Yang2025(BaseDataset):
             }
             if type_mapping:
                 raw.set_channel_types(type_mapping)
+
+            # Some Neuracle BDF headers encode microvolts as ?V, which
+            # MNE reports as an unrecognized unit ("n/a"). Scale only those
+            # signal channels; recognized units are already handled by MNE.
+            _scale_unrecognized_signal_units(raw)
 
             # Read trial events from the separate evt.bdf
             annots = mne.read_annotations(str(evt_bdf))
