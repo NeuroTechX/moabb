@@ -121,6 +121,7 @@ _LAZY_IMPORTS = {
     "Mainsah2025_A": ".mainsah2025",
     "Mainsah2025_B": ".mainsah2025",
     "Mainsah2025_C": ".mainsah2025",
+    "Mainsah2025_C_ErrP": ".mainsah2025",
     "Mainsah2025_D": ".mainsah2025",
     "Mainsah2025_E": ".mainsah2025",
     "Mainsah2025_F": ".mainsah2025",
