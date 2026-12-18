@@ -198,6 +198,7 @@ class Kueper2024(BaseDataset):
     # The NEMAR deposit holds version 1 (subjects 1-8); subjects 9-14 are
     # downloaded from Zenodo.
     nemar_id = "nm000319"
+    nemar_seed_cache = True
 
     METADATA = DatasetMetadata(
         acquisition=AcquisitionMetadata(

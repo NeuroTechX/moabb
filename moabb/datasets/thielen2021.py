@@ -29,7 +29,7 @@ Thielen2021_URL = "https://public.data.ru.nl/dcc/DSC_2018.00122_448_v3"
 # Ahmadi, S., Borhanazad, M., Tump, D., Farquhar, J., & Desain, P. (2019). Low channel count montages using sensor
 # tying for VEP-based BCI. Journal of Neural Engineering, 16(6), 066038. DOI: https://doi.org/10.1088/1741-2552/ab4057
 ELECTRODE_MAPPING = {
-    "AF3": "Fz",
+    "AF3": "Fpz",
     "F3": "T7",
     "FC5": "O1",
     "P7": "POz",
@@ -91,7 +91,7 @@ class Thielen2021(BaseDataset):
     **Dataset description**
 
     EEG recordings were acquired at a sampling rate of 512 Hz, employing 8 Ag/AgCl electrodes. The Biosemi ActiveTwo EEG
-    amplifier was utilized during the experiment. The electrode array consisted of Fz, T7, O1, POz, Oz, Iz, O2, and T8,
+    amplifier was utilized during the experiment. The electrode array consisted of Fpz, T7, O1, POz, Oz, Iz, O2, and T8,
     connected as EXG channels. This is a custom electrode montage as optimized in a previous study for c-VEP, see [3]_.
 
     During the experimental sessions, participants engaged in passive operation (i.e., without feedback) of a 4 x 5
@@ -144,7 +144,7 @@ class Thielen2021(BaseDataset):
             software="BrainStream",
             sensor_type="sintered Ag/AgCl active electrodes",
             reference="CMS/DRL",
-            sensors=["Fz", "Iz", "O1", "O2", "Oz", "POz", "T7", "T8"],
+            sensors=["Fpz", "Iz", "O1", "O2", "Oz", "POz", "T7", "T8"],
             line_freq=50.0,
         ),
         participants=ParticipantMetadata(
@@ -292,8 +292,7 @@ class Thielen2021(BaseDataset):
             # Ahmadi, S., Borhanazad, M., Tump, D., Farquhar, J., & Desain, P. (2019). Low channel count montages using
             # sensor tying for VEP-based BCI. Journal of Neural Engineering, 16(6), 066038.
             # DOI: https://doi.org/10.1088/1741-2552/ab4057
-            mne.rename_channels(raw.info, ELECTRODE_MAPPING)
-            raw.set_montage(montage)
+            self._apply_montage(raw, montage)
 
             # Labels at trial level (i.e., symbols)
             trial_labels = (
@@ -341,6 +340,15 @@ class Thielen2021(BaseDataset):
             sessions["0"][run_name] = raw
 
         return sessions
+
+    @staticmethod
+    def _apply_montage(raw, montage):
+        """Rename BioSemi ExG channels to match ``nt_cap8.loc`` and set montage."""
+        mapping = dict(ELECTRODE_MAPPING)
+        if "Fz" in montage.ch_names and "Fpz" not in montage.ch_names:
+            mapping["AF3"] = "Fz"
+        mne.rename_channels(raw.info, mapping)
+        raw.set_montage(montage)
 
     def data_path(
         self, subject, path=None, force_update=False, update_path=None, verbose=None

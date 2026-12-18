@@ -1,14 +1,18 @@
 """Physionet Motor imagery dataset."""
 
+import re
+import warnings
 from functools import lru_cache
 from importlib.resources import files
+from pathlib import Path
 
 import mne
 import numpy as np
 from mne.io import read_raw_edf
 
+from moabb.datasets import download as dl
 from moabb.datasets.base import BaseDataset
-from moabb.datasets.download import data_dl, get_dataset_path
+from moabb.datasets.download import data_dl, get_dataset_path, nemar_dl
 from moabb.datasets.metadata.schema import (
     AcquisitionMetadata,
     DatasetMetadata,
@@ -19,7 +23,7 @@ from moabb.datasets.metadata.schema import (
     Tags,
 )
 from moabb.datasets.utils import stim_channels_with_selected_ids
-from moabb.utils import _handle_deprecated_kwargs
+from moabb.utils import _handle_deprecated_kwargs, get_download_provider
 
 
 BASE_URL = _RELEASE_URL = "https://physionet.org/files/eegmmidb/1.0.0/"
@@ -328,9 +332,159 @@ class PhysionetMI(BaseDataset):
             self.feet_runs += [5, 9, 13]
             self.hand_runs += [3, 7, 11]
 
+    def _prefetch_nemar_sourcedata(self, subjects, verbose=None):
+        # on004362 is a raw BIDS mirror with no sourcedata/: _load_one_run
+        # reads its raw EEGLAB files directly.
+        return None
+
+    def _nemar_bids_path(self, root, subject, run):
+        import mne_bids
+
+        subj_label = self._nemar_subject(subject)
+        for run_label in (str(run), f"{run:02d}"):
+            bp = mne_bids.BIDSPath(
+                subject=subj_label,
+                task="motion",
+                run=run_label,
+                datatype="eeg",
+                suffix="eeg",
+                extension=".set",
+                root=root,
+            )
+            if bp.fpath.is_file():
+                return bp
+        return mne_bids.BIDSPath(
+            subject=subj_label,
+            task="motion",
+            run=str(run),
+            datatype="eeg",
+            suffix="eeg",
+            extension=".set",
+            root=root,
+        )
+
+    def _has_nemar_runs(self, root, subject, runs):
+        root = Path(root)
+        for run in runs:
+            bp = self._nemar_bids_path(root, subject, run)
+            if not bp.fpath.is_file():
+                return False
+            rel = bp.fpath.relative_to(root).as_posix()
+            if dl._missing_companions(root, [rel]):
+                return False
+        return True
+
+    def _has_local_upstream_runs(self, subject, runs, path=None):
+        root = Path(get_dataset_path("EEGBCI", path)) / "MNE-eegbci-data"
+        for run in runs:
+            file_part = f"S{subject:03d}/S{subject:03d}R{run:02d}.edf"
+            if not Path(dl._url_to_local_path(BASE_URL + file_part, root)).is_file():
+                return False
+        return True
+
+    def _mirror_root(self, subject, runs, path=None, force_update=False, verbose=None):
+        provider = get_download_provider()
+        if provider == "upstream":
+            return None
+        target = (
+            Path(get_dataset_path(self.code, path))
+            / f"MNE-{self.code.lower()}-data"
+            / self.nemar_id
+        )
+        if not force_update and self._has_nemar_runs(target, subject, runs):
+            return target
+        if (
+            provider == "auto"
+            and not force_update
+            and self._has_local_upstream_runs(subject, runs, path=path)
+        ):
+            return None
+        try:
+            root = Path(
+                nemar_dl(
+                    self.nemar_id,
+                    self.code,
+                    path=path,
+                    force_update=force_update,
+                    subject=self._nemar_subject(subject),
+                    verbose=verbose,
+                    scope="raw",
+                    datatype="eeg",
+                )
+            )
+        except dl.NemarDownloadError as exc:
+            if provider == "nemar":
+                raise
+            warnings.warn(
+                f"Could not fetch {self.code} subject {subject} from NEMAR "
+                f"({self.nemar_id}); downloading from PhysioNet instead. "
+                f"Original error: {exc}",
+                RuntimeWarning,
+                stacklevel=2,
+            )
+            return None
+        if self._has_nemar_runs(root, subject, runs):
+            return root
+        if provider == "nemar":
+            raise dl.NemarDownloadError(
+                f"NEMAR dataset {self.nemar_id} lacks complete runs {list(runs)} "
+                f"for subject {subject}."
+            )
+        warnings.warn(
+            f"NEMAR dataset {self.nemar_id} lacks complete runs {list(runs)} "
+            f"for {self.code} subject {subject}; downloading from PhysioNet instead.",
+            RuntimeWarning,
+            stacklevel=2,
+        )
+        return None
+
+    def download(
+        self,
+        subject_list=None,
+        path=None,
+        force_update=False,
+        update_path=None,
+        accept=False,
+        verbose=None,
+    ):
+        """Download recordings for the selected subjects from NEMAR or PhysioNet."""
+        runs = [1, 2] + self.hand_runs + self.feet_runs
+        subjects = self.subject_list if subject_list is None else subject_list
+        for subject in subjects:
+            if get_download_provider() != "upstream":
+                root = self._mirror_root(
+                    subject, runs, path=path, force_update=force_update, verbose=verbose
+                )
+                if root is not None:
+                    continue
+            self.data_path(
+                subject,
+                path=path,
+                force_update=force_update,
+                update_path=update_path,
+                verbose=verbose,
+            )
+
     def _load_one_run(self, subject, run, preload=True):
-        raw_fname = self._load_data(subject, runs=[run], verbose="ERROR")[0]
-        raw = read_raw_edf(raw_fname, preload=preload, verbose="ERROR")
+        mirror_root = self._mirror_root(subject, [run])
+        if mirror_root is not None:
+            import mne_bids
+
+            raw = mne_bids.read_raw_bids(
+                self._nemar_bids_path(mirror_root, subject, run),
+                extra_params={"preload": preload},
+                verbose="ERROR",
+            )
+            if len(raw.annotations) > 0:
+                raw.annotations.description = np.array(
+                    [
+                        re.sub(r"^TASK\d+(T[012])$", r"\1", str(d))
+                        for d in raw.annotations.description
+                    ]
+                )
+        else:
+            raw_fname = self._load_data(subject, runs=[run], verbose="ERROR")[0]
+            raw = read_raw_edf(raw_fname, preload=preload, verbose="ERROR")
         if raw.info["sfreq"] != _SFREQ:
             # Subjects 88, 92 and 100 were recorded at 128 Hz; one rate for
             # all subjects.

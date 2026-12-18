@@ -2330,7 +2330,7 @@ class BNCI2015_009(MNEBNCI):
         ============= ======= ======= =================== =============== =============== ============
         Name          #Subj   #Chan   #Trials/class       Trials length   Sampling Rate   #Sessions
         ============= ======= ======= =================== =============== =============== ============
-        BNCI2015_009  21      62      Variable T/NT       0.8s            1000Hz          varies
+        BNCI2015_009  21      62      Variable T/NT       0.8s            250Hz           varies
         ============= ======= ======= =================== =============== =============== ============
 
     Dataset from [1]_ (using the AMUSE paradigm introduced in [2]_).
@@ -2364,8 +2364,9 @@ class BNCI2015_009(MNEBNCI):
     - Channels: 60 EEG + 2 EOG in the released files (the paper reports a
       fixed set of 56 Ag/AgCl electrodes plus two bipolar EOG channels)
     - Reference: nose; impedances below 15 kOhm
-    - Sampling rate: 1000 Hz, hardware analog band-pass 0.1-250 Hz (the paper
-      low-pass filtered below 40 Hz and down sampled to 100 Hz for online use)
+    - Sampling rate: 250 Hz in the distributed BNCI files (recorded at 1000 Hz,
+      hardware analog band-pass 0.1-250 Hz; the paper low-pass filtered below
+      40 Hz and downsampled to 100 Hz for online use)
     - Sessions: up to two per subject in the original study; the BNCI release
       is loaded as one session with the recordings as runs
 
@@ -2399,7 +2400,7 @@ class BNCI2015_009(MNEBNCI):
 
     METADATA = DatasetMetadata(
         acquisition=AcquisitionMetadata(
-            sampling_rate=1000.0,
+            sampling_rate=250.0,
             channel_types={"eeg": 60, "eog": 2},
             montage="standard_1005",
             hardware="BrainAmp (Brain Products, Munich, Germany)",

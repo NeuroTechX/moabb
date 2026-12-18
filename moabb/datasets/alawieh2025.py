@@ -108,6 +108,7 @@ class Alawieh2025(BaseDataset):
     """
 
     nemar_id = "nm000312"
+    nemar_seed_cache = True
 
     METADATA = DatasetMetadata(
         acquisition=AcquisitionMetadata(
@@ -209,6 +210,14 @@ class Alawieh2025(BaseDataset):
             doi="10.5281/zenodo.15454354",
         )
 
+    def _nemar_subject_ids(self, subject):
+        """Map MOABB subject index to the folder token ids recorded in nm000312."""
+        archive_key, token = _SUBJECT_MAP[subject]
+        num = int(token)
+        if archive_key == "d3":
+            return [str(num), str(num - 1)]
+        return [str(num)]
+
     def data_path(
         self, subject, path=None, force_update=False, update_path=None, verbose=None
     ):
@@ -224,21 +233,36 @@ class Alawieh2025(BaseDataset):
             Path(dl.get_dataset_path(self.code, path)) / f"MNE-{self.code.lower()}-data"
         )
         archive_root = data_dir / root_name
-        if force_update or not archive_root.exists():
-            download_and_extract_subject_zip(
-                url, self.code, data_dir, path, force_update, verbose
-            )
+        prefix = f"Subject_{token}_"
 
         # Resolve the exact subject-level offline folders first. Some d3
         # inner session directories carry the preceding subject's token, so a
         # substring match over the full file path would assign eight runs to
         # two subjects. d4 legitimately has two same-depth roots (REST/TESS).
-        prefix = f"Subject_{token}_"
-        subject_roots = [
-            candidate
-            for candidate in archive_root.rglob(f"{prefix}*_Offline")
-            if candidate.is_dir()
-        ]
+        def _subject_roots():
+            if not archive_root.is_dir():
+                return []
+            return [
+                candidate
+                for candidate in archive_root.rglob(f"{prefix}*_Offline")
+                if candidate.is_dir()
+            ]
+
+        nemar_dir = Path(dl.get_dataset_path(self.code, path)) / "NEMAR" / self.nemar_id
+        subject_roots = [] if force_update else _subject_roots()
+        if not subject_roots and not force_update:
+            self._seed_loader_cache(subject)
+            subject_roots = _subject_roots()
+        if (
+            force_update
+            or not archive_root.exists()
+            or (not subject_roots and nemar_dir.is_dir())
+        ):
+            download_and_extract_subject_zip(
+                url, self.code, data_dir, path, force_update, verbose
+            )
+            subject_roots = _subject_roots()
+
         if not subject_roots:
             raise FileNotFoundError(
                 f"No offline roots for subject {subject} in {archive_root}"
