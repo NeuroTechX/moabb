@@ -444,7 +444,10 @@ class Mainsah2025(BaseDataset):
             selected_sessions=sessions,
         )
 
-        if paradigm == "cognitive" and self.__class__.__name__ != f"Mainsah2025_{study}_ErrP":
+        if (
+            paradigm == "cognitive"
+            and self.__class__.__name__ != f"Mainsah2025_{study}_ErrP"
+        ):
             self.METADATA = _make_study_metadata(study, paradigm="cognitive")
             self.metadata = self.METADATA
 
@@ -650,15 +653,11 @@ class Mainsah2025(BaseDataset):
             required = {"StimulusBegin", "StimulusType"}
             if not required.issubset(raw.ch_names):
                 raise ValueError(f"Missing StimulusBegin/StimulusType in {edf_path}")
-            stim_begin, stim_type = raw.get_data(
-                picks=["StimulusBegin", "StimulusType"]
-            )
+            stim_begin, stim_type = raw.get_data(picks=["StimulusBegin", "StimulusType"])
             onsets = np.where(np.diff(stim_begin) > 0.5)[0] + 1
             valid = onsets[onsets < len(stim_type)]
             stim_data[valid] = np.where(
-                stim_type[valid] > 0.5,
-                _P300_EVENTS["Target"],
-                _P300_EVENTS["NonTarget"],
+                stim_type[valid] > 0.5, _P300_EVENTS["Target"], _P300_EVENTS["NonTarget"]
             )
             return stim_data
 
@@ -814,8 +813,7 @@ def _make_study_metadata(study, paradigm="p300"):
             has_training_test_split=True,
         )
         paradigm_specific = ParadigmSpecificMetadata(
-            detected_paradigm="cognitive",
-            n_targets=36 if config["grid"] == "6x6" else 72,
+            detected_paradigm="cognitive", n_targets=36 if config["grid"] == "6x6" else 72
         )
         signal_processing = SignalProcessingMetadata(
             classifiers=None,

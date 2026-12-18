@@ -1822,7 +1822,9 @@ class BaseDataset(metaclass=MetaclassDataset):
         """
         if self.nemar_id is None or get_download_provider() == "upstream":
             return None
-        return nemar_store(self._nemar_dataset_code, self.nemar_id, path=path) / "sourcedata"
+        return (
+            nemar_store(self._nemar_dataset_code, self.nemar_id, path=path) / "sourcedata"
+        )
 
     def sourcedata_path(self, subject=None, path=None, force_update=False, verbose=None):
         """Get the dataset's *original* pre-BIDS distribution from NEMAR.

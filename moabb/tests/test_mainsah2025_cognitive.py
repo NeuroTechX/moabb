@@ -67,11 +67,7 @@ def test_load_edf_cognitive_extracts_error_correct_with_fake_feedback(monkeypatc
     # Trial 1: Cur=4, Sel=55, Fake=4 -> presented=4 == cur=4 -> correct (1)
     # Trial 2: Cur=9, Sel=9,  Fake=11 -> presented=11 != cur=9 -> error (2)
     # Trial 3: Cur=7, Sel=22, Fake=0 -> presented=22 != cur=7 -> error (2)
-    trials = [
-        (256, 640, 4, 55, 4),
-        (900, 1280, 9, 9, 11),
-        (1500, 1920, 7, 22, 0),
-    ]
+    trials = [(256, 640, 4, 55, 4), (900, 1280, 9, 9, 11), (1500, 1920, 7, 22, 0)]
     raw_src = _make_feedback_raw(trials=trials)
     monkeypatch.setattr(mne.io, "read_raw_edf", lambda *a, **k: raw_src.copy())
 
@@ -165,7 +161,9 @@ def test_cognitive_task_valid_discovery_and_epoch_extraction(monkeypatch):
     )
 
     def _fake_read(path, *a, **k):
-        return train_raw.copy() if Path(path).name.startswith("train") else test_raw.copy()
+        return (
+            train_raw.copy() if Path(path).name.startswith("train") else test_raw.copy()
+        )
 
     monkeypatch.setattr(mne.io, "read_raw_edf", _fake_read)
     monkeypatch.setattr(ds_c, "data_path", lambda *a, **k: [])
