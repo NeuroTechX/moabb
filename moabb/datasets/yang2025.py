@@ -51,6 +51,7 @@ def _scale_unrecognized_signal_units(raw):
         raw._data[picks] *= 1e-6
     return raw
 
+
 # Figshare download URL for the single ZIP archive.
 _ZIP_URL = "https://ndownloader.figshare.com/files/51001884"
 _ZIP_MD5 = "e5384a58ac51b0d0c78a28a500185479"

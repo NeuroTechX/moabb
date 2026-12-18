@@ -566,6 +566,7 @@ def test_brandl2020_places_berlin_labels_at_their_1005_sites():
     for ch, site in zip(labels, sites):
         np.testing.assert_allclose(placed[ch], expected[site], err_msg=ch)
 
+
 def test_yang2025_scales_only_unrecognized_signal_units():
     """Convert unknown BDF microvolt units once, preserving recognized and stim channels."""
     info = mne.create_info(
