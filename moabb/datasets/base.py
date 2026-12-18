@@ -1740,6 +1740,11 @@ class BaseDataset(metaclass=MetaclassDataset):
             **(self.nemar_bids_filters or {}),
         )
 
+    @property
+    def _nemar_dataset_code(self):
+        """Dataset identifier used for the shared on-disk NEMAR store."""
+        return self.code
+
     def _prefetch_nemar_sourcedata(self, subjects, verbose=None):
         """Fill the NEMAR sourcedata store for these subjects before loading.
 
@@ -1762,7 +1767,7 @@ class BaseDataset(metaclass=MetaclassDataset):
         if self.nemar_id is None or provider == "upstream":
             return
         # Resolved once: nemar_store() re-reads MNE's config file each call.
-        store_root = nemar_store(self.code, self.nemar_id)
+        store_root = nemar_store(self._nemar_dataset_code, self.nemar_id)
         for subject in subjects:
             if nemar_sourcedata_is_local(store_root, self._nemar_subject_ids(subject)):
                 continue
@@ -1817,7 +1822,9 @@ class BaseDataset(metaclass=MetaclassDataset):
         """
         if self.nemar_id is None or get_download_provider() == "upstream":
             return None
-        return nemar_store(self.code, self.nemar_id, path=path) / "sourcedata"
+        return (
+            nemar_store(self._nemar_dataset_code, self.nemar_id, path=path) / "sourcedata"
+        )
 
     def sourcedata_path(self, subject=None, path=None, force_update=False, verbose=None):
         """Get the dataset's *original* pre-BIDS distribution from NEMAR.
@@ -1866,7 +1873,7 @@ class BaseDataset(metaclass=MetaclassDataset):
             subject = self._nemar_subject_ids(subject)
         return nemar_sourcedata_dl(
             self.nemar_id,
-            self.code,
+            self._nemar_dataset_code,
             path=path,
             force_update=force_update,
             subject=subject,
