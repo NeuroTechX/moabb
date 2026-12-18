@@ -199,6 +199,7 @@ def find_intersecting_channels(datasets, verbose=False):
     returns: set of common channels, list of datasets with valid channels
     """
     allchans = set()
+    names = {}
     dset_chans = []
     keep_datasets = []
     for d in datasets:
@@ -209,11 +210,14 @@ def find_intersecting_channels(datasets, verbose=False):
         picks = pick_channels_for_modalities(raw.info, d.return_all_modalities)
         raw.pick(picks)
         processed = []
-        for ch in raw.info["ch_names"]:
-            ch = ch.upper()
+        for name in raw.info["ch_names"]:
+            ch = name.upper()
             if ch.find("EEG") == -1:
                 # TODO: less hacky way of finding poorly labeled datasets
                 processed.append(ch)
+                # keep the mixed-case spelling over ALL_CAPS (Neuroscan) labels
+                if names.get(ch, ch) == ch:
+                    names[ch] = name
         allchans.update(processed)
         if len(processed) > 0:
             if verbose:
@@ -225,7 +229,7 @@ def find_intersecting_channels(datasets, verbose=False):
                 "Dataset {:s} has no recognizable EEG channels".format(type(d).__name__)
             )  # noqa
     allchans.intersection_update(*dset_chans)
-    allchans = [s.replace("Z", "z") for s in allchans]
+    allchans = [names[s] for s in allchans]
     return allchans, keep_datasets
 
 
