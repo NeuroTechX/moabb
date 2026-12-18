@@ -22,6 +22,7 @@ Version 1.8.0 (2026-10-06)
 
 Enhancements
 ~~~~~~~~~~~~
+- Align Code of Conduct and contributor-guide links with ``develop`` and make pull-request target instructions consistent (:gh:`1395`).
 - Link `SPD Learn <https://spdlearn.org/>`__ from the pip install page for Riemannian deep learning pipelines on covariance matrices (:gh:`1411` by `Bruno Aristimunha`_).
 - Speed up :class:`moabb.pipelines.classification.SSVEP_TDCA` training by accumulating the channel scatter matrix one trial at a time.
 - Load :func:`moabb.benchmark` lazily on first use, so plain ``import moabb`` no longer imports the ``moabb.benchmark`` module (by `Bruno Aristimunha`_).
