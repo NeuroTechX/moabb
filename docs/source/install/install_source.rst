@@ -75,7 +75,7 @@ For contributors or those who want to work on MOABB’s codebase, follow these s
 4. **Setup Pre-Commit Hooks:**
    To help maintain code quality, install the ``pre-commit`` tool by following the
    `Pre-Commit Installation guide <https://pre-commit.com/#install>`__. For further instructions on contributing, see the
-   `Contributors Guidelines <https://github.com/NeuroTechX/moabb/blob/master/CONTRIBUTING.md>`__.
+   `Contributors Guidelines <https://github.com/NeuroTechX/moabb/blob/develop/CONTRIBUTING.md>`__.
 
 Verifying the Installation
 --------------------------
@@ -86,4 +86,4 @@ To ensure that MOABB is installed and functioning correctly, run:
    pytest moabb/tests --verbose
 
 For more details or troubleshooting, please refer to the
-`Contributors Guidelines <https://github.com/NeuroTechX/moabb/blob/master/CONTRIBUTING.md>`__.
+`Contributors Guidelines <https://github.com/NeuroTechX/moabb/blob/develop/CONTRIBUTING.md>`__.
