@@ -182,7 +182,8 @@ def _share_oas_grid_covariances(search):
         or len(pipe) != 3
         or pipe.memory is not None
         or pipe.verbose
-        or pipe.transform_input is not None
+        # Default is None before scikit-learn 1.10 and ("X_val",) from 1.10.
+        or pipe.transform_input != Pipeline.__init__.__kwdefaults__["transform_input"]
     ):
         return search
 
