@@ -188,9 +188,7 @@ def test_physionetmi_nemar_mirror_and_fallback(tmp_path, monkeypatch):
         "nemar_dl",
         lambda *a, **k: (_ for _ in ()).throw(AssertionError("unexpected nemar_dl")),
     )
-    monkeypatch.setattr(
-        mne_bids, "read_raw_bids", lambda *a, **k: raw_stub.copy()
-    )
+    monkeypatch.setattr(mne_bids, "read_raw_bids", lambda *a, **k: raw_stub.copy())
     monkeypatch.setattr(raw_stub.__class__, "set_montage", lambda self, *a, **k: self)
 
     loaded = ds._load_one_run(1, 4)
