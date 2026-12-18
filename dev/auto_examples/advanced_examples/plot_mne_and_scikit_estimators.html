@@ -40,8 +40,8 @@
   </noscript>
   
   <!-- Loaded before other Sphinx assets -->
-  <link href="../../_static/styles/theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
-<link href="../../_static/styles/pydata-sphinx-theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
+  <link href="../../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="../../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
 
     <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=03e43079" />
     <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
@@ -60,10 +60,10 @@
     <link rel="stylesheet" type="text/css" href="https://cdn.datatables.net/fixedheader/4.0.6/css/fixedHeader.dataTables.css" />
   
   <!-- So that users can add custom icons -->
-  <script defer src="../../_static/scripts/fontawesome.js?digest=75c7c72ae941e8b558d8"></script>
+  <script defer src="../../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
   <!-- Pre-loaded scripts that we'll load fully later -->
-  <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
-<link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
+  <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
     <script src="../../_static/jquery.js?v=5d32c60e"></script>
     <script src="../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
@@ -93,7 +93,7 @@
             </script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'auto_examples/advanced_examples/plot_mne_and_scikit_estimators';</script>
     <script>
-        DOCUMENTATION_OPTIONS.theme_version = '0.24.0';
+        DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://moabb.neurotechx.com/dev/_static/versions.json';
         DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'dev';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
@@ -806,33 +806,34 @@ ROC-AUC metric.</p>
 </span><span class="p">)</span><span class="w">
 </span><a class="sphx-glr-backref-module-pandas sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://pandas.pydata.org/pandas-docs/stable/reference/api/pandas.DataFrame.html#pandas.DataFrame" title="pandas.DataFrame"><span class="n">mne_res</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-moabb-evaluations-base sphx-glr-backref-type-py-method reference internal" href="../../generated/moabb.evaluations.base.BaseEvaluation.html#moabb.evaluations.base.BaseEvaluation.process" title="moabb.evaluations.base.BaseEvaluation.process"><span class="n">mne_eval</span><span class="o">.</span><span class="n">process</span></a><span class="p">(</span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="dict"><span class="n">mne_ppl</span></a><span class="p">)</span><span class="w">
 </span></pre></div></div>
-<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>/home/runner/work/moabb/moabb/.venv/lib/python3.11/site-packages/sklearn/linear_model/_sag.py:348: ConvergenceWarning: The max_iter was reached which means the coef_ did not converge
-  warnings.warn(
-/home/runner/work/moabb/moabb/.venv/lib/python3.11/site-packages/sklearn/linear_model/_sag.py:348: ConvergenceWarning: The max_iter was reached which means the coef_ did not converge
-  warnings.warn(
-/home/runner/work/moabb/moabb/.venv/lib/python3.11/site-packages/sklearn/linear_model/_sag.py:348: ConvergenceWarning: The max_iter was reached which means the coef_ did not converge
-  warnings.warn(
-2026-12-07 20:01:17,735 INFO MainThread moabb.evaluations.base MNE LR | BNCI2014-009 | 1 | 0: Score 0.923
-2026-12-07 20:01:17,735 INFO MainThread moabb.evaluations.base MNE LR | BNCI2014-009 | 1 | 1: Score 0.937
-2026-12-07 20:01:17,736 INFO MainThread moabb.evaluations.base MNE LR | BNCI2014-009 | 1 | 2: Score 0.913
+<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>[codecarbon WARNING @ 05:42:01] Multiple instances of codecarbon are allowed to run at the same time.
 /home/runner/work/moabb/moabb/.venv/lib/python3.11/site-packages/sklearn/linear_model/_sag.py:348: ConvergenceWarning: The max_iter was reached which means the coef_ did not converge
   warnings.warn(
 /home/runner/work/moabb/moabb/.venv/lib/python3.11/site-packages/sklearn/linear_model/_sag.py:348: ConvergenceWarning: The max_iter was reached which means the coef_ did not converge
   warnings.warn(
 /home/runner/work/moabb/moabb/.venv/lib/python3.11/site-packages/sklearn/linear_model/_sag.py:348: ConvergenceWarning: The max_iter was reached which means the coef_ did not converge
   warnings.warn(
-2026-12-07 20:01:29,182 INFO MainThread moabb.evaluations.base MNE LR | BNCI2014-009 | 2 | 0: Score 0.983
-2026-12-07 20:01:29,182 INFO MainThread moabb.evaluations.base MNE LR | BNCI2014-009 | 2 | 1: Score 0.972
-2026-12-07 20:01:29,182 INFO MainThread moabb.evaluations.base MNE LR | BNCI2014-009 | 2 | 2: Score 0.962
+2026-12-18 05:42:17,936 INFO MainThread moabb.evaluations.base MNE LR | BNCI2014-009 | 1 | 0: Score 0.923
+2026-12-18 05:42:17,936 INFO MainThread moabb.evaluations.base MNE LR | BNCI2014-009 | 1 | 1: Score 0.936
+2026-12-18 05:42:17,936 INFO MainThread moabb.evaluations.base MNE LR | BNCI2014-009 | 1 | 2: Score 0.913
 /home/runner/work/moabb/moabb/.venv/lib/python3.11/site-packages/sklearn/linear_model/_sag.py:348: ConvergenceWarning: The max_iter was reached which means the coef_ did not converge
   warnings.warn(
 /home/runner/work/moabb/moabb/.venv/lib/python3.11/site-packages/sklearn/linear_model/_sag.py:348: ConvergenceWarning: The max_iter was reached which means the coef_ did not converge
   warnings.warn(
 /home/runner/work/moabb/moabb/.venv/lib/python3.11/site-packages/sklearn/linear_model/_sag.py:348: ConvergenceWarning: The max_iter was reached which means the coef_ did not converge
   warnings.warn(
-2026-12-07 20:01:41,839 INFO MainThread moabb.evaluations.base MNE LR | BNCI2014-009 | 3 | 0: Score 0.709
-2026-12-07 20:01:41,839 INFO MainThread moabb.evaluations.base MNE LR | BNCI2014-009 | 3 | 1: Score 0.955
-2026-12-07 20:01:41,839 INFO MainThread moabb.evaluations.base MNE LR | BNCI2014-009 | 3 | 2: Score 0.898
+2026-12-18 05:42:33,536 INFO MainThread moabb.evaluations.base MNE LR | BNCI2014-009 | 2 | 0: Score 0.983
+2026-12-18 05:42:33,536 INFO MainThread moabb.evaluations.base MNE LR | BNCI2014-009 | 2 | 1: Score 0.972
+2026-12-18 05:42:33,536 INFO MainThread moabb.evaluations.base MNE LR | BNCI2014-009 | 2 | 2: Score 0.962
+/home/runner/work/moabb/moabb/.venv/lib/python3.11/site-packages/sklearn/linear_model/_sag.py:348: ConvergenceWarning: The max_iter was reached which means the coef_ did not converge
+  warnings.warn(
+/home/runner/work/moabb/moabb/.venv/lib/python3.11/site-packages/sklearn/linear_model/_sag.py:348: ConvergenceWarning: The max_iter was reached which means the coef_ did not converge
+  warnings.warn(
+/home/runner/work/moabb/moabb/.venv/lib/python3.11/site-packages/sklearn/linear_model/_sag.py:348: ConvergenceWarning: The max_iter was reached which means the coef_ did not converge
+  warnings.warn(
+2026-12-18 05:42:49,537 INFO MainThread moabb.evaluations.base MNE LR | BNCI2014-009 | 3 | 0: Score 0.709
+2026-12-18 05:42:49,537 INFO MainThread moabb.evaluations.base MNE LR | BNCI2014-009 | 3 | 1: Score 0.955
+2026-12-18 05:42:49,537 INFO MainThread moabb.evaluations.base MNE LR | BNCI2014-009 | 3 | 2: Score 0.898
 </pre></div>
 </div>
 </section>
@@ -866,27 +867,27 @@ then apply a logistic regression.</p>
   warnings.warn(
 /home/runner/work/moabb/moabb/.venv/lib/python3.11/site-packages/sklearn/linear_model/_sag.py:348: ConvergenceWarning: The max_iter was reached which means the coef_ did not converge
   warnings.warn(
-2026-12-07 20:01:51,284 INFO MainThread moabb.evaluations.base XDAWN LR | BNCI2014-009 | 1 | 0: Score 0.918
-2026-12-07 20:01:51,284 INFO MainThread moabb.evaluations.base XDAWN LR | BNCI2014-009 | 1 | 1: Score 0.897
-2026-12-07 20:01:51,284 INFO MainThread moabb.evaluations.base XDAWN LR | BNCI2014-009 | 1 | 2: Score 0.880
+2026-12-18 05:43:01,344 INFO MainThread moabb.evaluations.base XDAWN LR | BNCI2014-009 | 1 | 0: Score 0.918
+2026-12-18 05:43:01,344 INFO MainThread moabb.evaluations.base XDAWN LR | BNCI2014-009 | 1 | 1: Score 0.897
+2026-12-18 05:43:01,344 INFO MainThread moabb.evaluations.base XDAWN LR | BNCI2014-009 | 1 | 2: Score 0.880
 /home/runner/work/moabb/moabb/.venv/lib/python3.11/site-packages/sklearn/linear_model/_sag.py:348: ConvergenceWarning: The max_iter was reached which means the coef_ did not converge
   warnings.warn(
 /home/runner/work/moabb/moabb/.venv/lib/python3.11/site-packages/sklearn/linear_model/_sag.py:348: ConvergenceWarning: The max_iter was reached which means the coef_ did not converge
   warnings.warn(
 /home/runner/work/moabb/moabb/.venv/lib/python3.11/site-packages/sklearn/linear_model/_sag.py:348: ConvergenceWarning: The max_iter was reached which means the coef_ did not converge
   warnings.warn(
-2026-12-07 20:01:59,561 INFO MainThread moabb.evaluations.base XDAWN LR | BNCI2014-009 | 2 | 0: Score 0.953
-2026-12-07 20:01:59,561 INFO MainThread moabb.evaluations.base XDAWN LR | BNCI2014-009 | 2 | 1: Score 0.951
-2026-12-07 20:01:59,561 INFO MainThread moabb.evaluations.base XDAWN LR | BNCI2014-009 | 2 | 2: Score 0.932
+2026-12-18 05:43:11,069 INFO MainThread moabb.evaluations.base XDAWN LR | BNCI2014-009 | 2 | 0: Score 0.953
+2026-12-18 05:43:11,069 INFO MainThread moabb.evaluations.base XDAWN LR | BNCI2014-009 | 2 | 1: Score 0.951
+2026-12-18 05:43:11,069 INFO MainThread moabb.evaluations.base XDAWN LR | BNCI2014-009 | 2 | 2: Score 0.932
 /home/runner/work/moabb/moabb/.venv/lib/python3.11/site-packages/sklearn/linear_model/_sag.py:348: ConvergenceWarning: The max_iter was reached which means the coef_ did not converge
   warnings.warn(
 /home/runner/work/moabb/moabb/.venv/lib/python3.11/site-packages/sklearn/linear_model/_sag.py:348: ConvergenceWarning: The max_iter was reached which means the coef_ did not converge
   warnings.warn(
 /home/runner/work/moabb/moabb/.venv/lib/python3.11/site-packages/sklearn/linear_model/_sag.py:348: ConvergenceWarning: The max_iter was reached which means the coef_ did not converge
   warnings.warn(
-2026-12-07 20:02:08,763 INFO MainThread moabb.evaluations.base XDAWN LR | BNCI2014-009 | 3 | 0: Score 0.690
-2026-12-07 20:02:08,763 INFO MainThread moabb.evaluations.base XDAWN LR | BNCI2014-009 | 3 | 1: Score 0.885
-2026-12-07 20:02:08,763 INFO MainThread moabb.evaluations.base XDAWN LR | BNCI2014-009 | 3 | 2: Score 0.833
+2026-12-18 05:43:20,984 INFO MainThread moabb.evaluations.base XDAWN LR | BNCI2014-009 | 3 | 0: Score 0.689
+2026-12-18 05:43:20,984 INFO MainThread moabb.evaluations.base XDAWN LR | BNCI2014-009 | 3 | 1: Score 0.884
+2026-12-18 05:43:20,984 INFO MainThread moabb.evaluations.base XDAWN LR | BNCI2014-009 | 3 | 2: Score 0.833
 </pre></div>
 </div>
 </section>
@@ -912,27 +913,27 @@ on the tangent space and classified with a logistic regression.</p>
   warnings.warn(
 /home/runner/work/moabb/moabb/.venv/lib/python3.11/site-packages/sklearn/linear_model/_sag.py:348: ConvergenceWarning: The max_iter was reached which means the coef_ did not converge
   warnings.warn(
-2026-12-07 20:02:14,168 INFO MainThread moabb.evaluations.base RG LR | BNCI2014-009 | 1 | 0: Score 0.948
-2026-12-07 20:02:14,168 INFO MainThread moabb.evaluations.base RG LR | BNCI2014-009 | 1 | 1: Score 0.939
-2026-12-07 20:02:14,168 INFO MainThread moabb.evaluations.base RG LR | BNCI2014-009 | 1 | 2: Score 0.945
+2026-12-18 05:43:28,227 INFO MainThread moabb.evaluations.base RG LR | BNCI2014-009 | 1 | 0: Score 0.948
+2026-12-18 05:43:28,227 INFO MainThread moabb.evaluations.base RG LR | BNCI2014-009 | 1 | 1: Score 0.939
+2026-12-18 05:43:28,227 INFO MainThread moabb.evaluations.base RG LR | BNCI2014-009 | 1 | 2: Score 0.945
 /home/runner/work/moabb/moabb/.venv/lib/python3.11/site-packages/sklearn/linear_model/_sag.py:348: ConvergenceWarning: The max_iter was reached which means the coef_ did not converge
   warnings.warn(
 /home/runner/work/moabb/moabb/.venv/lib/python3.11/site-packages/sklearn/linear_model/_sag.py:348: ConvergenceWarning: The max_iter was reached which means the coef_ did not converge
   warnings.warn(
 /home/runner/work/moabb/moabb/.venv/lib/python3.11/site-packages/sklearn/linear_model/_sag.py:348: ConvergenceWarning: The max_iter was reached which means the coef_ did not converge
   warnings.warn(
-2026-12-07 20:02:18,676 INFO MainThread moabb.evaluations.base RG LR | BNCI2014-009 | 2 | 0: Score 0.970
-2026-12-07 20:02:18,676 INFO MainThread moabb.evaluations.base RG LR | BNCI2014-009 | 2 | 1: Score 0.976
-2026-12-07 20:02:18,676 INFO MainThread moabb.evaluations.base RG LR | BNCI2014-009 | 2 | 2: Score 0.967
+2026-12-18 05:43:34,347 INFO MainThread moabb.evaluations.base RG LR | BNCI2014-009 | 2 | 0: Score 0.970
+2026-12-18 05:43:34,348 INFO MainThread moabb.evaluations.base RG LR | BNCI2014-009 | 2 | 1: Score 0.976
+2026-12-18 05:43:34,348 INFO MainThread moabb.evaluations.base RG LR | BNCI2014-009 | 2 | 2: Score 0.967
 /home/runner/work/moabb/moabb/.venv/lib/python3.11/site-packages/sklearn/linear_model/_sag.py:348: ConvergenceWarning: The max_iter was reached which means the coef_ did not converge
   warnings.warn(
 /home/runner/work/moabb/moabb/.venv/lib/python3.11/site-packages/sklearn/linear_model/_sag.py:348: ConvergenceWarning: The max_iter was reached which means the coef_ did not converge
   warnings.warn(
 /home/runner/work/moabb/moabb/.venv/lib/python3.11/site-packages/sklearn/linear_model/_sag.py:348: ConvergenceWarning: The max_iter was reached which means the coef_ did not converge
   warnings.warn(
-2026-12-07 20:02:23,133 INFO MainThread moabb.evaluations.base RG LR | BNCI2014-009 | 3 | 0: Score 0.743
-2026-12-07 20:02:23,133 INFO MainThread moabb.evaluations.base RG LR | BNCI2014-009 | 3 | 1: Score 0.950
-2026-12-07 20:02:23,133 INFO MainThread moabb.evaluations.base RG LR | BNCI2014-009 | 3 | 2: Score 0.906
+2026-12-18 05:43:40,574 INFO MainThread moabb.evaluations.base RG LR | BNCI2014-009 | 3 | 0: Score 0.743
+2026-12-18 05:43:40,574 INFO MainThread moabb.evaluations.base RG LR | BNCI2014-009 | 3 | 1: Score 0.951
+2026-12-18 05:43:40,574 INFO MainThread moabb.evaluations.base RG LR | BNCI2014-009 | 3 | 2: Score 0.906
 </pre></div>
 </div>
 </section>
@@ -958,7 +959,7 @@ differences between pipelines.</p>
 </span><a class="sphx-glr-backref-module-moabb-analysis-plotting sphx-glr-backref-type-py-function reference internal" href="../../generated/moabb.analysis.plotting.summary_plot.html#moabb.analysis.plotting.summary_plot" title="moabb.analysis.plotting.summary_plot"><span class="n">summary_plot</span></a><span class="p">(</span><a class="sphx-glr-backref-module-pandas sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://pandas.pydata.org/pandas-docs/stable/reference/api/pandas.DataFrame.html#pandas.DataFrame" title="pandas.DataFrame"><span class="n">P</span></a><span class="p">,</span> <a class="sphx-glr-backref-module-pandas sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://pandas.pydata.org/pandas-docs/stable/reference/api/pandas.DataFrame.html#pandas.DataFrame" title="pandas.DataFrame"><span class="n">T</span></a><span class="p">)</span><span class="w">
 </span><a class="sphx-glr-backref-module-matplotlib-pyplot sphx-glr-backref-type-py-function reference external" href="https://matplotlib.org/stable/api/_as_gen/matplotlib.pyplot.show.html#matplotlib.pyplot.show" title="matplotlib.pyplot.show"><span class="n">plt</span><span class="o">.</span><span class="n">show</span></a><span class="p">(</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
-<img src="../../_images/sphx_glr_plot_mne_and_scikit_estimators_002.png" srcset="../../_images/sphx_glr_plot_mne_and_scikit_estimators_002.png" alt="plot mne and scikit estimators" class = "sphx-glr-single-img"/><p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (1 minutes 19.253 seconds)</p>
+<img src="../../_images/sphx_glr_plot_mne_and_scikit_estimators_002.png" srcset="../../_images/sphx_glr_plot_mne_and_scikit_estimators_002.png" alt="plot mne and scikit estimators" class = "sphx-glr-single-img"/><p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (1 minutes 46.298 seconds)</p>
 <div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-auto-examples-advanced-examples-plot-mne-and-scikit-estimators-py">
 <div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
 <p><a class="reference download internal" download="" href="../../_downloads/b9f56e19f2500dad10214cc29a2a24e4/plot_mne_and_scikit_estimators.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">plot_mne_and_scikit_estimators.ipynb</span></code></a></p>
@@ -1104,8 +1105,8 @@ differences between pipelines.</p>
   </div>
   
   <!-- Scripts loaded after <body> so the DOM is not blocked -->
-  <script defer src="../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8"></script>
-<script defer src="../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8"></script>
+  <script defer src="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
 
   <footer class="bd-footer">
 <div class="bd-footer__inner bd-page-width">
@@ -1131,7 +1132,7 @@ differences between pipelines.</p>
         <div class="footer-item">
 <p class="theme-version">
   <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
-  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.24.0.
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.25.0.
 </p></div>
       
     </div>

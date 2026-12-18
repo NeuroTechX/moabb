@@ -41,8 +41,8 @@
   </noscript>
   
   <!-- Loaded before other Sphinx assets -->
-  <link href="_static/styles/theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
-<link href="_static/styles/pydata-sphinx-theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
+  <link href="_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
 
     <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=03e43079" />
     <link rel="stylesheet" type="text/css" href="_static/copybutton.css?v=76b2166b" />
@@ -61,10 +61,10 @@
     <link rel="stylesheet" type="text/css" href="https://cdn.datatables.net/fixedheader/4.0.6/css/fixedHeader.dataTables.css" />
   
   <!-- So that users can add custom icons -->
-  <script defer src="_static/scripts/fontawesome.js?digest=75c7c72ae941e8b558d8"></script>
+  <script defer src="_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
   <!-- Pre-loaded scripts that we'll load fully later -->
-  <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
-<link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
+  <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
     <script src="_static/jquery.js?v=5d32c60e"></script>
     <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
@@ -95,7 +95,7 @@
     <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'whats_new';</script>
     <script>
-        DOCUMENTATION_OPTIONS.theme_version = '0.24.0';
+        DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://moabb.neurotechx.com/dev/_static/versions.json';
         DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'dev';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
@@ -715,6 +715,8 @@ artifacts therefore remain manually readable in place.</p></li>
 <section id="bugs">
 <h2>Bugs<a class="headerlink" href="#bugs" title="Link to this heading">#</a></h2>
 <ul class="simple">
+<li><p>Fix compatibility with scikit-learn 1.10, where <a class="reference external" href="https://scikit-learn.org/stable/modules/generated/sklearn.pipeline.Pipeline.html#sklearn.pipeline.Pipeline" title="(in scikit-learn v1.10)"><code class="xref py py-class docutils literal notranslate"><span class="pre">sklearn.pipeline.Pipeline</span></code></a> defaults <code class="docutils literal notranslate"><span class="pre">transform_input</span></code> to <code class="docutils literal notranslate"><span class="pre">(&quot;X_val&quot;,)</span></code>: the shared OAS covariance step of grid searches and the single-render pipeline digest were silently skipped (by <a class="reference external" href="https://github.com/ptlnextdoor">ptlnextdoor</a>).</p></li>
+<li><p><a class="reference internal" href="generated/moabb.datasets.Dreyer2023.html#moabb.datasets.Dreyer2023" title="moabb.datasets.Dreyer2023"><code class="xref py py-class docutils literal notranslate"><span class="pre">moabb.datasets.Dreyer2023</span></code></a> and <a class="reference internal" href="generated/moabb.datasets.Dreyer2023A.html#moabb.datasets.Dreyer2023A" title="moabb.datasets.Dreyer2023A"><code class="xref py py-class docutils literal notranslate"><span class="pre">moabb.datasets.Dreyer2023A</span></code></a> no longer return subject 13’s sixth run (<code class="docutils literal notranslate"><span class="pre">R6online</span></code>), from either the NEMAR store or OSF: in the authors’ archive (Zenodo 10.5281/zenodo.8089820 and its two earlier versions) its file, <code class="docutils literal notranslate"><span class="pre">A13_R6_onlineT.gdf</span></code>, contains the EEG of subject 14’s third run under a different label sequence, so subject 13 now has 5 runs and 200 trials instead of 6 and 240, and <code class="docutils literal notranslate"><span class="pre">Total_trials</span></code> in the imagery summary table is 14280 for <a class="reference internal" href="generated/moabb.datasets.Dreyer2023A.html#moabb.datasets.Dreyer2023A" title="moabb.datasets.Dreyer2023A"><code class="xref py py-class docutils literal notranslate"><span class="pre">moabb.datasets.Dreyer2023A</span></code></a> and 20760 for <a class="reference internal" href="generated/moabb.datasets.Dreyer2023.html#moabb.datasets.Dreyer2023" title="moabb.datasets.Dreyer2023"><code class="xref py py-class docutils literal notranslate"><span class="pre">moabb.datasets.Dreyer2023</span></code></a> (<a class="reference external" href="https://github.com/NeuroTechX/moabb/issues/1414">#1414</a> by <a class="reference external" href="https://github.com/bruAristimunha">Bruno Aristimunha</a>).</p></li>
 <li><p>Skip recordings shorter than one window in <a class="reference internal" href="generated/moabb.paradigms.FixedIntervalWindowsProcessing.html#moabb.paradigms.FixedIntervalWindowsProcessing" title="moabb.paradigms.FixedIntervalWindowsProcessing"><code class="xref py py-class docutils literal notranslate"><span class="pre">FixedIntervalWindowsProcessing</span></code></a> instead of raising <code class="docutils literal notranslate"><span class="pre">TypeError:</span> <span class="pre">object</span> <span class="pre">of</span> <span class="pre">type</span> <span class="pre">'NoneType'</span> <span class="pre">has</span> <span class="pre">no</span> <span class="pre">len()</span></code>.</p></li>
 <li><p>Fix <a class="reference internal" href="generated/moabb.paradigms.MotorImagery.html#moabb.paradigms.MotorImagery" title="moabb.paradigms.MotorImagery"><code class="xref py py-class docutils literal notranslate"><span class="pre">moabb.paradigms.MotorImagery</span></code></a> raising <code class="docutils literal notranslate"><span class="pre">TypeError</span></code> when <code class="docutils literal notranslate"><span class="pre">events</span></code> is given without <code class="docutils literal notranslate"><span class="pre">n_classes</span></code>, and keeping the class count of the first dataset when later datasets have a different number of classes.</p></li>
 <li><p>Fix <code class="xref py py-class docutils literal notranslate"><span class="pre">moabb.datasets.compound_dataset.CompoundDataset</span></code> labelling trials with the first dataset’s event names, which silently swapped labels or raised <code class="docutils literal notranslate"><span class="pre">KeyError</span></code> when datasets use different trigger codes (by <a class="reference external" href="https://github.com/ptlnextdoor">ptlnextdoor</a>).</p></li>
@@ -2221,8 +2223,8 @@ to extend beyond actual motor imagery duration into adjacent trials’ resting p
   </div>
   
   <!-- Scripts loaded after <body> so the DOM is not blocked -->
-  <script defer src="_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8"></script>
-<script defer src="_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8"></script>
+  <script defer src="_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
 
   <footer class="bd-footer">
 <div class="bd-footer__inner bd-page-width">
@@ -2248,7 +2250,7 @@ to extend beyond actual motor imagery duration into adjacent trials’ resting p
         <div class="footer-item">
 <p class="theme-version">
   <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
-  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.24.0.
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.25.0.
 </p></div>
       
     </div>
