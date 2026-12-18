@@ -573,6 +573,13 @@ class BaseProcessing(metaclass=MoabbMetaClass):
         if subjects is None:
             subjects = dataset.subject_list
 
+        if return_epochs and len(self.filters) > 1:
+            raise ValueError(
+                "return_epochs=True is not supported with several filters: the "
+                "concatenated epochs would not match the labels. Use "
+                "return_epochs=False to get one array with a filter axis."
+            )
+
         if process_pipelines is None:
             process_pipelines = self.make_process_pipelines(
                 dataset, return_epochs, return_raws, postprocess_pipeline
