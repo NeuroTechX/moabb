@@ -49,6 +49,14 @@ _SIGN = "Mainsah2025"
 # Sampling rate of every BigP3BCI recording (g.USBamp, BCI2000).
 _SFREQ = 256.0
 
+_P300_EVENTS = {"Target": 2, "NonTarget": 1}
+_COGNITIVE_EVENTS = {"error": 2, "correct": 1}
+_COGNITIVE_NO_TEST_SUBJECTS = {"B": {16}, "O": {14}}
+_COGNITIVE_UNSUPPORTED_STUDIES = {
+    "P": "Test runs use free/predictive spelling without CurrentTarget labels",
+    "Q": "DisplayResults is 0 (feedback not presented) across all runs",
+}
+
 
 def _restore_nominal_rate(raw, edf_path):
     """Return ``raw`` at exactly 256 Hz when its header rate is a rounding artefact.
@@ -376,7 +384,15 @@ class Mainsah2025(BaseDataset):
     left mastoid ground; the other studies leave both unset.
 
     This base class is not intended to be instantiated directly.
-    Use the study-specific subclasses (e.g., ``Mainsah2025_A``).
+    Use the study-specific subclasses (e.g., ``Mainsah2025_A``). Pass
+    ``paradigm="cognitive"`` to the 18 copy-spelling-with-feedback studies
+    (``A``–``O``, ``R``, ``S1``, ``S2``, or use :class:`Mainsah2025_C_ErrP`)
+    to decode BCI Level-2 feedback error-related potentials
+    (``{"error": 2, "correct": 1}``) via :class:`~moabb.paradigms.CognitiveTask`
+    from ``DisplayResults``, ``CurrentTarget``, ``SelectedTarget``, and
+    ``FakeFeedback``. Studies ``P`` (free spelling without ``CurrentTarget``)
+    and ``Q`` (feedback not presented) are P300-only and raise ``ValueError``
+    for ``paradigm="cognitive"``.
 
     References
     ----------
@@ -389,21 +405,55 @@ class Mainsah2025(BaseDataset):
     # lacks some EDFs only means those few are still fetched from PhysioNet.
     nemar_seed_cache = True
 
-    def __init__(self, study, subjects=None, sessions=None):
+    def __init__(self, study, subjects=None, sessions=None, *, paradigm="p300"):
+        if paradigm not in ("p300", "cognitive"):
+            raise ValueError(
+                f"Mainsah2025 paradigm must be 'p300' or 'cognitive', got {paradigm!r}"
+            )
         config = _STUDY_CONFIGS[study]
         self._study = study
+        self._load_paradigm = paradigm
+
+        if paradigm == "p300":
+            events = dict(_P300_EVENTS)
+            all_subjects = config["subjects"]
+            code = f"Mainsah2025-{study}"
+        else:
+            if study in _COGNITIVE_UNSUPPORTED_STUDIES:
+                raise ValueError(
+                    f"Mainsah2025_{study} does not support paradigm='cognitive': "
+                    f"{_COGNITIVE_UNSUPPORTED_STUDIES[study]}."
+                )
+            events = dict(_COGNITIVE_EVENTS)
+            excluded = _COGNITIVE_NO_TEST_SUBJECTS.get(study, ())
+            all_subjects = [s for s in config["subjects"] if s not in excluded]
+            if self.__class__.__name__ == f"Mainsah2025_{study}_ErrP":
+                code = f"Mainsah2025-{study}-ErrP"
+            else:
+                code = f"Mainsah2025-{study}-cognitive"
 
         super().__init__(
-            subjects=config["subjects"],
+            subjects=all_subjects,
             sessions_per_subject=config["n_sessions"],
-            events={"Target": 2, "NonTarget": 1},
-            code=f"Mainsah2025-{study}",
+            events=events,
+            code=code,
             interval=[0, 1.0],
-            paradigm="p300",
+            paradigm=paradigm,
             doi=_DOI,
             selected_subjects=subjects,
             selected_sessions=sessions,
         )
+
+        if (
+            paradigm == "cognitive"
+            and self.__class__.__name__ != f"Mainsah2025_{study}_ErrP"
+        ):
+            self.METADATA = _make_study_metadata(study, paradigm="cognitive")
+            self.metadata = self.METADATA
+
+    @property
+    def _nemar_dataset_code(self):
+        return f"Mainsah2025-{self._study}"
 
     @staticmethod
     def _manifest_from_store():
@@ -448,10 +498,12 @@ class Mainsah2025(BaseDataset):
             if not stored.is_file():
                 continue
             expected = entry.get("sha256")
-            if expected:
+            if expected and not record.get("privacy_correction"):
                 digest = hashlib.sha256(stored.read_bytes()).hexdigest()
                 if digest != expected:
                     continue
+            elif stored.stat().st_size == 0:
+                continue
             m = re.match(
                 r"bigP3BCI-data/Study([\w-]+)/([\w-]+)/SE(\d+)/"
                 r"(Test|Train)/(?:[\w-]+/)?(.+\.edf)",
@@ -472,21 +524,36 @@ class Mainsah2025(BaseDataset):
         return result
 
     @staticmethod
-    def _get_manifest():
+    def _get_manifest(study=None):
         """Parse the SHA256SUMS manifest (cached in memory).
 
         Taken from the active NEMAR store's provenance when it holds the
         files; only otherwise is SHA256SUMS.txt fetched from PhysioNet.
         """
         global _manifest_cache
-        if _manifest_cache is None:
-            _manifest_cache = Mainsah2025._manifest_from_store()
-            if _manifest_cache is None:
+        if _manifest_cache is None or (
+            study is not None and study not in _manifest_cache
+        ):
+            store_manifest = Mainsah2025._manifest_from_store()
+            if store_manifest is not None:
+                if _manifest_cache is None:
+                    _manifest_cache = store_manifest
+                else:
+                    for st, subjs in store_manifest.items():
+                        _manifest_cache.setdefault(st, {}).update(subjs)
+            if _manifest_cache is None or (
+                study is not None and study not in _manifest_cache
+            ):
                 manifest_path = _get_manifest_path()
                 dl.download_if_missing(
                     str(manifest_path), _MANIFEST_URL, warn_missing=False
                 )
-                _manifest_cache = _parse_manifest(manifest_path)
+                parsed = _parse_manifest(manifest_path)
+                if _manifest_cache is None:
+                    _manifest_cache = parsed
+                else:
+                    for st, subjs in parsed.items():
+                        _manifest_cache.setdefault(st, {}).update(subjs)
         return _manifest_cache
 
     def _subject_str(self, subject):
@@ -495,7 +562,7 @@ class Mainsah2025(BaseDataset):
 
     def _get_subject_manifest(self, subject):
         """Return ``{session_int: [rel_paths]}`` for *subject*."""
-        manifest = self._get_manifest()
+        manifest = self._get_manifest(study=self._study)
         subj_str = self._subject_str(subject)
         subj_manifest = manifest.get(self._study, {}).get(subj_str, {})
         if not subj_manifest:
@@ -565,9 +632,11 @@ class Mainsah2025(BaseDataset):
             for rel_path in subj_manifest[sess_num]:
                 local_file = root / rel_path
                 try:
-                    raw = self._load_edf(str(local_file))
+                    raw = self._load_edf(str(local_file), paradigm=self._load_paradigm)
                 except Exception:
                     log.warning("Failed to load %s, skipping.", local_file)
+                    continue
+                if raw is None:
                     continue
 
                 sessions.setdefault(sess_key, {})
@@ -577,32 +646,126 @@ class Mainsah2025(BaseDataset):
         return sessions
 
     @staticmethod
-    def _load_edf(edf_path):
-        """Load a single EDF file, extract P300 events, return Raw.
+    def _extract_stim_channel(raw, edf_path, paradigm="p300"):
+        """Extract the synthetic stimulus channel for ``p300`` or ``cognitive`` ErrP."""
+        stim_data = np.zeros(raw.n_times)
+        if paradigm == "p300":
+            required = {"StimulusBegin", "StimulusType"}
+            if not required.issubset(raw.ch_names):
+                raise ValueError(f"Missing StimulusBegin/StimulusType in {edf_path}")
+            stim_begin, stim_type = raw.get_data(picks=["StimulusBegin", "StimulusType"])
+            onsets = np.where(np.diff(stim_begin) > 0.5)[0] + 1
+            valid = onsets[onsets < len(stim_type)]
+            stim_data[valid] = np.where(
+                stim_type[valid] > 0.5, _P300_EVENTS["Target"], _P300_EVENTS["NonTarget"]
+            )
+            return stim_data
 
-        Reads the EDF, extracts Target/NonTarget events from the
-        StimulusBegin and StimulusType signal channels, builds a
+        if paradigm != "cognitive":
+            raise ValueError(f"Unsupported paradigm {paradigm!r}")
+
+        disp_ch = (
+            "DisplayResults"
+            if "DisplayResults" in raw.ch_names
+            else ("DisplayResult" if "DisplayResult" in raw.ch_names else None)
+        )
+        required = {"PhaseInSequence", "CurrentTarget", "SelectedTarget"}
+        if disp_ch is None or not required.issubset(raw.ch_names):
+            return None
+
+        disp = raw.get_data(picks=[disp_ch])[0]
+        disp_active = disp > 0.5
+        if not np.any(disp_active):
+            return None
+        padded = np.r_[False, disp_active, False]
+        edges = np.flatnonzero(padded[1:] != padded[:-1]).reshape(-1, 2)
+
+        phase, cur_target, sel_target = raw.get_data(
+            picks=["PhaseInSequence", "CurrentTarget", "SelectedTarget"]
+        )
+        fake_fb = (
+            raw.get_data(picks=["FakeFeedback"])[0]
+            if "FakeFeedback" in raw.ch_names
+            else None
+        )
+
+        # At DisplayResults onset, PhaseInSequence transitions from 2 ("During trial")
+        # to 3 ("Post-trial"). CurrentTarget is held during Phase 2, whereas
+        # SelectedTarget often rises ~687.5 ms (176 samples) inside DisplayResults.
+        prev_disp_end = 0
+        for disp_start, disp_end in edges:
+            seg_phase = np.rint(phase[prev_disp_end : disp_start + 1])
+            p2_rel = np.flatnonzero(seg_phase == 2)
+            win_start = (
+                prev_disp_end + int(p2_rel[0]) if p2_rel.size > 0 else prev_disp_end
+            )
+            prev_disp_end = int(disp_end)
+
+            cur_vals = cur_target[win_start : disp_start + 1]
+            cur_pos = cur_vals[cur_vals > 0.5]
+            if cur_pos.size == 0:
+                cur_disp = cur_target[disp_start:disp_end]
+                cur_pos = cur_disp[cur_disp > 0.5]
+            if cur_pos.size == 0:
+                continue
+            cur = int(round(float(cur_pos[-1])))
+
+            presented = None
+            event_idx = int(disp_start)
+            if fake_fb is not None:
+                fb_in_disp = np.flatnonzero(fake_fb[disp_start:disp_end] > 0.5)
+                if fb_in_disp.size > 0:
+                    event_idx = int(disp_start) + int(fb_in_disp[0])
+                    presented = int(round(float(fake_fb[event_idx])))
+                else:
+                    fb_pre = fake_fb[win_start : disp_start + 1]
+                    fb_pre_pos = fb_pre[fb_pre > 0.5]
+                    if fb_pre_pos.size > 0:
+                        presented = int(round(float(fb_pre_pos[-1])))
+
+            if presented is None:
+                sel_in_disp = np.flatnonzero(sel_target[disp_start:disp_end] > 0.5)
+                if sel_in_disp.size > 0:
+                    event_idx = int(disp_start) + int(sel_in_disp[0])
+                    presented = int(round(float(sel_target[event_idx])))
+                else:
+                    sel_pre = sel_target[win_start : disp_start + 1]
+                    sel_pre_pos = sel_pre[sel_pre > 0.5]
+                    if sel_pre_pos.size > 0:
+                        presented = int(round(float(sel_pre_pos[-1])))
+
+            if presented is None:
+                continue
+
+            stim_data[event_idx] = (
+                _COGNITIVE_EVENTS["error"]
+                if presented != cur
+                else _COGNITIVE_EVENTS["correct"]
+            )
+
+        if not np.any(stim_data > 0):
+            return None
+        return stim_data
+
+    @staticmethod
+    def _load_edf(edf_path, paradigm="p300"):
+        """Load a single EDF file, extract P300 or ErrP events, return Raw.
+
+        Reads the EDF, extracts Target/NonTarget events (Level 1 P300) or
+        error/correct feedback events (Level 2 cognitive ErrP), builds a
         synthetic stim channel, strips the ``EEG_`` prefix from
-        channel names, and sets a standard 10-20 montage.
+        channel names, and sets a standard 10-20 montage. Returns ``None``
+        for calibration runs that contain no Level-2 feedback events when
+        ``paradigm="cognitive"``.
         """
         with warnings.catch_warnings():
             warnings.simplefilter("ignore", RuntimeWarning)
             raw = mne.io.read_raw_edf(edf_path, preload=True, verbose=False)
         raw = _restore_nominal_rate(raw, edf_path)
 
-        # Extract stimulus signals before dropping non-EEG channels
-        required = {"StimulusBegin", "StimulusType"}
-        if not required.issubset(raw.ch_names):
-            raise ValueError(f"Missing StimulusBegin/StimulusType in {edf_path}")
-        stim_begin, stim_type = raw.get_data(picks=["StimulusBegin", "StimulusType"])
-
-        # Find rising edges of StimulusBegin (transition from 0 to 1)
-        onsets = np.where(np.diff(stim_begin) > 0.5)[0] + 1
-
-        # Build stim channel: Target=2, NonTarget=1 (vectorized)
-        stim_data = np.zeros(raw.n_times)
-        valid = onsets[onsets < len(stim_type)]
-        stim_data[valid] = np.where(stim_type[valid] > 0.5, 2, 1)
+        stim_data = Mainsah2025._extract_stim_channel(raw, edf_path, paradigm=paradigm)
+        if stim_data is None:
+            return None
 
         # Keep only EEG channels
         eeg_picks = [ch for ch in raw.ch_names if ch.startswith("EEG_")]
@@ -626,9 +789,82 @@ class Mainsah2025(BaseDataset):
         return raw
 
 
-def _make_study_metadata(study):
-    """Build DatasetMetadata for a given study."""
+def _make_study_metadata(study, paradigm="p300"):
+    """Build DatasetMetadata for a given study and task paradigm."""
     config = _STUDY_CONFIGS[study]
+    if paradigm == "cognitive":
+        subjects = [
+            s
+            for s in config["subjects"]
+            if s not in _COGNITIVE_NO_TEST_SUBJECTS.get(study, ())
+        ]
+        experiment = ExperimentMetadata(
+            paradigm="cognitive",
+            events=dict(_COGNITIVE_EVENTS),
+            n_classes=2,
+            class_labels=list(_COGNITIVE_EVENTS),
+            trial_duration=1.0,
+            task_type="errp_speller_feedback",
+            stimulus_type="speller character feedback",
+            stimulus_modalities=["visual"],
+            primary_modality="visual",
+            synchronicity="synchronous",
+            mode="online",
+            has_training_test_split=True,
+        )
+        paradigm_specific = ParadigmSpecificMetadata(
+            detected_paradigm="cognitive", n_targets=36 if config["grid"] == "6x6" else 72
+        )
+        signal_processing = SignalProcessingMetadata(
+            classifiers=None,
+            feature_extraction=["ErrP_detection"],
+            frequency_bands=None,
+            spatial_filters=None,
+        )
+        bci_application = BCIApplicationMetadata(
+            applications=["speller", "error_detection"],
+            environment="laboratory",
+            online_feedback=True,
+        )
+        tags = Tags(
+            pathology=["ALS"] if config["has_als"] else ["Healthy"],
+            modality=["Cognitive"],
+            type=["ErrP"],
+        )
+    else:
+        subjects = config["subjects"]
+        experiment = ExperimentMetadata(
+            paradigm="p300",
+            events=dict(_P300_EVENTS),
+            n_classes=2,
+            class_labels=list(_P300_EVENTS),
+            trial_duration=1.0,
+            task_type="p300_speller",
+            stimulus_type="character matrix flash",
+            stimulus_modalities=["visual"],
+            primary_modality="visual",
+            synchronicity="synchronous",
+            mode="both",
+            has_training_test_split=True,
+        )
+        paradigm_specific = ParadigmSpecificMetadata(
+            detected_paradigm="p300", n_targets=36 if config["grid"] == "6x6" else 72
+        )
+        signal_processing = SignalProcessingMetadata(
+            classifiers=None,
+            feature_extraction=["P300_ERP_detection"],
+            frequency_bands=None,
+            spatial_filters=None,
+        )
+        bci_application = BCIApplicationMetadata(
+            applications=["speller"], environment="laboratory", online_feedback=True
+        )
+        tags = Tags(
+            pathology=["ALS"] if config["has_als"] else ["Healthy"],
+            modality=["visual"],
+            type=["perception"],
+        )
+
     return DatasetMetadata(
         acquisition=AcquisitionMetadata(
             sampling_rate=_SFREQ,
@@ -642,26 +878,13 @@ def _make_study_metadata(study):
             line_freq=60.0,
         ),
         participants=ParticipantMetadata(
-            n_subjects=len(config["subjects"]),
+            n_subjects=len(subjects),
             health_status="patients" if config["has_als"] else "healthy",
             clinical_population="ALS" if config["has_als"] else None,
             age_min=18.0,
             species="homo sapiens",
         ),
-        experiment=ExperimentMetadata(
-            paradigm="p300",
-            events={"Target": 2, "NonTarget": 1},
-            n_classes=2,
-            class_labels=["Target", "NonTarget"],
-            trial_duration=1.0,
-            task_type="p300_speller",
-            stimulus_type="character matrix flash",
-            stimulus_modalities=["visual"],
-            primary_modality="visual",
-            synchronicity="synchronous",
-            mode="both",
-            has_training_test_split=True,
-        ),
+        experiment=experiment,
         documentation=replace(
             _DOCUMENTATION,
             related_paper_dois=(
@@ -671,26 +894,13 @@ def _make_study_metadata(study):
             ),
         ),
         sessions_per_subject=config["n_sessions"],
-        paradigm_specific=ParadigmSpecificMetadata(
-            detected_paradigm="p300", n_targets=36 if config["grid"] == "6x6" else 72
-        ),
-        signal_processing=SignalProcessingMetadata(
-            classifiers=None,
-            feature_extraction=["P300_ERP_detection"],
-            frequency_bands=None,
-            spatial_filters=None,
-        ),
+        paradigm_specific=paradigm_specific,
+        signal_processing=signal_processing,
         cross_validation=CrossValidationMetadata(
             cv_method="calibration-then-test", evaluation_type=["within_subject"]
         ),
-        bci_application=BCIApplicationMetadata(
-            applications=["speller"], environment="laboratory", online_feedback=True
-        ),
-        tags=Tags(
-            pathology=["ALS"] if config["has_als"] else ["Healthy"],
-            modality=["visual"],
-            type=["perception"],
-        ),
+        bci_application=bci_application,
+        tags=tags,
         file_format="EDF+",
         data_processed=False,
     )
@@ -739,6 +949,22 @@ class Mainsah2025_C(Mainsah2025):
     nemar_id = "nm000326"
     __init__ = partialmethod(Mainsah2025.__init__, "C")
     METADATA = _make_study_metadata("C")
+
+
+class Mainsah2025_C_ErrP(Mainsah2025):
+    """BigP3BCI Study C cognitive ErrP task — Level-2 feedback error monitoring.
+
+    Exposes the Level-2 BCI feedback task from Study C (19 participants,
+    ``events={"error": 2, "correct": 1}``) for
+    :class:`~moabb.paradigms.CognitiveTask`, matching presented feedback
+    (``FakeFeedback`` / ``SelectedTarget`` at ``DisplayResults`` onset) against
+    the trial's ``CurrentTarget``. Any other study subclass also supports this
+    task via ``Mainsah2025_<Study>(paradigm="cognitive")``.
+    """
+
+    nemar_id = "nm000326"
+    __init__ = partialmethod(Mainsah2025.__init__, "C", paradigm="cognitive")
+    METADATA = _make_study_metadata("C", paradigm="cognitive")
 
 
 class Mainsah2025_D(Mainsah2025):
@@ -872,7 +1098,11 @@ class Mainsah2025_O(Mainsah2025):
 
 
 class Mainsah2025_P(Mainsah2025):
-    """BigP3BCI Study P — 9x8 predictive/non-predictive spelling (19 healthy subjects)."""
+    """BigP3BCI Study P — 9x8 predictive/non-predictive spelling (19 healthy subjects).
+
+    P300-only: Test runs perform free spelling without ``CurrentTarget`` ground
+    truth, so ``paradigm="cognitive"`` raises ``ValueError``.
+    """
 
     nemar_id = "nm000351"
     __init__ = partialmethod(Mainsah2025.__init__, "P")
@@ -880,7 +1110,11 @@ class Mainsah2025_P(Mainsah2025):
 
 
 class Mainsah2025_Q(Mainsah2025):
-    """BigP3BCI Study Q — 9x8 checkerboard/checkerboard-colour (36 healthy subjects)."""
+    """BigP3BCI Study Q — 9x8 checkerboard/checkerboard-colour (36 healthy subjects).
+
+    P300-only: ``DisplayResults`` is 0 (no feedback presented) across recordings,
+    so ``paradigm="cognitive"`` raises ``ValueError``.
+    """
 
     nemar_id = "nm000321"
     __init__ = partialmethod(Mainsah2025.__init__, "Q")

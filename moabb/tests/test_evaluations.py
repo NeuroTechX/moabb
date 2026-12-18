@@ -2681,6 +2681,20 @@ class TestAggregateFoldResults:
             res.update(extras)
         return res
 
+    @pytest.mark.parametrize("container", [list, tuple, set])
+    def test_create_scorer_multi_metric_container(self, container):
+        """List, tuple and set of metrics all give a per-metric score dict."""
+        from sklearn.datasets import make_classification
+        from sklearn.linear_model import LogisticRegression
+
+        from moabb.evaluations.utils import _create_scorer
+
+        X, y = make_classification(random_state=0)
+        clf = LogisticRegression().fit(X, y)
+        res = _create_scorer(clf, container(["accuracy", "roc_auc"]))(clf, X, y)
+        assert set(res) == {"accuracy", "roc_auc"}
+        assert all(np.isfinite(v) for v in res.values())
+
     def test_multi_metric_no_double_prefix(self):
         """Averaged multi-metric scores keep correct score_* key names."""
         from moabb.evaluations.base import BaseEvaluation

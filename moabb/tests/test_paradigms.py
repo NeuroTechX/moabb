@@ -1637,6 +1637,41 @@ class TestMetadata:
         assert "sample" not in metadata3.columns
         assert "sample" not in metadata4.columns
 
+    def test_additional_metadata_follows_paradigm_events(self, tmp_path):
+        """Metadata rows must match the trials when the paradigm uses a subset of classes."""
+        FakeDataset(
+            event_list=["fake1", "fake2", "fake3"],
+            n_sessions=1,
+            n_subjects=1,
+            n_runs=1,
+            n_events=12,
+            duration=60,
+            seed=0,
+        ).get_data(cache_config={"save_raw": True, "path": tmp_path})
+        dataset = LocalBIDSDataset(
+            next(tmp_path.glob("MNE-BIDS-*")),
+            events={"fake1": 1, "fake2": 2, "fake3": 3},
+            interval=[0, 3],
+            paradigm="imagery",
+        )
+        paradigm = MotorImagery(events=["fake1", "fake2"])
+
+        _, y, meta = paradigm.get_data(dataset, ["1"], additional_metadata="all")
+        assert len(meta) == len(y)
+        assert (meta.trial_type.values == y).all()
+
+        epo, y, meta = paradigm.get_data(
+            dataset, ["1"], return_epochs=True, additional_metadata="all"
+        )
+        assert len(epo) == len(meta) == len(y)
+
+    def test_additional_metadata_without_events_tsv(self):
+        """Datasets with no extra metadata keep the default columns."""
+        dataset = FakeDataset(event_list=["fake1", "fake2"], n_subjects=1, n_sessions=1)
+        _, y, meta = MotorImagery().get_data(dataset, [1], additional_metadata="all")
+        assert len(meta) == len(y)
+        assert {"subject", "session", "run"} <= set(meta.columns)
+
     def test_additional_metadata_extracts_non_aligned(self, cached_dataset_root):
         """
         Test extraction of additional metadata if NOT all rows in the events.tsv
@@ -1900,3 +1935,23 @@ def test_compound_dataset_uses_each_subject_event_codes():
     )
     _, y_c, _ = paradigm.get_data(comp, [2])
     assert list(y_c) == list(y_b)
+
+
+def test_filterbank_union_match_all_interpolates_each_band():
+    ds1 = FakeDataset(
+        paradigm="imagery",
+        event_list=["left_hand", "right_hand"],
+        channels=["C3", "Cz", "Fz"],
+        sfreq=128,
+    )
+    ds2 = FakeDataset(
+        paradigm="imagery",
+        event_list=["left_hand", "right_hand"],
+        channels=["C3", "C4", "Cz"],
+        sfreq=128,
+    )
+    paradigm = FilterBankLeftRightImagery(filters=[[8, 12], [12, 30]])
+    paradigm.match_all([ds1, ds2], channel_merge_strategy="union")
+    X, _, _ = paradigm.get_data(ds1, subjects=[1])
+    assert X.shape[1] == 4  # union of C3, Cz, Fz, C4
+    assert X.shape[-1] == 2  # two filter bands
