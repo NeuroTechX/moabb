@@ -478,16 +478,24 @@ def _snr_spectrum(
 
 
 def compute_ssvep_signature(
-    epochs: mne.Epochs, stimulus_frequencies: list[float] | None = None
+    epochs: mne.Epochs,
+    stimulus_frequencies: list[float] | None = None,
+    *,
+    label_map: dict[str, str] | None = None,
 ) -> NeuralSignatureData:
-    """Compute SSVEP PSD and SNR at stimulus frequencies (MNE tutorial approach)."""
+    """Compute SSVEP PSD and SNR at stimulus frequencies (MNE tutorial approach).
+
+    ``label_map`` maps the event codes in ``epochs.event_id`` to event names,
+    which hold the stimulus frequencies.
+    """
     event_names = list(epochs.event_id.keys())
+    label_map = label_map or {}
 
     if stimulus_frequencies is None:
         stimulus_frequencies = []
         for name in event_names:
             try:
-                stimulus_frequencies.append(float(name))
+                stimulus_frequencies.append(float(label_map.get(name, name)))
             except ValueError:
                 pass
 
@@ -526,7 +534,7 @@ def compute_ssvep_signature(
             snr_mean = np.nanmean(snr_all, axis=(0, 1))
 
         try:
-            target_freq = float(name)
+            target_freq = float(label_map.get(name, name))
         except ValueError:
             target_freq = None
 
@@ -1618,6 +1626,8 @@ def _load_and_compute(
     kwargs = {}
     if _task_onset is not None and compute_fn is compute_erd_ers_signature:
         kwargs["task_onset"] = _task_onset
+    if compute_fn is compute_ssvep_signature:
+        kwargs["label_map"] = _build_event_label_map(dataset)
     sig = compute_fn(grand_epochs, **kwargs)
     sig.dataset_name = ds_name
     sig.dataset_code = code

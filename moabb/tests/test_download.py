@@ -27,7 +27,7 @@ import moabb.datasets.romani_bf2025_erp as romani
 from moabb.datasets import alex_mi, physionet_mi
 from moabb.datasets import base as base_module
 from moabb.datasets.bbci_eeg_fnirs import BaseShin2017
-from moabb.datasets.dreyer2023 import Dreyer2023A, Dreyer2023B
+from moabb.datasets.dreyer2023 import Dreyer2023, Dreyer2023A, Dreyer2023B
 from moabb.datasets.erpcore2021 import ErpCore2021_N170, ErpCore2021_P3
 from moabb.datasets.fake import FakeDataset
 from moabb.datasets.utils import dataset_list
@@ -952,6 +952,73 @@ def test_dreyer2023_data_path_nemar_provider_missing_store_raises(
 
     with pytest.raises(dl.NemarDownloadError, match="subject 1"):
         Dreyer2023A().data_path(1, path=tmp_path)
+
+
+def _dreyer_tasks(files):
+    """Return the BIDS task of each path returned by ``data_path``."""
+    return [
+        f.task
+        if isinstance(f, BIDSPath)
+        else f.name.split("task-", 1)[1].rsplit("_eeg.edf", 1)[0]
+        for f in files
+    ]
+
+
+@pytest.mark.parametrize("dataset_class", [Dreyer2023, Dreyer2023A])
+def test_dreyer2023_store_drops_subject13_run6(
+    tmp_path, monkeypatch, _isolated_mne_config, dataset_class
+):
+    """Subject 13's R6online file holds subject 14's R3online EEG; skip it."""
+    monkeypatch.setenv("MNE_DATA", str(tmp_path))
+    monkeypatch.delenv("MOABB_DOWNLOAD_PROVIDER", raising=False)
+    _make_dreyer_store(tmp_path, 13)
+    _make_dreyer_store(tmp_path, 14)
+
+    def _boom(*a, **k):
+        raise AssertionError("OSF path touched despite a store hit")
+
+    monkeypatch.setattr(dl, "download_if_missing", _boom)
+
+    dataset = dataset_class()
+
+    assert _dreyer_tasks(dataset.data_path(13, path=tmp_path)) == list(
+        _DREYER_STORE_TASKS[:5]
+    )
+    assert _dreyer_tasks(dataset.data_path(14, path=tmp_path)) == list(
+        _DREYER_STORE_TASKS
+    )
+
+
+@pytest.mark.parametrize("dataset_class", [Dreyer2023, Dreyer2023A])
+@pytest.mark.parametrize(
+    "subject, expected",
+    [
+        (13, list(_DREYER_STORE_TASKS[:5])),
+        (14, list(_DREYER_STORE_TASKS)),
+        (59, list(_DREYER_STORE_TASKS[:4])),
+    ],
+)
+def test_dreyer2023_osf_drops_subject13_run6(
+    tmp_path, monkeypatch, _isolated_mne_config, dataset_class, subject, expected
+):
+    """The OSF path drops the same run and keeps subject 59's special case."""
+    monkeypatch.setenv("MNE_DATA", str(tmp_path))
+    monkeypatch.setenv("MOABB_DOWNLOAD_PROVIDER", "upstream")
+    monkeypatch.setattr(
+        dataset_class,
+        "download_by_subject",
+        lambda self, subject, path=None, force_update=False: tmp_path,
+    )
+    monkeypatch.setattr(
+        dreyer2023_module,
+        "get_entity_vals",
+        lambda root, key: ["CEbaseline", "OEbaseline", *_DREYER_STORE_TASKS, "rest"],
+    )
+
+    files = dataset_class().data_path(subject, path=tmp_path)
+
+    assert all(isinstance(f, BIDSPath) for f in files)
+    assert _dreyer_tasks(files) == expected
 
 
 def test_dreyer2023_get_single_subject_data_reads_store(
