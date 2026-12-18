@@ -115,6 +115,7 @@ Requirements
 
 Bugs
 ~~~~
+- Fix :class:`moabb.datasets.Yang2025` scaling unrecognized BDF microvolt channels (``?V`` / ``n/a``) by ``1e-9`` instead of ``1e-6``, while leaving recognized-unit and stimulus channels untouched (:gh:`1422` by `lindicaphxag-tech`_).
 - Fix compatibility with scikit-learn 1.10, where :class:`sklearn.pipeline.Pipeline` defaults ``transform_input`` to ``("X_val",)``: the shared OAS covariance step of grid searches and the single-render pipeline digest were silently skipped (by `ptlnextdoor`_).
 - :class:`moabb.datasets.Dreyer2023` and :class:`moabb.datasets.Dreyer2023A` no longer return subject 13's sixth run (``R6online``), from either the NEMAR store or OSF: in the authors' archive (Zenodo 10.5281/zenodo.8089820 and its two earlier versions) its file, ``A13_R6_onlineT.gdf``, contains the EEG of subject 14's third run under a different label sequence, so subject 13 now has 5 runs and 200 trials instead of 6 and 240, and ``Total_trials`` in the imagery summary table is 14280 for :class:`moabb.datasets.Dreyer2023A` and 20760 for :class:`moabb.datasets.Dreyer2023` (:gh:`1414` by `Bruno Aristimunha`_).
 - Skip recordings shorter than one window in :class:`~moabb.paradigms.FixedIntervalWindowsProcessing` instead of raising ``TypeError: object of type 'NoneType' has no len()``.
