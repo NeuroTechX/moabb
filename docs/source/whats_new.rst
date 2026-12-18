@@ -115,6 +115,7 @@ Requirements
 
 Bugs
 ~~~~
+- Fix compatibility with scikit-learn 1.10, where :class:`sklearn.pipeline.Pipeline` defaults ``transform_input`` to ``("X_val",)``: the shared OAS covariance step of grid searches and the single-render pipeline digest were silently skipped (by `ptlnextdoor`_).
 - Skip recordings shorter than one window in :class:`~moabb.paradigms.FixedIntervalWindowsProcessing` instead of raising ``TypeError: object of type 'NoneType' has no len()``.
 - Fix :class:`moabb.paradigms.MotorImagery` raising ``TypeError`` when ``events`` is given without ``n_classes``, and keeping the class count of the first dataset when later datasets have a different number of classes.
 - Fix :class:`moabb.datasets.compound_dataset.CompoundDataset` labelling trials with the first dataset's event names, which silently swapped labels or raised ``KeyError`` when datasets use different trigger codes (by `ptlnextdoor`_).
