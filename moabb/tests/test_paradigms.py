@@ -1122,6 +1122,24 @@ class TestFixedIntervalWindowsProcessing:
         )
         assert set(metadata.run) == {"0"}
 
+    def test_ignores_dataset_interval(self):
+        def windows(interval):
+            dataset = FakeDataset(
+                n_subjects=1, n_sessions=1, n_runs=1, seed=1, sfreq=100, duration=30
+            )
+            dataset.interval = interval
+            paradigm = FixedIntervalWindowsProcessing(
+                fmin=None, fmax=None, length=1, stride=2
+            )
+            return dataset, paradigm.get_data(dataset, [1])[0]
+
+        dataset, X = windows([2, 6])
+        _, X0 = windows([0, 3])
+        raw = dataset.get_data([1])[1]["0"]["0"]
+        eeg = raw.get_data(picks="eeg") * 1e6
+        assert len(X) == len(X0)
+        np.testing.assert_allclose(X[0], eeg[:, :101])
+
     def test_processing(self):
         processings = [
             FixedIntervalWindowsProcessing(length=0.51, stride=0.27, resample=99),

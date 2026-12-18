@@ -818,22 +818,23 @@ class BaseProcessing(metaclass=MoabbMetaClass):
     def _get_raw_pipelines(self):
         return [get_filter_pipeline(fmin, fmax) for fmin, fmax in self.filters]
 
+    def _interval_offset(self, dataset):
+        return dataset.interval[0]
+
     def _get_epochs_pipeline(self, return_epochs, return_raws, dataset):
         if return_raws:
             return None
 
-        tmin = self.tmin + dataset.interval[0]
+        offset = self._interval_offset(dataset)
+        tmin = self.tmin + offset
         if self.tmax is None:
             tmax = dataset.interval[1]
         else:
-            tmax = self.tmax + dataset.interval[0]
+            tmax = self.tmax + offset
 
         baseline = self.baseline
         if baseline is not None:
-            baseline = (
-                self.baseline[0] + dataset.interval[0],
-                self.baseline[1] + dataset.interval[0],
-            )
+            baseline = (self.baseline[0] + offset, self.baseline[1] + offset)
             bmin = baseline[0] if baseline[0] < tmin else tmin
             bmax = baseline[1] if baseline[1] > tmax else tmax
         else:

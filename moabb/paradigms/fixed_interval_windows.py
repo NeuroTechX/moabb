@@ -99,6 +99,10 @@ class BaseFixedIntervalWindowsProcessing(BaseProcessing):
     def datasets(self):
         return utils.dataset_search(paradigm=None)
 
+    def _interval_offset(self, dataset):
+        # windows tile the whole recording, not the dataset's trial interval
+        return 0
+
     def _get_events_pipeline(self, dataset):
         return RawToFixedIntervalEvents(
             length=self.length,
