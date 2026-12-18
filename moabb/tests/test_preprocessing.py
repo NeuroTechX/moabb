@@ -374,6 +374,12 @@ def test_set_raw_annotations_from_annotations():
     SetRawAnnotations(event_id={"left": 1, "right": 2}, interval=(0, 4)).transform(raw)
 
 
+def test_set_raw_annotations_no_stim_run_without_trial_annotations():
+    raw = _ann_raw(["other"], [1.0], {"other": 1})
+    result = SetRawAnnotations(event_id={"left": 1}, interval=(0, 4)).transform(raw)
+    assert result is raw
+
+
 def test_set_raw_annotations_none_annotations():
     raw = _raw(stim_events=None)
     raw._annotations = None
