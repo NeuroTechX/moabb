@@ -1,7 +1,7 @@
 """BNCI 2015 datasets."""
 
 import numpy as np
-from mne import create_info
+from mne import Annotations, create_info
 from mne.channels import make_standard_montage
 from mne.io import RawArray
 from mne.utils import verbose
@@ -173,6 +173,116 @@ def _load_data_004_2015(
     )
     sessions = {str(ii): {"0": run} for ii, run in enumerate(raws)}
     return sessions
+
+
+# Cued directions of 005-2015, in the order of ``data.classes`` ("cue 1" ... "cue 6").
+_COVERT_DIRECTIONS = (
+    "top",
+    "upper_right",
+    "lower_right",
+    "bottom",
+    "lower_left",
+    "upper_left",
+)
+# A trial is kept when its target came at least this long after cue onset (ms).
+_COVERT_MIN_TARGET_LATENCY = 2000
+
+
+@verbose
+def _load_data_005_2015(
+    subject,
+    path=None,
+    force_update=False,
+    update_path=None,
+    base_url=BBCI_URL,
+    only_filenames=False,
+    verbose=None,
+):
+    """Load data for 005-2015 dataset (covert shifts of attention)."""
+    validate_subject(subject, 8, "BNCI2015-005")
+
+    # Subject codes, in the order of the BNCI Horizon 2020 website
+    subjects = ["iac", "iae", "nh", "mk", "gao", "iah", "iaa", "iai"]
+
+    s = subjects[subject - 1]
+    url = "{u}BNCIHorizon2020-Covert/covertShiftsOfAttention_VP{s}.mat".format(
+        u=base_url, s=s
+    )
+    filename = data_path(url, path, force_update, update_path)[0]
+    if only_filenames:
+        return [filename]
+
+    raws, event_id = _convert_covert_attention(filename, verbose=verbose)
+    for raw in raws:
+        _finalize_raw(raw, "BNCI2015-005", subject)
+    return raws, event_id
+
+
+@verbose
+def _convert_covert_attention(filename, verbose=None):
+    """Convert one 005-2015 file to one Raw per recorded run.
+
+    ``data.X`` holds the runs one after the other and ``mrk.T`` gives the
+    number of samples of each. A cue becomes an annotation named after the cued
+    direction when its target came at least 2000 ms later, so that the window
+    after the cue holds no target, mask or button press.
+    """
+    mat = loadmat(filename, struct_as_record=False, squeeze_me=True)
+    data, mrk = mat["data"], mat["mrk"]
+
+    sfreq = float(data.fs)
+    ch_names = [str(ch).strip() for ch in data.clab]
+    ch_types = ["eog" if ch.upper().startswith("EOG") else "eeg" for ch in ch_names]
+    info = create_info(ch_names=ch_names, ch_types=ch_types, sfreq=sfreq)
+    eeg_data = convert_units(data.X, from_unit="uV", to_unit="V")
+    n_samples = len(eeg_data)
+
+    cue_sample = np.atleast_1d(data.trial).astype(int) - 1  # MATLAB counts from 1
+    cue_class = np.atleast_1d(data.y).astype(int)  # 1-6; 0 means no trial information
+    target_latency = np.atleast_1d(mrk.event.target_latency).astype(float)
+    valid_cue = np.atleast_1d(mrk.event.valid_cue).astype(bool)
+    # Both are NaN when the participant gave no response.
+    hit = np.atleast_1d(mrk.event.ishit).astype(float)
+    response_latency = np.atleast_1d(mrk.event.latency).astype(float)
+    hit = [None if np.isnan(h) else bool(h) for h in hit]
+    response_latency = [None if np.isnan(t) else float(t) for t in response_latency]
+    keep = (cue_class > 0) & (target_latency >= _COVERT_MIN_TARGET_LATENCY)
+
+    run_lengths = np.atleast_1d(getattr(mrk, "T", n_samples)).astype(int)
+    if run_lengths.sum() != n_samples:
+        run_lengths = np.array([n_samples])
+    run_stops = np.cumsum(run_lengths)
+
+    raws = []
+    for start, stop in zip(run_stops - run_lengths, run_stops):
+        in_run = (cue_sample >= start) & (cue_sample < stop)
+        if not in_run.any():
+            # A file without trials, like the 1 s one that opens VPiaa's recording.
+            continue
+        kept = np.flatnonzero(in_run & keep)
+        raw = RawArray(
+            data=np.ascontiguousarray(eeg_data[start:stop].T), info=info, verbose=verbose
+        )
+        annotations = Annotations(
+            onset=(cue_sample[kept] - start) / sfreq,
+            duration=0.0,
+            description=[_COVERT_DIRECTIONS[cue_class[i] - 1] for i in kept],
+        )
+        annotations.extras = [
+            {
+                "target_latency_ms": float(target_latency[i]),
+                "valid_cue": bool(valid_cue[i]),
+                "hit": hit[i],
+                "response_latency_ms": response_latency[i],
+            }
+            for i in kept
+        ]
+        raw.set_annotations(annotations)
+        raw.info["line_freq"] = 50.0
+        raws.append(raw)
+
+    event_id = {name: code for code, name in enumerate(_COVERT_DIRECTIONS, start=1)}
+    return raws, event_id
 
 
 @verbose
@@ -1013,6 +1123,292 @@ class BNCI2015_004(MNEBNCI):
             selected_subjects=subjects,
             selected_sessions=sessions,
         )
+
+
+class BNCI2015_005(MNEBNCI):
+    """BNCI 2015-005 Covert Shifts of Attention dataset.
+
+    Dataset from [1]_.
+
+    **Dataset Description**
+
+    Covert shifts of visual attention change the alpha rhythm over posterior
+    cortex. This dataset was recorded to find out which directions of attention
+    can be told apart from the EEG, as a control signal for gaze-independent
+    BCIs. Six white discs were shown on a circle around a central fixation dot,
+    9 degrees of visual angle away from it. In every trial a cue at the centre
+    of the screen (a hexagon with one face in the participant's target colour)
+    pointed for 200 ms at one of the discs. Participants kept their eyes on the
+    dot and shifted attention to the cued disc. After 500 to 2000 ms a target
+    ("+" or "x") appeared in a disc for 200 ms, followed by a mask, and the
+    participant reported the symbol with a button press. The target appeared in
+    the cued disc in 80% of the trials.
+
+    **Participants**
+
+    - 8 healthy volunteers (seven male, one female), aged 18-27 years
+    - BCI experience: one participant was a co-author, the others were naive
+    - Location: Berlin Institute of Technology (TU Berlin), Germany
+
+    **Recording Details**
+
+    - Equipment: Brain Products 64-channel actiCAP, recorded at 1000 Hz with
+      impedances below 20 kOhm; the BNCI release is stored at 200 Hz
+    - Channels: 60 EEG electrodes (10-10 system) and two bipolar EOG channels
+      (``EOGv``: Fp2 against an electrode below the right eye; ``EOGh``: F10
+      against F9)
+    - Reference: nose
+
+    **Data Organization**
+
+    - Subject codes: iac, iae, nh, mk, gao, iah, iaa, iai
+    - One session of six runs of 100 trials. Subject 8 (iai) has 444 trials in
+      five runs.
+    - Each file holds the runs one after the other. The loader cuts them apart
+      with the run lengths stored in the file (``mrk.T``).
+    - Data URL: http://doc.ml.tu-berlin.de/bbci/BNCIHorizon2020-Covert/
+
+    **Classes**
+
+    The six cued directions: ``top``, ``upper_right``, ``lower_right``,
+    ``bottom``, ``lower_left`` and ``upper_left`` (cues 1 to 6 of the files,
+    clockwise from the top).
+
+    As in [1]_, a trial is used only when its target came at least 2000 ms
+    after cue onset: about half of the trials, 232 to 327 per subject. The
+    trials with an earlier target were there to make participants shift
+    attention at once. The default window runs from 0.5 to 2 s after cue onset.
+    This is the interval classified in [1]_ (alpha power, 8-12 Hz, at
+    parieto-occipital and occipital electrodes), and it holds no target, mask
+    or button press.
+
+    MOABB has no paradigm for covert attention, so the dataset uses the general
+    ``"cognitive"`` paradigm (:class:`~moabb.paradigms.CognitiveTask`). Pass two
+    directions as ``events`` to classify one pair of directions, as in [1]_.
+
+    **Behavioural data**
+
+    Each event carries four annotation ``extras``: ``target_latency_ms`` (cue
+    onset to target onset), ``valid_cue`` (the target appeared in the cued
+    disc), ``hit`` (the participant named the target correctly; ``None``
+    without a response) and ``response_latency_ms`` (target onset to button
+    press; ``None`` without a response).
+
+    References
+    ----------
+    .. [1] Treder, M. S., Bahramisharif, A., Schmidt, N. M., van Gerven, M. A. J.,
+           & Blankertz, B. (2011). Brain-computer interfacing using modulations
+           of alpha activity induced by covert shifts of attention. Journal of
+           NeuroEngineering and Rehabilitation, 8, 24.
+           https://doi.org/10.1186/1743-0003-8-24
+
+    Notes
+    -----
+    .. versionadded:: 1.8.0
+    """
+
+    METADATA = DatasetMetadata(
+        acquisition=AcquisitionMetadata(
+            sampling_rate=200.0,
+            channel_types={"eeg": 60, "eog": 2},
+            montage="10-10",
+            hardware="Brain Products",
+            sensor_type="active electrode",
+            reference="nose",
+            line_freq=50.0,
+            impedance_threshold_kohm=20.0,
+            auxiliary_channels=AuxiliaryChannelsMetadata(
+                has_eog=True, eog_channels=2, eog_type=["vertical", "horizontal"]
+            ),
+            cap_manufacturer="Brain Products",
+            cap_model="actiCAP",
+            electrode_type="active",
+            sensors=[
+                "Iz",
+                "EOGv",
+                "I1",
+                "AF3",
+                "AF4",
+                "I2",
+                "EOGh",
+                "F7",
+                "F5",
+                "F3",
+                "F1",
+                "Fz",
+                "F2",
+                "F4",
+                "F6",
+                "F8",
+                "PO9",
+                "FC5",
+                "FC3",
+                "FC1",
+                "FCz",
+                "FC2",
+                "FC4",
+                "FC6",
+                "PO10",
+                "T7",
+                "C5",
+                "C3",
+                "C1",
+                "Cz",
+                "C2",
+                "C4",
+                "C6",
+                "T8",
+                "TP7",
+                "CP5",
+                "CP3",
+                "CP1",
+                "CPz",
+                "CP2",
+                "CP4",
+                "CP6",
+                "TP8",
+                "P9",
+                "P7",
+                "P5",
+                "P3",
+                "P1",
+                "Pz",
+                "P2",
+                "P4",
+                "P6",
+                "P8",
+                "P10",
+                "PO7",
+                "PO3",
+                "POz",
+                "PO4",
+                "PO8",
+                "O1",
+                "Oz",
+                "O2",
+            ],
+        ),
+        participants=ParticipantMetadata(
+            n_subjects=8,
+            health_status="healthy",
+            gender={"male": 7, "female": 1},
+            age_min=18.0,
+            age_max=27.0,
+            bci_experience="mixed",
+            species="homo sapiens",
+        ),
+        experiment=ExperimentMetadata(
+            paradigm="cognitive",
+            task_type="covert shift of visual attention to one of six directions",
+            events={
+                "top": 1,
+                "upper_right": 2,
+                "lower_right": 3,
+                "bottom": 4,
+                "lower_left": 5,
+                "upper_left": 6,
+            },
+            n_classes=6,
+            class_labels=[
+                "top",
+                "upper_right",
+                "lower_right",
+                "bottom",
+                "lower_left",
+                "upper_left",
+            ],
+            trial_duration=1.5,
+            study_design="Cued covert attention task: a central cue shown for 200 ms "
+            "points at one of six discs around the fixation dot; a target ('+' or 'x') "
+            "appears 500-2000 ms later, in the cued disc in 80% of the trials, and is "
+            "reported with a button press. 600 trials in six blocks of 100.",
+            feedback_type="none",
+            stimulus_type="visual cue",
+            stimulus_modalities=["visual"],
+            primary_modality="visual",
+            synchronicity="cue-based",
+            mode="offline",
+            instructions="Participants had to shift attention to the cued disc while "
+            "strictly fixating the central dot, and to report the target symbol with "
+            "a button press.",
+        ),
+        documentation=DocumentationMetadata(
+            doi="10.1186/1743-0003-8-24",
+            description="60-channel EEG and two EOG channels of 8 participants who "
+            "covertly shifted visual attention to one of six cued directions.",
+            investigators=[
+                "Matthias S. Treder",
+                "Ali Bahramisharif",
+                "Nico M. Schmidt",
+                "Marcel A. J. van Gerven",
+                "Benjamin Blankertz",
+            ],
+            senior_author="Benjamin Blankertz",
+            institution="Berlin Institute of Technology",
+            country="DE",
+            repository="BNCI Horizon 2020",
+            data_url="http://bnci-horizon-2020.eu/database/data-sets",
+            license="CC-BY-NC-ND-4.0",
+            publication_year=2011,
+            keywords=["covert attention", "alpha rhythm", "gaze-independent", "BCI"],
+        ),
+        tags=Tags(pathology=["Healthy"], modality=["Visual"], type=["Attention"]),
+        preprocessing=PreprocessingMetadata(
+            data_state="preprocessed",
+            preprocessing_applied=True,
+            preprocessing_steps=["downsampling", "bipolar EOG derivation"],
+            downsampled_to_hz=200.0,
+            notes="Recorded at 1000 Hz; the BNCI release is stored at 200 Hz, with "
+            "Fp2, F9, F10 and the electrode below the right eye replaced by the "
+            "bipolar channels EOGv and EOGh.",
+        ),
+        signal_processing=SignalProcessingMetadata(
+            classifiers=["Logistic Regression"],
+            feature_extraction=["alpha band power (Welch)"],
+            frequency_bands={"alpha": [8.0, 12.0]},
+        ),
+        cross_validation=CrossValidationMetadata(
+            cv_method="10-fold", cv_folds=10, evaluation_type=["within_session"]
+        ),
+        performance={"best_pair_accuracy_percent": 74.6},
+        paradigm_specific=ParadigmSpecificMetadata(
+            detected_paradigm="cognitive", cue_duration_s=0.2
+        ),
+        data_structure=DataStructureMetadata(
+            n_trials="600 cues per subject (444 for subject 8); about half are kept",
+            n_blocks=6,
+        ),
+        sessions_per_subject=1,
+        runs_per_session=6,
+        data_processed=True,
+        file_format="MAT",
+    )
+
+    def __init__(self, subjects=None, sessions=None):
+        super().__init__(
+            subjects=list(range(1, 9)),
+            sessions_per_subject=1,
+            events={
+                "top": 1,
+                "upper_right": 2,
+                "lower_right": 3,
+                "bottom": 4,
+                "lower_left": 5,
+                "upper_left": 6,
+            },
+            code="BNCI2015-005",
+            interval=[0.5, 2.0],
+            paradigm="cognitive",
+            doi="10.1186/1743-0003-8-24",
+            selected_subjects=subjects,
+            selected_sessions=sessions,
+        )
+
+    def _get_single_subject_data(self, subject):
+        """Return data for a single subject."""
+        raws, event_id = load_data(subject=subject, dataset=self.code, verbose=False)
+        sessions = {"0": {str(ii): raw for ii, raw in enumerate(raws)}}
+        return sessions
 
 
 class BNCI2015_006(MNEBNCI):

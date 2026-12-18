@@ -60,8 +60,14 @@ from moabb.utils import aliases_list
 
 _ = mne.set_log_level("CRITICAL")
 NEMAR_ID_PATTERN = r"(nm|on|ds)\d{6}"
-# Datasets without a NEMAR deposit: test fixtures, and Luciw2014 (figshare only).
-NEMAR_ID_EXEMPT = {"FakeDataset", "FakeVirtualRealityDataset", "Luciw2014"}
+# Datasets without a NEMAR deposit: test fixtures, Luciw2014 (figshare only) and
+# BNCI2015_005 (TU Berlin server only).
+NEMAR_ID_EXEMPT = {
+    "FakeDataset",
+    "FakeVirtualRealityDataset",
+    "Luciw2014",
+    "BNCI2015_005",
+}
 # Datasets whose NEMAR deposit is assigned and has publication requested
 # (Status: requested), awaiting NEMAR administrator approval. Set ``nemar_id``
 # on each class once its deposit is published on data.nemar.org.
