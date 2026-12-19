@@ -1563,35 +1563,39 @@ class PurgedEpochKFold(GroupsConsumerMixin, BaseCrossValidator):
         stops = starts + lengths
         # Chronological blocks within each recording. No class-balanced DP:
         # fail closed if a contiguous fold cannot support every class.
-        run_blocks = []
-        for run in dict.fromkeys(runs.tolist()):
-            indices = np.flatnonzero(runs == run)
-            if len(indices) < self.n_splits:
-                raise ValueError("Each recording needs at least n_splits epochs.")
-            chronological = indices[np.argsort(starts[indices], kind="stable")]
-            run_blocks.append((run, np.array_split(chronological, self.n_splits)))
+        # Group recordings once, retaining the stable order for equal starts.
+        order = np.lexsort((starts, runs))
+        counts = np.bincount(runs)
+        if np.any(counts < self.n_splits):
+            raise ValueError("Each recording needs at least n_splits epochs.")
+        offsets = np.cumsum(counts) - counts
+        size, remainder = np.divmod(counts, self.n_splits)
+        folds = np.arange(self.n_splits)
+        # Same block sizes as np.array_split, including the remainder.
+        boundaries = (
+            offsets[:, None]
+            + size[:, None] * folds
+            + np.minimum(remainder[:, None], folds)
+        ).ravel()
+        first_start = starts[order[boundaries]].reshape(-1, self.n_splits)
+        max_stop = np.maximum.reduceat(stops[order], boundaries).reshape(
+            -1, self.n_splits
+        )
+        fold_ids = np.empty(n_samples, dtype=np.intp)
+        fold_ids[order] = np.repeat(
+            np.tile(folds, len(counts)), np.diff(np.append(boundaries, n_samples))
+        )
 
         n_required = len(np.unique(y)) if y is not None else 0
         for fold in range(self.n_splits):
-            test = np.sort(np.concatenate([blocks[fold] for _, blocks in run_blocks]))
-            testing = np.zeros(n_samples, dtype=bool)
-            testing[test] = True
-            purged = np.zeros(n_samples, dtype=bool)
-            for _, blocks in run_blocks:
-                local_test = blocks[fold]
-                local_train = np.concatenate(
-                    [blocks[b] for b in range(self.n_splits) if b != fold]
-                )
-                purged[
-                    local_train[
-                        self._overlap_mask(
-                            starts[local_train],
-                            stops[local_train],
-                            starts[local_test],
-                            stops[local_test],
-                        )
-                    ]
-                ] = True
+            testing = fold_ids == fold
+            test = np.flatnonzero(testing)
+            # Every earlier window starts no later than every test window;
+            # it overlaps iff it ends after the first test start. Conversely,
+            # a later window overlaps iff it starts before the last test stop.
+            purged = ((fold_ids < fold) & (stops > first_start[runs, fold])) | (
+                (fold_ids > fold) & (starts < max_stop[runs, fold])
+            )
             train = np.flatnonzero(~testing & ~purged)
             if not len(train) or not len(test):
                 raise ValueError("Purging removed an entire train or test fold.")
