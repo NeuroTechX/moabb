@@ -216,6 +216,7 @@ class Chang2025(BaseDataset):
         file_format="SET (EEGLAB)",
     )
     nemar_id = "nm000271"
+    nemar_use_bids = True
 
     def __init__(
         self,

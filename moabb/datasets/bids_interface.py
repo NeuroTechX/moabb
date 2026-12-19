@@ -30,6 +30,7 @@ from typing import TYPE_CHECKING, Dict, Type
 
 import mne
 from numpy import load as np_load
+from numpy import pad as np_pad
 from numpy import save as np_save
 
 import moabb
@@ -2222,6 +2223,28 @@ def run_bids_to_moabb(path: mne_bids.BIDSPath):
     return f"{path.run}{desc}"
 
 
+def _bids_entity_sort_key(value: str | None) -> tuple[int, int, str]:
+    """Sort key ordering numeric-prefixed BIDS entities numerically."""
+    if value is None:
+        return (-1, 0, "")
+    match = re.match(r"^(\d+)(.*)$", str(value))
+    if match:
+        return (0, int(match.group(1)), match.group(2))
+    return (1, 0, str(value))
+
+
+def sort_bids_paths(paths: list[mne_bids.BIDSPath]) -> list[mne_bids.BIDSPath]:
+    """Sort BIDS paths numerically by ``(session, run)`` (preserving ``acq`` suffix)."""
+    return sorted(
+        paths,
+        key=lambda p: (
+            _bids_entity_sort_key(p.session),
+            _bids_entity_sort_key(run_bids_to_moabb(p) if p.run is not None else None),
+            str(p.fpath),
+        ),
+    )
+
+
 @dataclass
 class BIDSInterfaceBase(abc.ABC):
     """Base class for BIDSInterface.
@@ -2449,7 +2472,7 @@ class BIDSInterfaceBase(abc.ABC):
             missing = [s for s in found_sessions if not self._lock_file(s).exists()]
             if missing:
                 return []
-        return paths
+        return sort_bids_paths(paths)
 
     def save(self, sessions_data):
         """Save the cache of the subject.
@@ -2622,8 +2645,15 @@ class BIDSInterfaceRawEDF(BIDSInterfaceBase):
         # dataset's publication_year as a best-effort approximation so that
         # the BIDS acq_time field is not obviously wrong.
         _epoch = datetime.datetime(1970, 1, 1, tzinfo=datetime.timezone.utc)
+        _max_year = datetime.datetime.now(datetime.timezone.utc).year + 1
         meas_date = raw.info.get("meas_date", None)
-        if meas_date is None or meas_date == _epoch:
+        is_invalid_date = (
+            meas_date is None
+            or meas_date == _epoch
+            or meas_date.year < 1950
+            or meas_date.year > _max_year
+        )
+        if is_invalid_date:
             pub_year = None
             if metadata and metadata.documentation:
                 pub_year = metadata.documentation.publication_year
@@ -2631,6 +2661,8 @@ class BIDSInterfaceRawEDF(BIDSInterfaceBase):
                 raw.set_meas_date(
                     datetime.datetime(pub_year, 1, 1, tzinfo=datetime.timezone.utc)
                 )
+            elif meas_date is not None and meas_date != _epoch:
+                raw.set_meas_date(None)
 
         # Otherwise, the montage would still have the stim channel
         # which is dropped by mne_bids.write_raw_bids:
@@ -2657,18 +2689,26 @@ class BIDSInterfaceRawEDF(BIDSInterfaceBase):
             warnings.filterwarnings(
                 "ignore", 'Encountered data in "double" format', RuntimeWarning
             )
-            # Crop to exact number of data records for BDF/EDF export — edfio
-            # requires signal duration exactly divisible by data_record_duration.
+            # Pad trailing samples to exact data-record boundary for BDF/EDF export —
+            # edfio requires signal duration divisible by data_record_duration, and
+            # cropping drops trailing trials.
             if self._format in ("BDF", "EDF"):
                 sfreq = raw.info["sfreq"]
                 n_samples = raw.n_times
                 # edfio uses data_record_duration = round(sfreq) / sfreq
                 # for non-integer sfreq, or 1.0 for integer sfreq.
                 samples_per_record = round(sfreq)
-                n_records = n_samples // samples_per_record
-                target_samples = n_records * samples_per_record
-                if 0 < target_samples < n_samples:
-                    raw = raw.copy().crop(tmax=(target_samples - 1) / sfreq)
+                remainder = n_samples % samples_per_record
+                if remainder != 0:
+                    pad_samples = samples_per_record - remainder
+                    orig_ann = raw.annotations.copy()
+                    padded = np_pad(
+                        raw.get_data(), ((0, 0), (0, pad_samples)), mode="constant"
+                    )
+                    raw = mne.io.RawArray(
+                        padded, raw.info.copy(), first_samp=raw.first_samp, verbose=False
+                    )
+                    raw.set_annotations(orig_ann)
 
             # Fix montage: if 'head' frame but missing fiducials (NAS/LPA/RPA),
             # re-set a standard montage with fiducials so mne_bids doesn't crash.

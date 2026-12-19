@@ -726,6 +726,74 @@ def test_download_falls_back_per_subject(monkeypatch, tmp_path):
     assert fallback_subjects == [2]
 
 
+def test_nemar_use_bids_routes_to_raw_bids_with_fallback(monkeypatch, tmp_path):
+    """nemar_use_bids fetches/reads raw BIDS and falls back cleanly on auto."""
+    bids_calls = []
+    sourcedata_calls = []
+    monkeypatch.setattr(
+        base_module,
+        "nemar_sourcedata_dl",
+        lambda *a, **k: sourcedata_calls.append(k) or str(tmp_path),
+    )
+    monkeypatch.setattr(
+        base_module,
+        "nemar_dl",
+        lambda *a, **k: bids_calls.append((a, k)) or str(tmp_path),
+    )
+
+    dataset = FakeDataset(n_subjects=1, n_sessions=1, n_runs=1)
+    dataset.nemar_id = "nm000120"
+    dataset.nemar_use_bids = True
+    fake_raw_data = dataset._get_single_subject_data(1)
+
+    # 1. download() in auto mode fetches raw BIDS, never sourcedata/
+    monkeypatch.setattr(base_module, "get_download_provider", lambda: "auto")
+    dataset.download(path=tmp_path)
+    assert sourcedata_calls == []
+    assert len(bids_calls) == 1
+    assert bids_calls[0][1].get("scope") == "raw"
+
+    # 2. get_data() in auto mode delegates to _get_single_subject_data_from_nemar
+    read_calls = []
+    monkeypatch.setattr(
+        dataset,
+        "_get_single_subject_data_from_nemar",
+        lambda subj, path=None: read_calls.append(subj) or fake_raw_data,
+    )
+    out = dataset.get_data(subjects=[1])
+    assert read_calls == [1]
+    assert "0" in out[1]
+
+    # 3. provider="upstream" skips NEMAR entirely
+    bids_calls.clear()
+    read_calls.clear()
+    monkeypatch.setattr(base_module, "get_download_provider", lambda: "upstream")
+    fallback_dl = []
+    monkeypatch.setattr(dataset, "data_path", lambda *a, **k: fallback_dl.append(1))
+    dataset.download(path=tmp_path)
+    dataset.get_data(subjects=[1])
+    assert bids_calls == []
+    assert read_calls == []
+    assert fallback_dl == [1]
+
+    # 4. NemarDownloadError in auto mode warns and falls back to loader
+    monkeypatch.setattr(base_module, "get_download_provider", lambda: "auto")
+
+    def _fail(*a, **k):
+        raise dl.NemarDownloadError("mirror offline")
+
+    monkeypatch.setattr(dataset, "_get_single_subject_data_from_nemar", _fail)
+    loader_calls = []
+    monkeypatch.setattr(
+        dataset,
+        "_get_single_subject_data",
+        lambda subj: loader_calls.append(subj) or fake_raw_data,
+    )
+    with pytest.warns(RuntimeWarning, match="falling back to the dataset's own loader"):
+        dataset.get_data(subjects=[1])
+    assert loader_calls == [1]
+
+
 @pytest.mark.parametrize(
     ("manifest_subject", "expected_file"),
     [

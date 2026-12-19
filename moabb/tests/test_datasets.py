@@ -1517,6 +1517,151 @@ class TestBIDSDataset:
         with pytest.raises(ValueError, match="Unsupported format"):
             dataset.convert_to_bids(path=tmp_path, subjects=[1], format="INVALID")
 
+    def test_bids_numeric_sort_and_acq_run_labels(self, tmp_path):
+        """Verify numeric (session, run) sorting, acq round-trip, and metadata matching."""
+        import mne_bids
+
+        from moabb.datasets.base import BaseBIDSDataset
+        from moabb.datasets.bids_interface import sort_bids_paths
+
+        bids_root = tmp_path / "bids_sort"
+        sfreq = 128.0
+        info = mne.create_info(["C3", "Cz", "C4"], sfreq=sfreq, ch_types="eeg")
+        info.set_montage("colin27_1020")
+
+        specs = [
+            ("0", "0", "calib"),
+            ("0", "1", None),
+            ("0", "2", "train"),
+            ("0", "10", "test"),
+            ("2", "0", None),
+            ("10", "0", None),
+        ]
+        for ses, run, acq in specs:
+            raw = mne.io.RawArray(
+                np.zeros((3, int(2 * sfreq))), info.copy(), verbose=False
+            )
+            raw.set_annotations(mne.Annotations([0.2], [0.5], ["fake1"]))
+            bp = mne_bids.BIDSPath(
+                root=bids_root,
+                subject="1",
+                session=ses,
+                task="imagery",
+                run=run,
+                acquisition=acq,
+                datatype="eeg",
+                suffix="eeg",
+                extension=".vhdr",
+            )
+            mne_bids.write_raw_bids(
+                raw, bp, format="BrainVision", allow_preload=True, overwrite=True
+            )
+
+        found = mne_bids.find_matching_paths(
+            root=bids_root, subjects="1", extensions=[".vhdr"], ignore_json=True
+        )
+        ordered = sort_bids_paths(found)
+        assert [(p.session, p.run, p.acquisition) for p in ordered] == specs
+
+        class _SortBIDS(BaseBIDSDataset):
+            def _download_subject(
+                self, subject, path, force_update, update_path, verbose
+            ):
+                return str(bids_root)
+
+        ds = _SortBIDS(
+            subjects=["1"],
+            sessions_per_subject=3,
+            events={"fake1": 1},
+            code="SortBIDS",
+            interval=[0, 1],
+            paradigm="imagery",
+        )
+        subj_data = ds.get_data(subjects=["1"])["1"]
+        assert list(subj_data.keys()) == ["0", "2", "10"]
+        assert list(subj_data["0"].keys()) == ["0calibration", "1", "2train", "10test"]
+        meta = ds.get_additional_metadata("1", "0", "1")
+        assert meta is not None and len(meta) == 1
+        assert meta["run"].iloc[0] == "1"
+
+    @pytest.mark.parametrize("interval", [[1.0, 3.0], [-0.2, 0.8]])
+    @pytest.mark.filterwarnings(
+        "ignore:Converting data files to BrainVision.*:RuntimeWarning"
+    )
+    def test_convert_to_bids_nonzero_interval_roundtrip(self, tmp_path, interval):
+        """convert_to_bids must write cue onsets so non-zero interval[0] round-trips."""
+        from moabb.paradigms import MotorImagery
+
+        ds = FakeDataset(
+            event_list=["fake1", "fake2"],
+            n_sessions=1,
+            n_subjects=1,
+            n_runs=1,
+            n_events=12,
+            duration=60,
+            seed=7,
+        )
+        ds.interval = interval
+        par = MotorImagery()
+        X_src, y_src, _ = par.get_data(ds, subjects=[1])
+
+        bids_root = ds.convert_to_bids(path=tmp_path, subjects=[1], format="BrainVision")
+        lb = LocalBIDSDataset(
+            bids_root, events=ds.event_id, interval=interval, paradigm="imagery"
+        )
+        X_bids, y_bids, _ = par.get_data(lb, subjects=["1"])
+
+        assert X_src.shape == X_bids.shape
+        np.testing.assert_array_equal(y_src, y_bids)
+        np.testing.assert_allclose(X_src, X_bids, rtol=1e-5, atol=1e-5)
+
+    @pytest.mark.filterwarnings("ignore:Converting data files to EDF.*:RuntimeWarning")
+    def test_convert_to_bids_edf_pads_without_dropping_trailing_trial_or_bad_date(
+        self, tmp_path
+    ):
+        """EDF export pads trailing <1s samples and sanitizes out-of-range meas_date."""
+        import datetime
+
+        class _OddLenFake(FakeDataset):
+            def _get_single_subject_data(self, subject):
+                data = super()._get_single_subject_data(subject)
+                raw = data["0"]["0"]
+                # 10.5 s at 128 Hz = 1344 samples (not divisible by 128)
+                n_keep = 1344
+                arr = raw.get_data()[:, :n_keep].copy()
+                # Clear stim channel and place 2 events, the last ending inside the final <1s
+                stim_idx = raw.ch_names.index("stim")
+                arr[stim_idx, :] = 0.0
+                arr[stim_idx, 128] = 1.0  # 1.0s
+                arr[stim_idx, 1152] = (
+                    2.0  # 9.0s -> ends at 10.0s (inside final <1s record)
+                )
+                out = mne.io.RawArray(arr, raw.info.copy(), verbose=False)
+                out.set_meas_date(
+                    datetime.datetime(9999, 1, 1, tzinfo=datetime.timezone.utc)
+                )
+                return {"0": {"0": out}}
+
+        ds = _OddLenFake(
+            event_list=["fake1", "fake2"],
+            n_sessions=1,
+            n_subjects=1,
+            n_runs=1,
+            sfreq=128,
+            duration=12,
+            seed=3,
+        )
+        ds.interval = [0, 1]
+        bids_root = ds.convert_to_bids(path=tmp_path, subjects=[1], format="EDF")
+        lb = LocalBIDSDataset(
+            bids_root, events=ds.event_id, interval=[0, 1], paradigm="imagery"
+        )
+        raw_out = lb.get_data(subjects=["1"])["1"]["0"]["0"]
+        assert raw_out.n_times == 1408  # padded up to 11 * 128
+        descs = [str(d).lower() for d in raw_out.annotations.description]
+        assert not any("boundary" in d for d in descs)
+        assert sorted(raw_out.annotations.description) == ["fake1", "fake2"]
+
 
 class TestKojima2024A:
     def test_convert_subject_to_subject_id(self):
