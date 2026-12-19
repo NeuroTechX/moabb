@@ -22,7 +22,8 @@ import pandas as pd
 import requests
 from mne import get_config, set_config
 from mne.utils import _url_to_local_path, verbose, warn
-from pooch import file_hash as file_hash, retrieve
+from pooch import file_hash as file_hash
+from pooch import retrieve
 from pooch.downloaders import choose_downloader
 from pooch.hashes import hash_matches
 from pooch.utils import unique_file_name

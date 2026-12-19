@@ -686,9 +686,7 @@ class BaseProcessing(metaclass=MoabbMetaClass):
                                 arr = out.get_data(copy=False)
                                 if unit_factor != 1 and not streamed_fb:
                                     if np.can_cast(
-                                        type(unit_factor),
-                                        arr.dtype,
-                                        casting="same_kind",
+                                        type(unit_factor), arr.dtype, casting="same_kind"
                                     ):
                                         arr *= unit_factor
                                     else:

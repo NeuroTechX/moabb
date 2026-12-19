@@ -702,9 +702,7 @@ class SetRawAnnotations(FixedTransformer):
                 + raw.first_samp
             )
             extras_by_sample = {
-                int(sample): extra
-                for sample, extra in zip(samples, orig_extras)
-                if extra
+                int(sample): extra for sample, extra in zip(samples, orig_extras) if extra
             }
 
         # Preserve artifact / bad-segment annotations (e.g. per-trial BNCI
