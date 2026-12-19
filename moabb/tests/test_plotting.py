@@ -365,3 +365,30 @@ def test_dataset_bubble_plot_is_reproducible():
     plt.close(fig2)
 
     np.testing.assert_array_equal(image1, image2)
+
+
+@pytest.mark.parametrize("include_efficiency", [False, True])
+def test_codecarbon_plot_draws_requested_scatter(include_efficiency):
+    from moabb.analysis.plotting import codecarbon_plot
+
+    data = pd.DataFrame(
+        {
+            "dataset": ["D", "D"],
+            "pipeline": ["A", "B"],
+            "subject": [1, 1],
+            "score": [0.8, 0.6],
+            "carbon_emission": [0.01, 0.02],
+        }
+    )
+    fig = codecarbon_plot(
+        data, include_efficiency=include_efficiency, include_power_vs_score=True
+    )
+    try:
+        assert len(fig.axes) == 2 + include_efficiency
+        if include_efficiency:
+            assert len(fig.axes[1].patches) == 2
+            assert not fig.axes[1].collections
+        offsets = np.vstack([c.get_offsets() for c in fig.axes[-1].collections])
+        np.testing.assert_allclose(offsets, [[0.01, 0.8], [0.02, 0.6]])
+    finally:
+        plt.close(fig)
