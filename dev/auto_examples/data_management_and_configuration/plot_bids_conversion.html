@@ -732,8 +732,8 @@ people and one that can be downloaded quickly.</p>
 </span><span class="c1"># The conversion of any MOABB dataset to a BIDS-compliant structure can be done</span><span class="w">
 </span><span class="c1"># by simply calling its ``convert_to_bids`` method. It downloads the subjects</span><span class="w">
 </span><span class="c1"># that are not on disk yet, writes them under ``path`` and returns the root of</span><span class="w">
-</span><span class="c1"># the new BIDS dataset. ``format`` selects the file format (``&quot;EDF&quot;`` by</span><span class="w">
-</span><span class="c1"># default, ``&quot;BrainVision&quot;`` or ``&quot;EEGLAB&quot;``), and subjects that were already</span><span class="w">
+</span><span class="c1"># the new BIDS dataset. ``format`` selects the file format (``&quot;BrainVision&quot;`` by</span><span class="w">
+</span><span class="c1"># default, ``&quot;EDF&quot;`` or ``&quot;EEGLAB&quot;``), and subjects that were already</span><span class="w">
 </span><span class="c1"># converted are skipped unless ``overwrite=True``.</span><span class="w">
 </span><a class="sphx-glr-backref-module-moabb-datasets sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../generated/moabb.datasets.AlexMI.html#moabb.datasets.AlexMI" title="moabb.datasets.AlexMI"><span class="n">dataset</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-moabb-datasets sphx-glr-backref-type-py-class reference internal" href="../../generated/moabb.datasets.AlexMI.html#moabb.datasets.AlexMI" title="moabb.datasets.AlexMI"><span class="n">AlexMI</span></a><span class="p">(</span><span class="p">)</span><span class="w">
 </span><span class="c1"># Reducing the number of subjects to speed up the example</span><span class="w">
@@ -797,8 +797,10 @@ standard and can vary from one dataset to another.</p>
    │     │  ├──sub-1_ses-0_task-imagery_run-0_events.json
    │     │  ├──sub-1_ses-0_task-imagery_run-0_channels.json
    │     │  ├──sub-1_ses-0_task-imagery_run-0_events.tsv
+   │     │  ├──sub-1_ses-0_task-imagery_run-0_eeg.eeg
+   │     │  ├──sub-1_ses-0_task-imagery_run-0_eeg.vhdr
    │     │  ├──sub-1_ses-0_task-imagery_run-0_channels.tsv
-   │     │  └──sub-1_ses-0_task-imagery_run-0_eeg.edf
+   │     │  └──sub-1_ses-0_task-imagery_run-0_eeg.vmrk
    │     ├──sub-1_ses-0_scans.tsv
    │     └──sub-1_ses-0_scans.json
    ├──participants.json
@@ -848,7 +850,7 @@ Université de Grenoble).
 <a class="reference external" href="https://tel.archives-ouvertes.fr/tel-01196752">https://tel.archives-ouvertes.fr/tel-01196752</a></p>
 </aside>
 </aside>
-<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 0.270 seconds)</p>
+<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 0.133 seconds)</p>
 <div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-auto-examples-data-management-and-configuration-plot-bids-conversion-py">
 <div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
 <p><a class="reference download internal" download="" href="../../_downloads/c3ebeb9988635652b155b2686d2f88b7/plot_bids_conversion.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">plot_bids_conversion.ipynb</span></code></a></p>
