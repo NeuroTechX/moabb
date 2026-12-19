@@ -96,7 +96,7 @@ for d in paradigm.datasets:
 # .. code-block:: python
 #
 #     codecarbon_config = {
-#         'save_to_file': True,
+#         'output_methods': ['csv'],
 #         'log_level': 'info',
 #         'output_file': 'emissions.csv',
 #         'experiment_name': 'MOABB_Benchmark_Zhou2016'
