@@ -31,6 +31,7 @@ Bugs
 - Fix evaluations removing incompatible datasets from the ``datasets`` list passed by the caller, so that a second evaluation given the same list skipped them, and adding their own columns to the caller's ``additional_columns`` list (:gh:`1457` by `Aditya Kumar`_).
 - Fix ``moabb.analysis.plotting.codecarbon_plot`` leaving the accuracy vs emissions subplot empty when ``include_power_vs_score=True`` is passed without ``include_efficiency`` (:gh:`1449`).
 - Fix the per-subject figure of ``moabb.analysis.neural_signatures.generate_neural_signature`` being empty for cognitive datasets: it looked up PSD data while cognitive signatures store ERD/ERS time-frequency data, as motor imagery does (:gh:`1451`).
+- Fix ``moabb.analysis.plotting.dataset_bubble_plot`` raising ``IndexError`` when ``alphas`` has fewer than five values: the bubbles clamp the session count to the length of ``alphas``, the session legend now does the same.
 
 Code health
 ~~~~~~~~~~~

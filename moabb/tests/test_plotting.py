@@ -404,3 +404,46 @@ def test_codecarbon_plot_draws_requested_scatter(include_efficiency):
         np.testing.assert_allclose(offsets, [[0.01, 0.8], [0.02, 0.6]])
     finally:
         plt.close(fig)
+
+
+def test_dataset_bubble_legend_accepts_short_alphas():
+    fig, ax = plt.subplots()
+    try:
+        dataset_bubble_plot(
+            dataset_name="Demo",
+            paradigm="imagery",
+            n_subjects=1,
+            n_sessions=3,
+            n_trials=100,
+            trial_len=1.0,
+            alphas=[0.8, 0.4],
+            ax=ax,
+        )
+        alpha = {p.get_gid(): p.get_alpha() for p in ax.patches}
+        (bubbles,) = [c for c in ax.collections if c.get_gid() == "bubbles/Demo"]
+        np.testing.assert_allclose(bubbles.get_facecolor()[:, 3], 0.4)
+        assert alpha["legend/bubble/1 session"] == 0.8
+        assert alpha["legend/bubble/3 sessions"] == 0.4
+        assert alpha["legend/bubble/5 sessions"] == 0.4
+    finally:
+        plt.close(fig)
+
+
+def test_dataset_bubble_legend_default_alphas():
+    fig, ax = plt.subplots()
+    try:
+        dataset_bubble_plot(
+            dataset_name="Demo",
+            paradigm="imagery",
+            n_subjects=1,
+            n_sessions=1,
+            n_trials=100,
+            trial_len=1.0,
+            ax=ax,
+        )
+        alpha = {p.get_gid(): p.get_alpha() for p in ax.patches}
+        assert alpha["legend/bubble/1 session"] == 0.8
+        assert alpha["legend/bubble/3 sessions"] == 0.5
+        assert alpha["legend/bubble/5 sessions"] == 0.2
+    finally:
+        plt.close(fig)

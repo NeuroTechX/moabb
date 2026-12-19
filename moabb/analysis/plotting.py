@@ -1773,9 +1773,11 @@ def _add_bubble_legend(scale, size_mode, color_map, alphas, fontsize, shape, x0,
         circles.append((paradigm, np.log(1000) * scale, alpha, c))
     circles.append(None)
     # intensity
-    circles.append(("1 session", np.log(1000) * scale, alphas[0], "black"))
-    circles.append(("3 sessions", np.log(1000) * scale, alphas[2], "black"))
-    circles.append(("5 sessions", np.log(1000) * scale, alphas[4], "black"))
+    for n_sessions in (1, 3, 5):
+        # same clamping as the bubbles, so a shorter alphas list is accepted
+        alpha = alphas[min(n_sessions, len(alphas)) - 1]
+        text = f"{n_sessions} session{'s' if n_sessions > 1 else ''}"
+        circles.append((text, np.log(1000) * scale, alpha, "black"))
 
     for i, item in enumerate(reversed(circles)):
         if item is None:
