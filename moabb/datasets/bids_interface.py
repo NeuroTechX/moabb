@@ -18,6 +18,7 @@ import csv
 import datetime
 import json
 import logging
+import math
 import re
 import shutil
 import warnings
@@ -190,6 +191,17 @@ def _normalize_hand_value(value):
         }
         return mapping.get(normalized)
     return None
+
+
+def _is_bogus_age(value):
+    """Return True if a non-missing age string/number is non-finite or out of range."""
+    if value in (None, "", "n/a"):
+        return False
+    try:
+        num = float(value)
+    except (TypeError, ValueError):
+        return True
+    return not math.isfinite(num) or num < 0 or num >= 150
 
 
 def _resolve_subject_age(participants, subject_idx, raw=None):
@@ -972,7 +984,11 @@ def _update_participants_tsv_locked(tsv_path, root, subject, participants, raw):
     sub_id = f"sub-{subject}"
     for row in rows:
         if row.get("participant_id") == sub_id:
-            if age != "n/a" and row.get("age", "n/a") == "n/a":
+            if _is_bogus_age(row.get("age", "n/a")):
+                row["age"] = age if not _is_bogus_age(age) else "n/a"
+            elif (
+                age != "n/a" and not _is_bogus_age(age) and row.get("age", "n/a") == "n/a"
+            ):
                 row["age"] = age
             if group != "n/a" and row.get("group", "n/a") == "n/a":
                 row["group"] = group
@@ -2646,6 +2662,23 @@ class BIDSInterfaceRawEDF(BIDSInterfaceBase):
         # the BIDS acq_time field is not obviously wrong.
         _epoch = datetime.datetime(1970, 1, 1, tzinfo=datetime.timezone.utc)
         _max_year = datetime.datetime.now(datetime.timezone.utc).year + 1
+        # Strip placeholder birthdays (e.g. GDF/MAT sentinel 0001-01-01) so
+        # mne_bids.write_raw_bids does not compute bogus ages like 2018 that
+        # crash read_raw_bids with OverflowError.
+        subject_info = raw.info.get("subject_info")
+        if isinstance(subject_info, dict) and subject_info.get("birthday") is not None:
+            bday = subject_info["birthday"]
+            bday_year = getattr(bday, "year", None)
+            if bday_year is None and isinstance(bday, (tuple, list)) and len(bday) >= 1:
+                bday_year = bday[0]
+            if (
+                not isinstance(bday_year, int)
+                or bday_year < 1900
+                or bday_year > _max_year
+            ):
+                subject_info = dict(subject_info)
+                subject_info.pop("birthday", None)
+                raw.info["subject_info"] = subject_info
         meas_date = raw.info.get("meas_date", None)
         is_invalid_date = (
             meas_date is None
@@ -2953,7 +2986,7 @@ class _BIDSInterfaceRawEDFNoDesc(BIDSInterfaceRawEDF):
     """
 
     _dataset_type: str = "raw"
-    _format: str = "EDF"
+    _format: str = "BrainVision"
 
     @property
     def desc(self):

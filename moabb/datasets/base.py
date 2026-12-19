@@ -1977,7 +1977,7 @@ class BaseDataset(metaclass=MetaclassDataset):
         path=None,
         subjects=None,
         overwrite=False,
-        format="EDF",
+        format="BrainVision",
         verbose=None,
         generate_figures=False,
     ):
@@ -2003,7 +2003,7 @@ class BaseDataset(metaclass=MetaclassDataset):
             saving.  Default is ``False``.
         format : str
             The file format for the raw EEG data.  Supported values are
-            ``"EDF"`` (default), ``"BrainVision"``, and ``"EEGLAB"``.
+            ``"BrainVision"`` (default), ``"EDF"``, and ``"EEGLAB"``.
         verbose : str | None
             Verbosity level forwarded to MNE/MNE-BIDS.
         generate_figures : bool

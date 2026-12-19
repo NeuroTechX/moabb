@@ -1451,9 +1451,11 @@ class TestBIDSDataset:
                 assert session_data.keys() == {"0"}
                 assert isinstance(session_data["0"], mne.io.BaseRaw)
 
-    @pytest.mark.filterwarnings("ignore:Converting data files to EDF.*:RuntimeWarning")
+    @pytest.mark.filterwarnings(
+        "ignore:Converting data files to BrainVision.*:RuntimeWarning"
+    )
     def test_convert_to_bids(self, tmp_path):
-        """Test that convert_to_bids saves BIDS files without a desc hash."""
+        """Test that convert_to_bids saves BrainVision BIDS files without a desc hash."""
         dataset = FakeDataset(
             event_list=["fake1", "fake2"], n_sessions=2, n_subjects=2, n_runs=1
         )
@@ -1472,13 +1474,15 @@ class TestBIDSDataset:
         # No lock files should be written (lock files are part of the cache mechanism only)
         assert not list(bids_root.rglob("*lockfile*")), "Lock files should not be written"
 
-        # EEG EDF files should be present for both subjects
-        edf_files = list(bids_root.rglob("*.edf"))
-        assert len(edf_files) > 0, "No EDF files were written to BIDS root"
-        subjects_found = {f.parent.parent.parent.name for f in edf_files}
+        # EEG BrainVision files should be present for both subjects
+        vhdr_files = list(bids_root.rglob("*.vhdr"))
+        eeg_files = list(bids_root.rglob("*.eeg"))
+        assert len(vhdr_files) > 0, "No BrainVision .vhdr files were written to BIDS root"
+        assert len(eeg_files) == len(vhdr_files), "Missing companion .eeg files"
+        subjects_found = {f.parent.parent.parent.name for f in vhdr_files}
         assert subjects_found == {"sub-1", "sub-2"}
 
-        # Calling again with overwrite=False should skip (EDF files already exist)
+        # Calling again with overwrite=False should skip (BrainVision files already exist)
         bids_root2 = dataset.convert_to_bids(
             path=tmp_path, subjects=[1, 2], overwrite=False
         )
@@ -1661,6 +1665,76 @@ class TestBIDSDataset:
         descs = [str(d).lower() for d in raw_out.annotations.description]
         assert not any("boundary" in d for d in descs)
         assert sorted(raw_out.annotations.description) == ["fake1", "fake2"]
+
+    def test_convert_to_bids_sanitizes_placeholder_birthday_and_bogus_age(self, tmp_path):
+        """Placeholder birthdays (0001-01-01) and bogus ages must not break read_raw_bids."""
+        import csv
+        import datetime
+
+        import mne_bids
+
+        class _SentinelBirthdayFake(FakeDataset):
+            def _get_single_subject_data(self, subject):
+                data = super()._get_single_subject_data(subject)
+                raw = data["0"]["0"]
+                raw.set_meas_date(
+                    datetime.datetime(2019, 6, 1, tzinfo=datetime.timezone.utc)
+                )
+                raw.info["subject_info"] = {
+                    "his_id": f"sub-{subject}",
+                    "birthday": datetime.date(1, 1, 1),
+                }
+                return {"0": {"0": raw}}
+
+        ds = _SentinelBirthdayFake(
+            event_list=["fake1", "fake2"],
+            n_sessions=1,
+            n_subjects=1,
+            n_runs=1,
+            sfreq=128,
+            duration=10,
+            seed=4,
+        )
+        bids_root = ds.convert_to_bids(path=tmp_path, subjects=[1])
+        tsv_path = bids_root / "participants.tsv"
+        with open(tsv_path, newline="", encoding="utf-8-sig") as f:
+            rows = list(csv.DictReader(f, delimiter="\t"))
+        assert len(rows) == 1
+        assert rows[0]["age"] == "n/a" or float(rows[0]["age"]) < 150
+
+        # Also verify _update_participants_tsv overwrites an existing bogus age (e.g. 2018).
+        from moabb.datasets.bids_interface import _update_participants_tsv
+        from moabb.datasets.metadata.schema import (
+            AcquisitionMetadata,
+            DatasetMetadata,
+            ExperimentMetadata,
+            ParticipantMetadata,
+        )
+
+        rows[0]["age"] = "2018"
+        with open(tsv_path, "w", newline="", encoding="utf-8") as f:
+            writer = csv.DictWriter(f, fieldnames=list(rows[0].keys()), delimiter="\t")
+            writer.writeheader()
+            writer.writerows(rows)
+        meta = DatasetMetadata(
+            acquisition=AcquisitionMetadata(
+                sampling_rate=128.0, channel_types={"eeg": 3}
+            ),
+            experiment=ExperimentMetadata(paradigm="imagery", n_classes=2),
+            participants=ParticipantMetadata(n_subjects=1, ages=[35]),
+        )
+        _update_participants_tsv(bids_root, 1, meta)
+        with open(tsv_path, newline="", encoding="utf-8-sig") as f:
+            updated = list(csv.DictReader(f, delimiter="\t"))
+        assert updated[0]["age"] == "35"
+
+        # Round-trip via read_raw_bids must not raise OverflowError.
+        bpaths = mne_bids.find_matching_paths(
+            root=bids_root, subjects="1", datatypes="eeg", extensions=".vhdr"
+        )
+        assert len(bpaths) == 1
+        raw_back = mne_bids.read_raw_bids(bpaths[0], verbose=False)
+        assert raw_back.n_times > 0
 
 
 class TestKojima2024A:

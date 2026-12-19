@@ -247,6 +247,7 @@ class Speier2017(BaseDataset):
     """
 
     nemar_id = "nm000259"
+    nemar_use_bids = True
     nemar_seed_cache = True
     METADATA = DatasetMetadata(
         acquisition=AcquisitionMetadata(
@@ -344,6 +345,7 @@ class Speier2017(BaseDataset):
             selected_subjects=subjects,
             selected_sessions=sessions,
         )
+        self.nemar_use_bids = not self._include_online
 
     def _get_single_subject_data(self, subject):
         """Return {session: {run: Raw}}."""

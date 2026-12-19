@@ -98,6 +98,7 @@ class Perdikis2018(BaseDataset):
     """
 
     nemar_id = "nm000307"
+    nemar_use_bids = True
 
     METADATA = DatasetMetadata(
         acquisition=AcquisitionMetadata(

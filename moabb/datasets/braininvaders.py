@@ -512,6 +512,7 @@ class BI2012(BaseDataset):
     """
 
     nemar_id = "nm000260"
+    nemar_use_bids = True
     METADATA = DatasetMetadata(
         acquisition=AcquisitionMetadata(
             sampling_rate=128.0,
@@ -676,6 +677,12 @@ class BI2012(BaseDataset):
 
         self.training = training
         self.online = online
+        if self.training and not self.online:
+            self.nemar_bids_filters = {"acquisition": "training"}
+        elif self.online and not self.training:
+            self.nemar_bids_filters = {"acquisition": "online"}
+        else:
+            self.nemar_bids_filters = {}
 
     def _get_single_subject_data(self, subject):
         """Return data for a single subject."""

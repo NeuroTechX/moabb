@@ -98,6 +98,7 @@ class Shin2022(BaseDataset):
     """
 
     nemar_id = "nm000315"
+    nemar_use_bids = True
 
     METADATA = DatasetMetadata(
         acquisition=AcquisitionMetadata(
@@ -209,6 +210,8 @@ class Shin2022(BaseDataset):
             selected_sessions=sessions,
             return_all_modalities=return_all_modalities,
         )
+        if return_all_modalities:
+            self.nemar_use_bids = False
 
     def _read_bci2000_dat(self, dat_path):
         """Read a BCI2000 ``.dat`` file and return an MNE Raw with annotations."""
