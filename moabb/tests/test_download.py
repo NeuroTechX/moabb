@@ -1793,3 +1793,15 @@ def test_data_dl_migrates_tilde_ghost_without_network(tmp_path):
     )
     assert out_path.read_bytes() == b"payload"
     assert not ghost.exists()
+
+
+def test_data_dl_warm_hit_skips_file_hash(tmp_path, monkeypatch):
+    url = "https://example.com/cached.edf"
+    target = dl.data_dl_destination(url, "test", path=tmp_path)
+    target.parent.mkdir(parents=True)
+    target.write_bytes(b"cached")
+    monkeypatch.setattr(dl, "file_hash", lambda *a: pytest.fail("file_hash called"))
+    monkeypatch.setattr(
+        HTTPDownloader, "__call__", lambda *a, **k: pytest.fail("HTTP called")
+    )
+    assert Path(dl.data_dl(url, "test", path=tmp_path)) == target
