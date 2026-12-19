@@ -1923,9 +1923,7 @@ class BaseDataset(metaclass=MetaclassDataset):
                     search_params[plural_filters[key]] = value
             import mne_bids
 
-            bids_paths = sort_bids_paths(
-                mne_bids.find_matching_paths(**search_params)
-            )
+            bids_paths = sort_bids_paths(mne_bids.find_matching_paths(**search_params))
             if not bids_paths:
                 raise NemarDownloadError(
                     f"NEMAR dataset {self.nemar_id} contains no EEG files for "
@@ -2157,7 +2155,11 @@ class BaseDataset(metaclass=MetaclassDataset):
             # Load and eventually overwrite:
             if len(cached_steps) == 0:  # last option: we don't use cache
                 provider = get_download_provider()
-                if self.nemar_use_bids and self.nemar_id is not None and provider != "upstream":
+                if (
+                    self.nemar_use_bids
+                    and self.nemar_id is not None
+                    and provider != "upstream"
+                ):
                     try:
                         sessions_data = self._get_single_subject_data_from_nemar(subject)
                     except NemarDownloadError as exc:

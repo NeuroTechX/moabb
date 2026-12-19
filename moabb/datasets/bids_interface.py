@@ -2706,10 +2706,7 @@ class BIDSInterfaceRawEDF(BIDSInterfaceBase):
                         raw.get_data(), ((0, 0), (0, pad_samples)), mode="constant"
                     )
                     raw = mne.io.RawArray(
-                        padded,
-                        raw.info.copy(),
-                        first_samp=raw.first_samp,
-                        verbose=False,
+                        padded, raw.info.copy(), first_samp=raw.first_samp, verbose=False
                     )
                     raw.set_annotations(orig_ann)
 

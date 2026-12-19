@@ -1564,7 +1564,9 @@ class TestBIDSDataset:
         assert [(p.session, p.run, p.acquisition) for p in ordered] == specs
 
         class _SortBIDS(BaseBIDSDataset):
-            def _download_subject(self, subject, path, force_update, update_path, verbose):
+            def _download_subject(
+                self, subject, path, force_update, update_path, verbose
+            ):
                 return str(bids_root)
 
         ds = _SortBIDS(
@@ -1577,12 +1579,7 @@ class TestBIDSDataset:
         )
         subj_data = ds.get_data(subjects=["1"])["1"]
         assert list(subj_data.keys()) == ["0", "2", "10"]
-        assert list(subj_data["0"].keys()) == [
-            "0calibration",
-            "1",
-            "2train",
-            "10test",
-        ]
+        assert list(subj_data["0"].keys()) == ["0calibration", "1", "2train", "10test"]
         meta = ds.get_additional_metadata("1", "0", "1")
         assert meta is not None and len(meta) == 1
         assert meta["run"].iloc[0] == "1"
@@ -1636,7 +1633,9 @@ class TestBIDSDataset:
                 stim_idx = raw.ch_names.index("stim")
                 arr[stim_idx, :] = 0.0
                 arr[stim_idx, 128] = 1.0  # 1.0s
-                arr[stim_idx, 1152] = 2.0  # 9.0s -> ends at 10.0s (inside final <1s record)
+                arr[stim_idx, 1152] = (
+                    2.0  # 9.0s -> ends at 10.0s (inside final <1s record)
+                )
                 out = mne.io.RawArray(arr, raw.info.copy(), verbose=False)
                 out.set_meas_date(
                     datetime.datetime(9999, 1, 1, tzinfo=datetime.timezone.utc)
