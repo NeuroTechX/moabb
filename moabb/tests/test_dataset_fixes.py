@@ -365,7 +365,7 @@ def test_convert_to_bids_skips_subject_with_no_usable_data(tmp_path, monkeypatch
     assert any("skipping subject" in record.message for record in caplog.records), (
         "a warning naming the skipped subject must be logged"
     )
-    subjects_found = {f.parent.parent.parent.name for f in bids_root.rglob("*.edf")}
+    subjects_found = {f.parent.parent.parent.name for f in bids_root.rglob("*.vhdr")}
     assert subjects_found == {"sub-1", "sub-3"}, "subject 2 must be skipped, not abort"
 
 
