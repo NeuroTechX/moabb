@@ -1666,9 +1666,7 @@ class TestBIDSDataset:
         assert not any("boundary" in d for d in descs)
         assert sorted(raw_out.annotations.description) == ["fake1", "fake2"]
 
-    def test_convert_to_bids_sanitizes_placeholder_birthday_and_bogus_age(
-        self, tmp_path
-    ):
+    def test_convert_to_bids_sanitizes_placeholder_birthday_and_bogus_age(self, tmp_path):
         """Placeholder birthdays (0001-01-01) and bogus ages must not break read_raw_bids."""
         import csv
         import datetime

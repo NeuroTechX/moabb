@@ -987,9 +987,7 @@ def _update_participants_tsv_locked(tsv_path, root, subject, participants, raw):
             if _is_bogus_age(row.get("age", "n/a")):
                 row["age"] = age if not _is_bogus_age(age) else "n/a"
             elif (
-                age != "n/a"
-                and not _is_bogus_age(age)
-                and row.get("age", "n/a") == "n/a"
+                age != "n/a" and not _is_bogus_age(age) and row.get("age", "n/a") == "n/a"
             ):
                 row["age"] = age
             if group != "n/a" and row.get("group", "n/a") == "n/a":
