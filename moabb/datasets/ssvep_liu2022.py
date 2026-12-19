@@ -497,6 +497,7 @@ class Liu2022EldBETA(BaseDataset):
     _events = {freq: int(idx) for idx, freq in _TARGET_TO_FREQ.items()}
     nemar_id = "nm000130"
     nemar_seed_cache = True
+    nemar_use_bids = True
 
     def __init__(self, subjects=None, sessions=None):
         super().__init__(

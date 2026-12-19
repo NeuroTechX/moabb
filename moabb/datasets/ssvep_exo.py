@@ -72,6 +72,7 @@ class Kalunga2016(BaseDataset):
     """
 
     nemar_id = "nm000123"
+    nemar_use_bids = True
     METADATA = DatasetMetadata(
         acquisition=AcquisitionMetadata(
             sampling_rate=256.0,
