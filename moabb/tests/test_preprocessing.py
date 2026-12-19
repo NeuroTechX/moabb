@@ -979,3 +979,14 @@ def test_set_raw_annotations_with_first_samp_and_meas_date():
     events, _ = mne.events_from_annotations(out, verbose=False)
     np.testing.assert_array_equal(events[:, 0] - first_samp, triggers)
     assert out.annotations.extras[0] == {"k": "v"}
+
+
+def test_strip_non_preserved_annotations():
+    from moabb.datasets.preprocessing import _strip_non_preserved_annotations
+
+    raw = mne.io.RawArray(
+        np.zeros((1, 200)), mne.create_info(["C3"], 100.0, ["eeg"]), verbose=False
+    )
+    raw.set_annotations(mne.Annotations([0.1, 0.5], [0.1, 0.1], ["trial", "BAD_blink"]))
+    _strip_non_preserved_annotations(raw)
+    assert list(raw.annotations.description) == ["BAD_blink"]

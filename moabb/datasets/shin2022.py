@@ -220,7 +220,14 @@ class Shin2022(BaseDataset):
                 'Install it with: pip install "moabb[bci2000]"'
             ) from err
 
-        reader = BCI2kReader(dat_path)
+        from ._bci2000 import open_bci2000
+
+        reader = open_bci2000(
+            BCI2kReader,
+            dat_path,
+            max_channels=_N_EEG,
+            state_names=("TargetCode", "Feedback"),
+        )
         sfreq = float(reader.samplingrate)
 
         n_eeg = min(_N_EEG, reader.signals.shape[0])

@@ -268,7 +268,11 @@ class Tavakolan2017(BaseDataset):
                 "Install it with: pip install BCI2kReader"
             ) from err
 
-        reader = BCI2kReader(dat_path)
+        from ._bci2000 import open_bci2000
+
+        reader = open_bci2000(
+            BCI2kReader, dat_path, max_channels=_N_EEG, state_names=("StimulusCode",)
+        )
         sfreq = reader.samplingrate
 
         # Extract first 32 EEG channels and scale to volts

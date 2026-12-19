@@ -22,7 +22,7 @@ import pandas as pd
 import requests
 from mne import get_config, set_config
 from mne.utils import _url_to_local_path, verbose, warn
-from pooch import file_hash, retrieve
+from pooch import file_hash as file_hash, retrieve
 from pooch.downloaders import choose_downloader
 from pooch.hashes import hash_matches
 from pooch.utils import unique_file_name
@@ -147,6 +147,7 @@ class DatasetDownloadError(RuntimeError):
     """
 
 
+@functools.lru_cache(maxsize=1)
 def get_user_agent():
     """Return a user agent string for outbound requests."""
     try:
@@ -493,12 +494,9 @@ def data_dl(
     if not cached:
         destination.parent.mkdir(parents=True, exist_ok=True)
     elif not force_update:
-        if known_hash is None:
-            known_hash = file_hash(str(destination))
-        elif hash_matches(destination, known_hash):
+        if known_hash is None or hash_matches(destination, known_hash):
             return str(destination.parent.resolve() / destination.name)
-        else:
-            force_update = True
+        force_update = True
     fetch = functools.partial(
         _retrieve_with_physionet_fallback,
         url,

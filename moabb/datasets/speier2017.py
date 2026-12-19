@@ -6,7 +6,6 @@ Data DOI: 10.7910/DVN/PHHHB6
 """
 
 import logging
-import struct
 from pathlib import Path
 
 import mne
@@ -186,40 +185,28 @@ def _read_bci2000(filepath):
         raw_data = fh.read()
 
         # Each sample block: source_ch * 4 bytes (float32) + state_vec_len bytes.
-        block_size = source_ch * 4 + state_vec_len
-        n_samples = len(raw_data) // block_size
+        frame_dtype = np.dtype(
+            [("sig", "<f4", (source_ch,)), ("sv", np.uint8, (state_vec_len,))]
+        )
+        n_samples = len(raw_data) // frame_dtype.itemsize
+        frames = np.frombuffer(raw_data, dtype=frame_dtype, count=n_samples)
+        signals = np.array(frames["sig"].T, dtype=np.float64, copy=True)
+        state_bytes = frames["sv"]
 
-        signals = np.zeros((source_ch, n_samples), dtype=np.float64)
-        state_bytes = np.zeros((n_samples, state_vec_len), dtype=np.uint8)
-
-        for i in range(n_samples):
-            offset = i * block_size
-            # Read float32 signal values.
-            for ch in range(source_ch):
-                ch_offset = offset + ch * 4
-                signals[ch, i] = struct.unpack_from("<f", raw_data, ch_offset)[0]
-            # Read state vector.
-            sv_offset = offset + source_ch * 4
-            state_bytes[i] = np.frombuffer(
-                raw_data, dtype=np.uint8, count=state_vec_len, offset=sv_offset
-            )
-
-        # Extract state variables.
+        # Extract state variables using vectorized bit shifts.
         states = {}
         for name, (length, start_bit, byte_offset) in state_defs.items():
             if length > 16:
                 continue  # Skip large states to avoid overflow.
             vals = np.zeros(n_samples, dtype=np.int32)
-            for i in range(n_samples):
-                # Extract bits from state vector.
-                val = 0
-                for b in range(length):
-                    bit_pos = start_bit + b
-                    byte_idx = byte_offset + bit_pos // 8
-                    bit_idx = bit_pos % 8
-                    if byte_idx < state_vec_len:
-                        val |= ((int(state_bytes[i, byte_idx]) >> bit_idx) & 1) << b
-                vals[i] = val
+            for b in range(length):
+                bit_pos = start_bit + b
+                byte_idx = byte_offset + bit_pos // 8
+                bit_idx = bit_pos % 8
+                if byte_idx < state_vec_len:
+                    vals |= (
+                        (state_bytes[:, byte_idx].astype(np.int32) >> bit_idx) & 1
+                    ) << b
             states[name] = vals
 
     return signals, states

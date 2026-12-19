@@ -1973,3 +1973,24 @@ def test_filterbank_union_match_all_interpolates_each_band():
     X, _, _ = paradigm.get_data(ds1, subjects=[1])
     assert X.shape[1] == 4  # union of C3, Cz, Fz, C4
     assert X.shape[-1] == 2  # two filter bands
+
+
+def test_shared_raw_and_streamed_filterbank_match_unshared():
+    ds = FakeDataset(
+        paradigm="imagery",
+        event_list=["left_hand", "right_hand"],
+        channels=["C3", "Cz", "C4"],
+        sfreq=128,
+        seed=7,
+    )
+    for par in (
+        MotorImagery(channels=["C4", "C3"]),
+        FilterBankLeftRightImagery(filters=[[8, 12], [12, 24]], channels=["Cz", "C3"]),
+    ):
+        X_opt, y_opt, meta_opt = par.get_data(ds, subjects=[1])
+        X_ref, y_ref, meta_ref = par.get_data(
+            ds, subjects=[1], cache_config={"use": True, "save_raw": False}
+        )
+        np.testing.assert_allclose(X_opt, X_ref, rtol=1e-12, atol=1e-12)
+        np.testing.assert_array_equal(y_opt, y_ref)
+        pd.testing.assert_frame_equal(meta_opt, meta_ref)
