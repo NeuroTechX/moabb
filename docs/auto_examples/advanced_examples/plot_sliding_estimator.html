@@ -67,7 +67,7 @@
 
     <script src="../../_static/jquery.js?v=5d32c60e"></script>
     <script src="../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-    <script src="../../_static/documentation_options.js?v=371fd5e7"></script>
+    <script src="../../_static/documentation_options.js?v=53d005a3"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -149,7 +149,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="1.8.0" />
+  <meta name="docsearch:version" content="1.8.1" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -790,67 +790,6 @@ shape <code class="docutils literal notranslate"><span class="pre">(n_folds,</sp
 </span><span class="c1"># Stack into (n_subjects, n_times)</span><span class="w">
 </span><a class="sphx-glr-backref-module-numpy sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="numpy.ndarray"><span class="n">all_scores</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-numpy sphx-glr-backref-type-py-function reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.array.html#numpy.array" title="numpy.array"><span class="n">np</span><span class="o">.</span><span class="n">array</span></a><span class="p">(</span><a class="sphx-glr-backref-module-numpy sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="numpy.ndarray"><span class="n">all_scores</span></a><span class="p">)</span><span class="w">
 </span></pre></div></div>
-<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>This is nemar-py 0.3.3.
-Preparing to download nm000139 from https://data.nemar.org/
-Retrieving 6 of 769 manifest files (16 concurrent downloads).
-
-S3:   0%|          | 0.00/85.4M [00:00&lt;?, ?B/s]
-S3:   1%|          | 1.00M/85.4M [00:00&lt;00:52, 1.68MB/s]
-S3:   2%|▏         | 2.00M/85.4M [00:00&lt;00:28, 3.08MB/s]
-S3:   5%|▍         | 4.00M/85.4M [00:00&lt;00:15, 5.68MB/s]
-S3:   6%|▌         | 5.00M/85.4M [00:01&lt;00:13, 6.26MB/s]
-S3:   8%|▊         | 7.00M/85.4M [00:01&lt;00:10, 7.80MB/s]
-S3:  11%|█         | 9.00M/85.4M [00:01&lt;00:08, 9.07MB/s]
-S3:  12%|█▏        | 10.0M/85.4M [00:01&lt;00:09, 8.55MB/s]
-S3:  14%|█▍        | 12.0M/85.4M [00:01&lt;00:07, 10.3MB/s]
-S3:  16%|█▋        | 14.0M/85.4M [00:01&lt;00:06, 11.5MB/s]
-S3:  19%|█▊        | 16.0M/85.4M [00:02&lt;00:07, 10.1MB/s]
-S3:  21%|██        | 18.0M/85.4M [00:02&lt;00:06, 10.3MB/s]
-S3:  23%|██▎       | 20.0M/85.4M [00:02&lt;00:05, 11.4MB/s]
-S3:  26%|██▌       | 22.0M/85.4M [00:02&lt;00:05, 12.4MB/s]
-S3:  28%|██▊       | 24.0M/85.4M [00:02&lt;00:06, 10.6MB/s]
-S3:  30%|███       | 26.0M/85.4M [00:03&lt;00:05, 11.4MB/s]
-S3:  33%|███▎      | 28.0M/85.4M [00:03&lt;00:04, 13.0MB/s]
-S3:  35%|███▌      | 30.0M/85.4M [00:03&lt;00:04, 12.1MB/s]
-S3:  37%|███▋      | 32.0M/85.4M [00:03&lt;00:04, 11.4MB/s]
-S3:  40%|███▉      | 34.0M/85.4M [00:03&lt;00:04, 12.4MB/s]
-S3:  42%|████▏     | 36.0M/85.4M [00:03&lt;00:03, 13.0MB/s]
-S3:  44%|████▍     | 38.0M/85.4M [00:04&lt;00:04, 12.1MB/s]
-S3:  47%|████▋     | 40.0M/85.4M [00:04&lt;00:04, 11.8MB/s]
-S3:  49%|████▉     | 42.0M/85.4M [00:04&lt;00:03, 13.1MB/s]
-S3:  52%|█████▏    | 44.0M/85.4M [00:04&lt;00:03, 13.6MB/s]
-S3:  54%|█████▍    | 46.0M/85.4M [00:04&lt;00:03, 12.3MB/s]
-S3:  56%|█████▌    | 48.0M/85.4M [00:04&lt;00:03, 12.5MB/s]
-S3:  59%|█████▊    | 50.0M/85.4M [00:04&lt;00:02, 13.2MB/s]
-S3:  61%|██████    | 52.0M/85.4M [00:05&lt;00:02, 13.4MB/s]
-S3:  63%|██████▎   | 54.0M/85.4M [00:05&lt;00:02, 11.9MB/s]
-S3:  66%|██████▌   | 56.0M/85.4M [00:05&lt;00:02, 12.7MB/s]
-S3:  68%|██████▊   | 58.0M/85.4M [00:05&lt;00:02, 13.4MB/s]
-S3:  70%|███████   | 60.0M/85.4M [00:05&lt;00:01, 13.6MB/s]
-S3:  73%|███████▎  | 62.0M/85.4M [00:05&lt;00:02, 12.1MB/s]
-S3:  75%|███████▍  | 64.0M/85.4M [00:06&lt;00:01, 11.7MB/s]
-S3:  77%|███████▋  | 66.0M/85.4M [00:06&lt;00:01, 12.5MB/s]
-S3:  79%|███████▉  | 67.7M/85.4M [00:06&lt;00:01, 13.2MB/s]
-S3:  82%|████████▏ | 69.7M/85.4M [00:06&lt;00:01, 9.67MB/s]
-S3:  84%|████████▍ | 71.7M/85.4M [00:07&lt;00:01, 7.79MB/s]
-S3:  85%|████████▌ | 72.7M/85.4M [00:07&lt;00:01, 7.14MB/s]
-S3:  86%|████████▋ | 73.7M/85.4M [00:07&lt;00:01, 6.79MB/s]
-S3:  87%|████████▋ | 74.7M/85.4M [00:07&lt;00:01, 6.51MB/s]
-S3:  89%|████████▊ | 75.7M/85.4M [00:07&lt;00:01, 6.28MB/s]
-S3:  90%|████████▉ | 76.7M/85.4M [00:08&lt;00:01, 6.13MB/s]
-S3:  91%|█████████ | 77.7M/85.4M [00:08&lt;00:01, 6.15MB/s]
-S3:  92%|█████████▏| 78.7M/85.4M [00:08&lt;00:01, 6.16MB/s]
-S3:  93%|█████████▎| 79.7M/85.4M [00:08&lt;00:00, 6.04MB/s]
-S3:  94%|█████████▍| 80.7M/85.4M [00:08&lt;00:00, 5.97MB/s]
-S3:  96%|█████████▌| 81.7M/85.4M [00:08&lt;00:00, 6.01MB/s]
-S3:  97%|█████████▋| 82.7M/85.4M [00:09&lt;00:00, 6.17MB/s]
-S3:  98%|█████████▊| 83.7M/85.4M [00:09&lt;00:00, 6.10MB/s]
-S3:  99%|█████████▉| 84.7M/85.4M [00:09&lt;00:00, 6.21MB/s]
-S3: 100%|██████████| 85.4M/85.4M [00:09&lt;00:00, 6.25MB/s]
-S3: 100%|██████████| 85.4M/85.4M [00:09&lt;00:00, 9.33MB/s]
-Finished downloading nm000139 v1.0.3.
-</pre></div>
-</div>
 </section>
 <section id="extracting-the-time-vector">
 <h2>Extracting the Time Vector<a class="headerlink" href="#extracting-the-time-vector" title="Link to this heading">#</a></h2>
@@ -943,7 +882,7 @@ structure of discriminability for each participant.</p>
 </span><a class="sphx-glr-backref-module-matplotlib-pyplot sphx-glr-backref-type-py-function reference external" href="https://matplotlib.org/stable/api/_as_gen/matplotlib.pyplot.tight_layout.html#matplotlib.pyplot.tight_layout" title="matplotlib.pyplot.tight_layout"><span class="n">plt</span><span class="o">.</span><span class="n">tight_layout</span></a><span class="p">(</span><span class="p">)</span><span class="w">
 </span><a class="sphx-glr-backref-module-matplotlib-pyplot sphx-glr-backref-type-py-function reference external" href="https://matplotlib.org/stable/api/_as_gen/matplotlib.pyplot.show.html#matplotlib.pyplot.show" title="matplotlib.pyplot.show"><span class="n">plt</span><span class="o">.</span><span class="n">show</span></a><span class="p">(</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
-<img src="../../_images/sphx_glr_plot_sliding_estimator_002.png" srcset="../../_images/sphx_glr_plot_sliding_estimator_002.png" alt="Per-Subject Time-Resolved AUC (BNCI2014-001)" class = "sphx-glr-single-img"/><p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (5 minutes 3.880 seconds)</p>
+<img src="../../_images/sphx_glr_plot_sliding_estimator_002.png" srcset="../../_images/sphx_glr_plot_sliding_estimator_002.png" alt="Per-Subject Time-Resolved AUC (BNCI2014-001)" class = "sphx-glr-single-img"/><p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (7 minutes 18.188 seconds)</p>
 <div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-auto-examples-advanced-examples-plot-sliding-estimator-py">
 <div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
 <p><a class="reference download internal" download="" href="../../_downloads/1c7d0b138bb905c4ef3742123909d332/plot_sliding_estimator.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">plot_sliding_estimator.ipynb</span></code></a></p>

@@ -67,7 +67,7 @@
 
     <script src="../../_static/jquery.js?v=5d32c60e"></script>
     <script src="../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-    <script src="../../_static/documentation_options.js?v=371fd5e7"></script>
+    <script src="../../_static/documentation_options.js?v=53d005a3"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -149,7 +149,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="1.8.0" />
+  <meta name="docsearch:version" content="1.8.1" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -819,23 +819,6 @@ select electrodes based on the covariance information</p>
 </span><span class="w">
 </span><a class="sphx-glr-backref-module-pandas sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://pandas.pydata.org/pandas-docs/stable/reference/api/pandas.DataFrame.html#pandas.DataFrame" title="pandas.DataFrame"><span class="n">results</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-moabb-evaluations-base sphx-glr-backref-type-py-method reference internal" href="../../generated/moabb.evaluations.base.BaseEvaluation.html#moabb.evaluations.base.BaseEvaluation.process" title="moabb.evaluations.base.BaseEvaluation.process"><span class="n">evaluation</span><span class="o">.</span><span class="n">process</span></a><span class="p">(</span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="dict"><span class="n">pipelines</span></a><span class="p">)</span><span class="w">
 </span></pre></div></div>
-<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>This is nemar-py 0.3.3.
-Preparing to download nm000343 from https://data.nemar.org/
-Retrieving 21 of 492 manifest files (16 concurrent downloads).
-
-S3:   0%|          | 0.00/193M [00:00&lt;?, ?B/s]
-S3:   1%|          | 1.00M/193M [00:00&lt;01:42, 1.96MB/s]
-S3:  11%|█         | 21.0M/193M [00:00&lt;00:03, 45.7MB/s]
-S3:  39%|███▉      | 75.9M/193M [00:00&lt;00:00, 164MB/s]
-S3:  66%|██████▌   | 127M/193M [00:00&lt;00:00, 255MB/s]
-S3:  86%|████████▌ | 165M/193M [00:00&lt;00:00, 258MB/s]
-S3: 100%|██████████| 193M/193M [00:01&lt;00:00, 138MB/s]
-
-Overall:   0%|          | 0.00/7.26k [00:00&lt;?, ?B/s]
-Overall:  45%|████▌     | 3.28k/7.26k [00:00&lt;00:00, 52.8kB/s]
-Finished downloading nm000343 v1.1.0.
-</pre></div>
-</div>
 <p>Here, with the ElSel+Cov+TS+LDA pipeline, we reduce the computation time
 in approximately 8 times to the Cov+ElSel+TS+LDA pipeline.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="nb">print</span><span class="p">(</span><span class="s2">&quot;</span><span class="s2">Averaging the session performance:</span><span class="s2">&quot;</span><span class="p">)</span><span class="w">
@@ -844,9 +827,9 @@ in approximately 8 times to the Cov+ElSel+TS+LDA pipeline.</p>
 <div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>Averaging the session performance:
                      score      time
 pipeline
-Cov+ElSel+TS+LDA  0.840030  1.335156
-ElSel+Cov+TS+LDA  0.752849  0.227968
-Xdawn+Cov+TS+LDA  0.666693  0.220360
+Cov+ElSel+TS+LDA  0.840030  2.747313
+ElSel+Cov+TS+LDA  0.752849  0.519236
+Xdawn+Cov+TS+LDA  0.666693  0.315890
 </pre></div>
 </div>
 </section>
@@ -882,7 +865,7 @@ Xdawn+Cov+TS+LDA  0.666693  0.220360
 <li><p>Electrode selection strategy based on covariance matrices demonstrates less variability and typically yields better performance.</p></li>
 <li><p>However, this strategy is more time-consuming compared to the simpler electrode selection based on time epoch data.</p></li>
 </ul>
-<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 16.139 seconds)</p>
+<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 32.553 seconds)</p>
 <div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-auto-examples-advanced-examples-plot-hinss2021-classification-py">
 <div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
 <p><a class="reference download internal" download="" href="../../_downloads/5abf5216139378fc86b18e340a1f77b5/plot_hinss2021_classification.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">plot_hinss2021_classification.ipynb</span></code></a></p>
