@@ -4,7 +4,7 @@ import sys
 import types
 
 
-__version__ = "1.8.0"
+__version__ = "1.8.1"
 
 _UTILS_EXPORTS = (
     "get_download_provider",

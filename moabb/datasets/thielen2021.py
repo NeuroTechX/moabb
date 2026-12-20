@@ -135,6 +135,7 @@ class Thielen2021(BaseDataset):
     """
 
     nemar_id = "nm000214"
+    nemar_use_bids = True
     METADATA = DatasetMetadata(
         acquisition=AcquisitionMetadata(
             sampling_rate=512.0,

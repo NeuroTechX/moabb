@@ -45,6 +45,9 @@ BRAINFORM_dataset_params = {
 _EVENTS = {"Target": 1, "NonTarget": 2}
 _CHANNELS = ["Fz", "C3", "Cz", "C4", "Pz", "PO7", "Oz", "PO8"]
 _SFREQ = 250
+_DEFAULT_NEMAR_SUBJECTS = tuple(
+    s for s in (f"P{i:02d}" for i in range(1, 25)) if s not in ("P15", "P18")
+)
 
 
 class RomaniBF2025ERP(BaseDataset):
@@ -133,6 +136,7 @@ class RomaniBF2025ERP(BaseDataset):
 
     nemar_id = "nm000272"
     nemar_seed_cache = True
+    nemar_use_bids = True
     METADATA = DatasetMetadata(
         acquisition=AcquisitionMetadata(
             sampling_rate=250.0,
@@ -364,6 +368,28 @@ class RomaniBF2025ERP(BaseDataset):
             doi="10.48550/arXiv.2510.10169",
             selected_sessions=sessions,
         )
+        _sub_idx = {lbl: str(i) for i, lbl in enumerate(_DEFAULT_NEMAR_SUBJECTS)}
+        _can_use_bids = (
+            not self._data_folder_explicit
+            and not self.load_failed
+            and self.calibration_length == 60
+            and self.n_targets == 10
+            and self.t_target == 1
+            and self.nt_target == 2
+            and self.buffer == 1.5
+            and self.montage == "colin27_1020"
+            and all(lbl in _sub_idx for lbl in self.subjects_map.values())
+        )
+        self.nemar_use_bids = _can_use_bids
+        if _can_use_bids:
+            self.nemar_subject_template = {
+                k: _sub_idx[lbl] for k, lbl in self.subjects_map.items()
+            }
+            _ses = ["0cb", "0grain", "1cb", "1grain"]
+            if self.extra_runs:
+                _ses += ["2cbExtra", "2grainExtra"]
+            _acq = ["calib", "inference"] if self.include_inference else "calib"
+            self.nemar_bids_filters = {"session": _ses, "acquisition": _acq}
 
     def _ensure_data_downloaded(self, path=None, force_update=False) -> None:
         """

@@ -138,6 +138,7 @@ class Yang2025(BaseDataset):
 
     nemar_id = "nm000348"
     nemar_seed_cache = True
+    nemar_use_bids = True
     METADATA = DatasetMetadata(
         acquisition=AcquisitionMetadata(
             sampling_rate=1000.0,
@@ -256,6 +257,7 @@ class Yang2025(BaseDataset):
         return_all_modalities=False,
     ):
         self.paradigm_type = paradigm_type
+        self.nemar_use_bids = self.paradigm_type == "2C"
 
         if paradigm_type == "2C":
             subj_list = list(range(1, 52))
