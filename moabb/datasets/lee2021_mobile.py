@@ -536,6 +536,7 @@ class Lee2021Mobile_ERP(Lee2021Mobile):
     """
 
     nemar_id = "nm000201"
+    nemar_use_bids = True
     METADATA = DatasetMetadata(
         acquisition=AcquisitionMetadata(
             sampling_rate=500.0,

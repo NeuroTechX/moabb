@@ -1156,8 +1156,13 @@ def seed_loader_cache(target_dir, subject, path=None):
         destination.parent.mkdir(parents=True, exist_ok=True)
         try:
             os.link(source, destination)
+        except FileExistsError:
+            continue
         except OSError:
-            shutil.copy2(source, destination)
+            try:
+                shutil.copy2(source, destination)
+            except shutil.SameFileError:
+                continue
     logger.info(
         "Placed %d file(s) from the local NEMAR store in %s.", len(pending), cache_root
     )

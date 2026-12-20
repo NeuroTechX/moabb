@@ -17,6 +17,17 @@ What's new
 
 .. _current:
 
+Version 1.8.1 (2026-12-20)
+--------------------------
+
+Enhancements
+~~~~~~~~~~~~
+- Enable ``nemar_use_bids = True`` (with surgical ``nemar_bids_filters``, license/drift/subject-10 guards, and non-default constructor-flag fallbacks) on 35 additional live-verified NEMAR v2 classes across 34 updated deposits (:class:`~moabb.datasets.Cattan2019_VR`, :class:`~moabb.datasets.Kaya2018`, :class:`~moabb.datasets.Kueper2024`, :class:`~moabb.datasets.Lee2021Mobile_ERP`, :class:`~moabb.datasets.Mainsah2025_A` through :class:`~moabb.datasets.Mainsah2025_S2` including :class:`~moabb.datasets.Mainsah2025_C_ErrP`, :class:`~moabb.datasets.Nakanishi2015`, :class:`~moabb.datasets.NeuroTUMBCI2025`, :class:`~moabb.datasets.RomaniBF2025ERP`, :class:`~moabb.datasets.Schrag2026Pediatric`, :class:`~moabb.datasets.Shin2017A`, :class:`~moabb.datasets.Shin2017B`, :class:`~moabb.datasets.Sosulski2019`, :class:`~moabb.datasets.Thielen2015`, :class:`~moabb.datasets.Thielen2021`, and :class:`~moabb.datasets.Yang2025`), bringing ``nemar_use_bids = True`` to 77 datasets (87 / 209 BIDS-backed datasets total including the 10 native :class:`~moabb.datasets.base.BaseBIDSDataset` classes) (:gh:`1443`, :gh:`1444`, :gh:`1445`, :gh:`1446`, :gh:`1447`, :gh:`1448` by `Bruno Aristimunha`_).
+
+Bugs
+~~~~
+- Handle concurrent ``FileExistsError`` and ``shutil.SameFileError`` races in :func:`~moabb.datasets.download.seed_loader_cache` when parallel workers populate a shared destination cache (by `Bruno Aristimunha`_).
+
 Version 1.8.0 (2026-12-19)
 --------------------------
 

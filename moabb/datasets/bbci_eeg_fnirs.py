@@ -104,6 +104,8 @@ def fnirs_data_path(path, subject, accept, force_update=False):
 class BaseShin2017(BaseDataset):
     """Not to be used."""
 
+    nemar_use_bids = True
+
     def __init__(
         self,
         suffix,
@@ -148,6 +150,11 @@ class BaseShin2017(BaseDataset):
         self.motor_imagery = motor_imagery
         self.mental_arithmetic = mental_arithmetic
         self.accept = accept
+        ses_list = (["0imagery", "2imagery", "4imagery"] if motor_imagery else []) + (
+            ["1arithmetic", "3arithmetic", "5arithmetic"] if mental_arithmetic else []
+        )
+        self._nemar_sessions = ses_list
+        self.nemar_bids_filters = {"datatype": "eeg", "session": ses_list}
 
         super().__init__(
             subjects=list(range(1, 30)),
@@ -168,6 +175,15 @@ class BaseShin2017(BaseDataset):
         if fnirs:
             raise (NotImplementedError("Fnirs not implemented."))
         self.fnirs = fnirs  # TODO: actually incorporate fNIRS somehow
+
+    def _get_single_subject_data_from_nemar(self, subject, path=None):
+        if not self.accept:
+            raise AttributeError(
+                "You must accept licence term to download this dataset,"
+                "set accept=True when instantiating the dataset."
+            )
+        data = super()._get_single_subject_data_from_nemar(subject, path=path)
+        return {s: data[s] for s in self._nemar_sessions if s in data}
 
     def _get_single_subject_data(self, subject):
         """Return data for a single subject."""

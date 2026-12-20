@@ -1873,3 +1873,148 @@ def test_data_dl_warm_hit_skips_file_hash(tmp_path, monkeypatch):
         HTTPDownloader, "__call__", lambda *a, **k: pytest.fail("HTTP called")
     )
     assert Path(dl.data_dl(url, "test", path=tmp_path)) == target
+
+
+def test_seed_loader_cache_tolerates_concurrent_existing_and_samefile(
+    tmp_path, monkeypatch, _isolated_mne_config
+):
+    """seed_loader_cache skips destinations created concurrently by another worker."""
+    import shutil
+
+    root = _fake_store(tmp_path)
+    src_file = root / "sourcedata" / "sub-01" / "file.eeg"
+    src_file.parent.mkdir(parents=True)
+    src_file.write_bytes(b"eeg")
+    (root / dl.SOURCEDATA_PROVENANCE).write_text(
+        json.dumps({"files": [{"file": "sub-01/file.eeg", "subject": "1"}]})
+    )
+    cache_root = tmp_path / "cache"
+    monkeypatch.setattr(dl, "_loader_cache_root", lambda *a, **k: cache_root)
+
+    def raise_exists(src, dst):
+        raise FileExistsError(dst)
+
+    monkeypatch.setattr(os, "link", raise_exists)
+    assert dl.seed_loader_cache(root, 1, path=str(tmp_path)) == 1
+
+    def raise_oserror(src, dst):
+        raise OSError("cross-device link")
+
+    def raise_samefile(src, dst):
+        raise shutil.SameFileError(src, dst)
+
+    monkeypatch.setattr(os, "link", raise_oserror)
+    monkeypatch.setattr(shutil, "copy2", raise_samefile)
+    assert dl.seed_loader_cache(root, 1, path=str(tmp_path)) == 1
+
+
+def test_wave3_nemar_use_bids_guards_and_filters(tmp_path):
+    """Verify Wave 3 nemar_use_bids total count, filters, and guard invariants offline."""
+    from moabb.datasets import (
+        Cattan2019_VR,
+        Kaya2018,
+        Mainsah2025_B,
+        Mainsah2025_C,
+        Mainsah2025_C_ErrP,
+        Nakanishi2015,
+        RomaniBF2025ERP,
+        Schrag2026Pediatric,
+        Shin2017A,
+        Sosulski2019,
+        Thielen2015,
+        Yang2025,
+    )
+    from moabb.utils import aliases_list
+
+    deprecated = {old for old, _, _ in aliases_list} if aliases_list else set()
+    enabled = [
+        cls
+        for cls in dataset_list
+        if "Fake" not in cls.__name__
+        and cls.__name__ not in deprecated
+        and getattr(cls, "nemar_use_bids", False) is True
+    ]
+    assert len(enabled) == 77
+
+    with pytest.raises(dl.NemarDownloadError):
+        Nakanishi2015()._get_single_subject_data_from_nemar(10)
+
+    schrag_f = Schrag2026Pediatric(include_personalization=False)
+    assert schrag_f.nemar_bids_filters == {"acquisition": ["standard", "personal"]}
+    with pytest.raises(FileNotFoundError):
+        schrag_f._get_single_subject_data_from_nemar(16)
+    assert Schrag2026Pediatric(include_personalization=True).nemar_bids_filters is None
+
+    with pytest.raises(AttributeError):
+        Shin2017A(accept=False)._get_single_subject_data_from_nemar(1)
+    shin_both = Shin2017A(accept=True, motor_imagery=True, mental_arithmetic=True)
+    assert shin_both.nemar_bids_filters == {
+        "datatype": "eeg",
+        "session": [
+            "0imagery",
+            "2imagery",
+            "4imagery",
+            "1arithmetic",
+            "3arithmetic",
+            "5arithmetic",
+        ],
+    }
+
+    assert Kaya2018().nemar_bids_filters == {"task": "imagery"}
+
+    rom_def = RomaniBF2025ERP()
+    assert rom_def.nemar_use_bids is True
+    assert rom_def.nemar_bids_filters == {
+        "session": ["0cb", "0grain", "1cb", "1grain"],
+        "acquisition": "calib",
+    }
+    rom_ext = RomaniBF2025ERP(extra_runs=True, include_inference=True)
+    assert rom_ext.nemar_use_bids is True
+    assert rom_ext.nemar_bids_filters == {
+        "session": ["0cb", "0grain", "1cb", "1grain", "2cbExtra", "2grainExtra"],
+        "acquisition": ["calib", "inference"],
+    }
+    assert (
+        RomaniBF2025ERP(
+            data_folder=str(tmp_path / "absent"), load_failed=True
+        ).nemar_use_bids
+        is False
+    )
+    assert RomaniBF2025ERP(calibration_length=30).nemar_use_bids is False
+
+    assert Thielen2015().nemar_use_bids is True
+    assert Thielen2015(return_all_modalities=True).nemar_use_bids is False
+
+    assert Cattan2019_VR(
+        virtual_reality=True, screen_display=False
+    ).nemar_bids_filters == {"session": ["0VR"]}
+    assert Cattan2019_VR(
+        virtual_reality=False, screen_display=True
+    ).nemar_bids_filters == {"session": ["1PC"]}
+    assert (
+        Cattan2019_VR(virtual_reality=True, screen_display=True).nemar_bids_filters
+        is None
+    )
+    assert (
+        Cattan2019_VR(
+            virtual_reality=False, screen_display=False
+        )._get_single_subject_data_from_nemar(1)
+        == {}
+    )
+
+    assert Sosulski2019(load_soa_60=False).nemar_bids_filters == {
+        "exclude": ["*_acq-soa60_*"]
+    }
+    assert Sosulski2019(load_soa_60=True).nemar_bids_filters is None
+    assert Sosulski2019(reject_non_iid=True).nemar_use_bids is False
+
+    assert Yang2025(paradigm_type="2C").nemar_use_bids is True
+    assert Yang2025(paradigm_type="3C").nemar_use_bids is False
+
+    ms_c = Mainsah2025_C()
+    assert ms_c.nemar_use_bids is True and ms_c.nemar_bids_filters == {"task": "p300"}
+    ms_ce = Mainsah2025_C_ErrP()
+    assert ms_ce.nemar_use_bids is True and ms_ce.nemar_bids_filters == {
+        "task": "cognitive"
+    }
+    assert Mainsah2025_B(paradigm="cognitive").nemar_use_bids is False
