@@ -328,9 +328,8 @@ class TestMotorImagery(unittest.TestCase):
         # X must be a 4D Array
         assert len(X.shape) == 4
         assert X.shape[-1] == 2
-        # should return epochs
-        epochs, _, _ = paradigm.get_data(dataset, subjects=[1], return_epochs=True)
-        assert isinstance(epochs, BaseEpochs)
+        with pytest.raises(ValueError, match="several filters"):
+            paradigm.get_data(dataset, subjects=[1], return_epochs=True)
 
     def test_baseImagery_wrongevent(self):
         # test process_raw return empty list if raw does not contain any
@@ -549,9 +548,8 @@ class TestMotorImagery(unittest.TestCase):
         # X must be a 4D Array
         assert len(X.shape) == 4
         assert X.shape[-1] == 6
-        # should return epochs
-        epochs, _, _ = paradigm.get_data(dataset, subjects=[1], return_epochs=True)
-        assert isinstance(epochs, BaseEpochs)
+        with pytest.raises(ValueError, match="several filters"):
+            paradigm.get_data(dataset, subjects=[1], return_epochs=True)
 
     def test_FilterBankMotorImagery_moreclassesthanevent(self):
         with pytest.raises(ValueError):
@@ -585,9 +583,8 @@ class TestMotorImagery(unittest.TestCase):
         # X must be a 4D Array
         assert len(X.shape) == 4
         assert X.shape[-1] == 6
-        # should return epochs
-        epochs, _, _ = paradigm.get_data(dataset, subjects=[1], return_epochs=True)
-        assert isinstance(epochs, BaseEpochs)
+        with pytest.raises(ValueError, match="several filters"):
+            paradigm.get_data(dataset, subjects=[1], return_epochs=True)
 
 
 class SimpleP300(BaseP300):  # Needed to assess BaseP300
@@ -705,9 +702,8 @@ class TestP300:
         # X must be a 4D Array
         assert len(X.shape) == 4
         assert X.shape[-1] == 2
-        # should return epochs
-        epochs, _, _ = paradigm.get_data(dataset, subjects=[1], return_epochs=True)
-        assert isinstance(epochs, BaseEpochs)
+        with pytest.raises(ValueError, match="several filters"):
+            paradigm.get_data(dataset, subjects=[1], return_epochs=True)
 
     def test_BaseP300_wrongevent(self):
         # test process_raw return empty list if raw does not contain any
@@ -924,9 +920,8 @@ class TestSSVEP:
         assert len(X.shape) == 4
         # Last dim should be 2 as the number of filters
         assert X.shape[-1] == 2
-        # should return epochs
-        epochs, _, _ = paradigm.get_data(dataset, subjects=[1], return_epochs=True)
-        assert isinstance(epochs, BaseEpochs)
+        with pytest.raises(ValueError, match="several filters"):
+            paradigm.get_data(dataset, subjects=[1], return_epochs=True)
 
     def test_BaseSSVEP_nclasses_default(self):
         # Default is with 3 classes
@@ -1056,9 +1051,8 @@ class TestSSVEP:
         assert len(X.shape) == 4
         # X must be a 4D array with d=4 as last dimension for the 4 events
         assert X.shape[-1] == 4
-        # should return epochs
-        epochs, _, _ = paradigm.get_data(dataset, subjects=[1], return_epochs=True)
-        assert isinstance(epochs, BaseEpochs)
+        with pytest.raises(ValueError, match="several filters"):
+            paradigm.get_data(dataset, subjects=[1], return_epochs=True)
 
     def test_FilterBankSSVEP_filters_follow_each_dataset(self):
         # With filters=None, the bands come from the events of each dataset,
@@ -1109,9 +1103,8 @@ class TestSSVEP:
         # X must be a 4D array with d=2 as last dimension for the 2 filters
         assert len(X.shape) == 4
         assert X.shape[-1] == 2
-        # should return epochs
-        epochs, _, _ = paradigm.get_data(dataset, subjects=[1], return_epochs=True)
-        assert isinstance(epochs, BaseEpochs)
+        with pytest.raises(ValueError, match="several filters"):
+            paradigm.get_data(dataset, subjects=[1], return_epochs=True)
 
 
 class TestFixedIntervalWindowsProcessing:
@@ -1128,6 +1121,24 @@ class TestFixedIntervalWindowsProcessing:
             dataset, [1]
         )
         assert set(metadata.run) == {"0"}
+
+    def test_ignores_dataset_interval(self):
+        def windows(interval):
+            dataset = FakeDataset(
+                n_subjects=1, n_sessions=1, n_runs=1, seed=1, sfreq=100, duration=30
+            )
+            dataset.interval = interval
+            paradigm = FixedIntervalWindowsProcessing(
+                fmin=None, fmax=None, length=1, stride=2
+            )
+            return dataset, paradigm.get_data(dataset, [1])[0]
+
+        dataset, X = windows([2, 6])
+        _, X0 = windows([0, 3])
+        raw = dataset.get_data([1])[1]["0"]["0"]
+        eeg = raw.get_data(picks="eeg") * 1e6
+        assert len(X) == len(X0)
+        np.testing.assert_allclose(X[0], eeg[:, :101])
 
     def test_processing(self):
         processings = [
@@ -1353,11 +1364,8 @@ class Test_CVEP:
         assert len(X.shape) == 4
         # Last dim should be 2 as the number of filters
         assert X.shape[-1] == len(filters)
-        # should return MNE epochs format
-        epochs, _, _ = paradigm.get_data(
-            fix_fake_dataset, subjects=[1], return_epochs=True
-        )
-        assert isinstance(epochs, BaseEpochs)
+        with pytest.raises(ValueError, match="several filters"):
+            paradigm.get_data(fix_fake_dataset, subjects=[1], return_epochs=True)
 
     def test_default_classes_extraction(self, fix_fake_dataset, fix_paradigm) -> None:
         X, labels, _ = fix_paradigm.get_data(fix_fake_dataset, subjects=[1])
@@ -1455,11 +1463,8 @@ class Test_CVEP:
         # X must be a 4D array with d=2 as last dimension for the 2 filters
         assert len(X.shape) == 4
         assert X.shape[-1] == 2
-        # should return epochs
-        epochs, _, _ = paradigm.get_data(
-            fix_fake_dataset, subjects=[1], return_epochs=True
-        )
-        isinstance(epochs, BaseEpochs)
+        with pytest.raises(ValueError, match="several filters"):
+            paradigm.get_data(fix_fake_dataset, subjects=[1], return_epochs=True)
 
     def test_default_scoring_values(self):
         assert CVEP().scoring == "accuracy"
@@ -1649,6 +1654,41 @@ class TestMetadata:
         assert "duration" in metadata4.columns
         assert "sample" not in metadata3.columns
         assert "sample" not in metadata4.columns
+
+    def test_additional_metadata_follows_paradigm_events(self, tmp_path):
+        """Metadata rows must match the trials when the paradigm uses a subset of classes."""
+        FakeDataset(
+            event_list=["fake1", "fake2", "fake3"],
+            n_sessions=1,
+            n_subjects=1,
+            n_runs=1,
+            n_events=12,
+            duration=60,
+            seed=0,
+        ).get_data(cache_config={"save_raw": True, "path": tmp_path})
+        dataset = LocalBIDSDataset(
+            next(tmp_path.glob("MNE-BIDS-*")),
+            events={"fake1": 1, "fake2": 2, "fake3": 3},
+            interval=[0, 3],
+            paradigm="imagery",
+        )
+        paradigm = MotorImagery(events=["fake1", "fake2"])
+
+        _, y, meta = paradigm.get_data(dataset, ["1"], additional_metadata="all")
+        assert len(meta) == len(y)
+        assert (meta.trial_type.values == y).all()
+
+        epo, y, meta = paradigm.get_data(
+            dataset, ["1"], return_epochs=True, additional_metadata="all"
+        )
+        assert len(epo) == len(meta) == len(y)
+
+    def test_additional_metadata_without_events_tsv(self):
+        """Datasets with no extra metadata keep the default columns."""
+        dataset = FakeDataset(event_list=["fake1", "fake2"], n_subjects=1, n_sessions=1)
+        _, y, meta = MotorImagery().get_data(dataset, [1], additional_metadata="all")
+        assert len(meta) == len(y)
+        assert {"subject", "session", "run"} <= set(meta.columns)
 
     def test_additional_metadata_extracts_non_aligned(self, cached_dataset_root):
         """
@@ -1913,3 +1953,44 @@ def test_compound_dataset_uses_each_subject_event_codes():
     )
     _, y_c, _ = paradigm.get_data(comp, [2])
     assert list(y_c) == list(y_b)
+
+
+def test_filterbank_union_match_all_interpolates_each_band():
+    ds1 = FakeDataset(
+        paradigm="imagery",
+        event_list=["left_hand", "right_hand"],
+        channels=["C3", "Cz", "Fz"],
+        sfreq=128,
+    )
+    ds2 = FakeDataset(
+        paradigm="imagery",
+        event_list=["left_hand", "right_hand"],
+        channels=["C3", "C4", "Cz"],
+        sfreq=128,
+    )
+    paradigm = FilterBankLeftRightImagery(filters=[[8, 12], [12, 30]])
+    paradigm.match_all([ds1, ds2], channel_merge_strategy="union")
+    X, _, _ = paradigm.get_data(ds1, subjects=[1])
+    assert X.shape[1] == 4  # union of C3, Cz, Fz, C4
+    assert X.shape[-1] == 2  # two filter bands
+
+
+def test_shared_raw_and_streamed_filterbank_match_unshared():
+    ds = FakeDataset(
+        paradigm="imagery",
+        event_list=["left_hand", "right_hand"],
+        channels=["C3", "Cz", "C4"],
+        sfreq=128,
+        seed=7,
+    )
+    for par in (
+        MotorImagery(channels=["C4", "C3"]),
+        FilterBankLeftRightImagery(filters=[[8, 12], [12, 24]], channels=["Cz", "C3"]),
+    ):
+        X_opt, y_opt, meta_opt = par.get_data(ds, subjects=[1])
+        X_ref, y_ref, meta_ref = par.get_data(
+            ds, subjects=[1], cache_config={"use": True, "save_raw": False}
+        )
+        np.testing.assert_allclose(X_opt, X_ref, rtol=1e-12, atol=1e-12)
+        np.testing.assert_array_equal(y_opt, y_ref)
+        pd.testing.assert_frame_equal(meta_opt, meta_ref)

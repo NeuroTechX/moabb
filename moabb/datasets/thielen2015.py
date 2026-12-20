@@ -91,6 +91,7 @@ class Thielen2015(BaseDataset):
     """
 
     nemar_id = "nm000196"
+    nemar_use_bids = True
     METADATA = DatasetMetadata(
         acquisition=AcquisitionMetadata(
             sampling_rate=2048.0,
@@ -291,6 +292,7 @@ class Thielen2015(BaseDataset):
     )
 
     def __init__(self, subjects=None, sessions=None, *, return_all_modalities=False):
+        self.nemar_use_bids = not bool(return_all_modalities)
         super().__init__(
             subjects=list(range(1, 12 + 1)),
             sessions_per_subject=1,

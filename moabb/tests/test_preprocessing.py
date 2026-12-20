@@ -374,6 +374,12 @@ def test_set_raw_annotations_from_annotations():
     SetRawAnnotations(event_id={"left": 1, "right": 2}, interval=(0, 4)).transform(raw)
 
 
+def test_set_raw_annotations_no_stim_run_without_trial_annotations():
+    raw = _ann_raw(["other"], [1.0], {"other": 1})
+    result = SetRawAnnotations(event_id={"left": 1}, interval=(0, 4)).transform(raw)
+    assert result is raw
+
+
 def test_set_raw_annotations_none_annotations():
     raw = _raw(stim_events=None)
     raw._annotations = None
@@ -701,6 +707,29 @@ def test_raw_to_epochs_interpolate_missing():
     assert len(result.ch_names) == 4
 
 
+@pytest.mark.parametrize("channels", [["C3", "Cz", "C4", "Fz"], ["C3", "Cz", "C4"]])
+def test_raw_to_epochs_interpolate_missing_not_preloaded(tmp_path, channels):
+    info = mne.create_info(ch_names=["C3", "Cz", "C4"], sfreq=250, ch_types=["eeg"] * 3)
+    data = np.random.RandomState(42).randn(3, 2500) * 1e-6
+    raw = mne.io.RawArray(data, info, verbose=False)
+    raw.set_montage(
+        mne.channels.make_standard_montage("colin27_1020"), on_missing="ignore"
+    )
+    fname = tmp_path / "test_raw.fif"
+    raw.save(fname, verbose=False)
+    raw = mne.io.read_raw_fif(fname, preload=False, verbose=False)
+    ev = np.array([[500, 0, 1]], dtype="int32")
+    result = RawToEpochs(
+        event_id={"l": 1},
+        tmin=0,
+        tmax=0.5,
+        baseline=None,
+        channels=channels,
+        interpolate_missing_channels=True,
+    ).transform({"raw": raw, "events": ev})
+    assert result.ch_names == channels
+
+
 # ── NamedFunctionTransformer & pipeline helpers ───────────────────────────────
 
 
@@ -924,3 +953,40 @@ def test_euclidean_alignment_is_clonable():
     assert al.get_params() == {"estimator": "scm"}
     cloned = clone(al)
     assert cloned.get_params() == al.get_params()
+
+
+def test_set_raw_annotations_with_first_samp_and_meas_date():
+    """Trials stay at their trigger samples when ``first_samp > 0``."""
+    import datetime
+
+    first_samp, sfreq = 1280, 100.0
+    data = np.zeros((2, 3000))
+    triggers = [200, 600, 1000]
+    data[1, triggers] = 1
+    info = mne.create_info(["Cz", "STI"], sfreq, ["eeg", "stim"])
+    raw = mne.io.RawArray(data, info, first_samp=first_samp, verbose=False)
+    meas_date = datetime.datetime(2020, 1, 1, tzinfo=datetime.timezone.utc)
+    raw.set_meas_date(meas_date)
+    raw.set_annotations(
+        mne.Annotations(
+            [(first_samp + triggers[0]) / sfreq], [0.1], ["note"], orig_time=meas_date
+        )
+    )
+    raw.annotations.extras = [{"k": "v"}]
+
+    out = SetRawAnnotations({"x": 1}, (0, 1)).transform(raw)
+
+    events, _ = mne.events_from_annotations(out, verbose=False)
+    np.testing.assert_array_equal(events[:, 0] - first_samp, triggers)
+    assert out.annotations.extras[0] == {"k": "v"}
+
+
+def test_strip_non_preserved_annotations():
+    from moabb.datasets.preprocessing import _strip_non_preserved_annotations
+
+    raw = mne.io.RawArray(
+        np.zeros((1, 200)), mne.create_info(["C3"], 100.0, ["eeg"]), verbose=False
+    )
+    raw.set_annotations(mne.Annotations([0.1, 0.5], [0.1, 0.1], ["trial", "BAD_blink"]))
+    _strip_non_preserved_annotations(raw)
+    assert list(raw.annotations.description) == ["BAD_blink"]

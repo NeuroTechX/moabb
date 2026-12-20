@@ -190,6 +190,8 @@ word generation, music imagery.
     BNCI2024_001
     Wang2026Handwriting
     Luciw2014
+    BNCI2015_005
+    Mainsah2025_C_ErrP
 
 -----------------
 ERP/P300 Datasets

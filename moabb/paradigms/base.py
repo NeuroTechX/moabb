@@ -13,7 +13,7 @@ import pandas as pd
 from sklearn.metrics import check_scoring, make_scorer
 from sklearn.pipeline import Pipeline
 
-from moabb.datasets.base import BaseDataset, CacheConfig
+from moabb.datasets.base import BaseDataset, CacheConfig, apply_step
 from moabb.datasets.bids_interface import StepType
 from moabb.datasets.preprocessing import (
     EpochsToEvents,
@@ -24,7 +24,10 @@ from moabb.datasets.preprocessing import (
     RawToEpochs,
     RawToEvents,
     SetRawAnnotations,
+    _get_stim_channels,
+    _identity,
     _keep_first_samples,
+    _strip_non_preserved_annotations,
     get_crop_pipeline,
     get_filter_pipeline,
     get_resample_pipeline,
@@ -573,7 +576,15 @@ class BaseProcessing(metaclass=MoabbMetaClass):
         if subjects is None:
             subjects = dataset.subject_list
 
-        if process_pipelines is None:
+        if return_epochs and len(self.filters) > 1:
+            raise ValueError(
+                "return_epochs=True is not supported with several filters: the "
+                "concatenated epochs would not match the labels. Use "
+                "return_epochs=False to get one array with a filter axis."
+            )
+
+        default_pipelines = process_pipelines is None
+        if default_pipelines:
             process_pipelines = self.make_process_pipelines(
                 dataset, return_epochs, return_raws, postprocess_pipeline
             )
@@ -582,7 +593,12 @@ class BaseProcessing(metaclass=MoabbMetaClass):
 
         resolved_cache = CacheConfig.make(cache_config)
         can_share_raw = (
-            len(process_pipelines) > 1
+            (
+                (default_pipelines and (n_jobs in (1, None) or len(subjects) <= 1))
+                or len(process_pipelines) > 1
+            )
+            and not return_raws
+            and not hasattr(dataset, "subjects_list")
             and not resolved_cache.use
             and not any(
                 [
@@ -602,20 +618,50 @@ class BaseProcessing(metaclass=MoabbMetaClass):
                 for p in process_pipelines
             )
         )
+        streamed_fb = False
         if can_share_raw:
+            skip_set_ann = not return_epochs and all(
+                type(p.steps[0][1]) is SetRawAnnotations for p in process_pipelines
+            )
+            head_step = (
+                (
+                    StepType.RAW,
+                    NamedFunctionTransformer(_identity, display_name="Passthrough"),
+                )
+                if skip_set_ann
+                else process_pipelines[0].steps[0]
+            )
             raw_data = dataset.get_data(
                 subjects=subjects,
                 cache_config=cache_config,
-                process_pipeline=FixedPipeline([process_pipelines[0].steps[0]]),
+                process_pipeline=FixedPipeline([head_step]),
                 n_jobs=n_jobs,
             )
-            tail_pipelines = [FixedPipeline(p.steps[1:]) for p in process_pipelines]
+            fast_array = (
+                default_pipelines
+                and not return_epochs
+                and postprocess_pipeline is None
+                and type(self).make_process_pipelines
+                is BaseProcessing.make_process_pipelines
+                and type(self)._get_array_pipeline is BaseProcessing._get_array_pipeline
+                and all(
+                    len(p.steps) >= 3 and p.steps[-1][0] is StepType.ARRAY
+                    for p in process_pipelines
+                )
+            )
+            tail_pipelines = [
+                FixedPipeline(p.steps[1:-1] if fast_array else p.steps[1:])
+                for p in process_pipelines
+            ]
+            n_bands = len(tail_pipelines)
+            streamed_fb = n_bands > 1 and not return_epochs
+            unit_factor = dataset.unit_factor
             data = [
                 {
                     subj: {sess: {} for sess in sessions}
                     for subj, sessions in raw_data.items()
                 }
-                for _ in tail_pipelines
+                for _ in (range(1) if streamed_fb else tail_pipelines)
             ]
             for subj, sessions in raw_data.items():
                 for sess, runs in sessions.items():
@@ -626,16 +672,55 @@ class BaseProcessing(metaclass=MoabbMetaClass):
                             continue
                         if not getattr(raw, "preload", False):
                             raw.load_data()
-                        orig_data = raw._data.copy()
+                        if skip_set_ann:
+                            if len(_get_stim_channels(raw.info)) > 0:
+                                _strip_non_preserved_annotations(raw)
+                            else:
+                                process_pipelines[0].steps[0][1].transform(raw)
+                        fb_x = fb_events = None
+                        any_none = False
                         for idx, tail in enumerate(tail_pipelines):
-                            if idx > 0:
-                                raw._data[:] = orig_data
-                            r = (
-                                raw.copy()
-                                if return_raws and idx < len(tail_pipelines) - 1
-                                else raw
-                            )
-                            data[idx][subj][sess][run_id] = tail.transform(r)
+                            r = raw.copy() if idx < n_bands - 1 else raw
+                            out = apply_step(tail, r)
+                            if fast_array and out is not None:
+                                arr = out.get_data(copy=False)
+                                if unit_factor != 1 and not streamed_fb:
+                                    if np.can_cast(
+                                        type(unit_factor), arr.dtype, casting="same_kind"
+                                    ):
+                                        arr *= unit_factor
+                                    else:
+                                        arr = arr * unit_factor
+                                out = {"X": arr, "events": out.events}
+                            if not streamed_fb:
+                                data[idx][subj][sess][run_id] = out
+                            elif out is None:
+                                any_none = True
+                            else:
+                                if fb_x is None:
+                                    dt = (
+                                        out["X"].dtype
+                                        if unit_factor == 1
+                                        else np.result_type(out["X"].dtype, unit_factor)
+                                    )
+                                    fb_x = np.empty((*out["X"].shape, n_bands), dtype=dt)
+                                    fb_events = out["events"]
+                                else:
+                                    assert fb_x.shape[:-1] == out["X"].shape
+                                    assert np.array_equal(fb_events, out["events"])
+                                if fast_array and unit_factor != 1:
+                                    np.multiply(out["X"], unit_factor, out=fb_x[..., idx])
+                                else:
+                                    fb_x[..., idx] = out["X"]
+                        if streamed_fb:
+                            if any_none:
+                                assert fb_x is None
+                                data[0][subj][sess][run_id] = None
+                            else:
+                                data[0][subj][sess][run_id] = {
+                                    "X": fb_x,
+                                    "events": fb_events,
+                                }
         else:
             data = [
                 dataset.get_data(
@@ -666,17 +751,18 @@ class BaseProcessing(metaclass=MoabbMetaClass):
                     proc = [data_i[subject][session][run] for data_i in data]
 
                     if additional_metadata:
-                        ext_metadata = [
-                            dataset.get_additional_metadata(
-                                subject=subject, session=session, run=run
-                            )
-                        ] * len(process_pipelines)
-
-                        if isinstance(additional_metadata, list):
-                            ext_metadata = [
-                                dm[["session", "subject", "run"] + additional_metadata]
-                                for dm in ext_metadata
-                            ]
+                        dm = dataset.get_additional_metadata(
+                            subject=subject, session=session, run=run
+                        )
+                        if isinstance(dm, pd.DataFrame):
+                            # keep only the trials the paradigm epochs
+                            dm = dm[dm["trial_type"].isin(self.used_events(dataset))]
+                            dm = dm.reset_index(drop=True)
+                            if isinstance(additional_metadata, list):
+                                dm = dm[
+                                    ["session", "subject", "run"] + additional_metadata
+                                ]
+                        ext_metadata = [dm] * len(process_pipelines)
                     else:
                         ext_metadata = [None] * len(process_pipelines)
 
@@ -705,17 +791,20 @@ class BaseProcessing(metaclass=MoabbMetaClass):
                         )  # XXX does it make sense to return labels for raws?
                         x = proc[0] if len(self.filters) == 1 else proc
                     else:  # return array
-                        assert all(proc[0]["X"].shape == p["X"].shape for p in proc[1:])
-                        assert all(
-                            np.array_equal(proc[0]["events"], p["events"])
-                            for p in proc[1:]
-                        )
+                        if not streamed_fb:
+                            assert all(
+                                proc[0]["X"].shape == p["X"].shape for p in proc[1:]
+                            )
+                            assert all(
+                                np.array_equal(proc[0]["events"], p["events"])
+                                for p in proc[1:]
+                            )
                         n = proc[0]["X"].shape[0]
                         events = proc[0]["events"]
                         lbs = labels_pipeline.transform(events)
                         x = (
                             proc[0]["X"]
-                            if len(self.filters) == 1
+                            if (len(self.filters) == 1 or streamed_fb)
                             else np.stack([p["X"] for p in proc], axis=-1)
                         )
 
@@ -740,12 +829,15 @@ class BaseProcessing(metaclass=MoabbMetaClass):
                         if additional_metadata:
                             # extend the metadata according to the filters
 
-                            dmeta_ext = (
-                                ext_metadata[0].copy()
-                                if isinstance(ext_metadata[0], pd.DataFrame)
-                                else pd.DataFrame()
-                            )
-                            metadata[-1] = dmeta_ext
+                            # datasets without extra metadata keep the default columns
+                            if isinstance(ext_metadata[0], pd.DataFrame):
+                                if len(ext_metadata[0]) != len(met):
+                                    raise ValueError(
+                                        f"additional metadata of {subject}/{session}/{run} "
+                                        f"has {len(ext_metadata[0])} rows for "
+                                        f"{len(met)} trials."
+                                    )
+                                metadata[-1] = ext_metadata[0].copy()
 
                         if return_epochs:
                             x.metadata = (
@@ -812,22 +904,23 @@ class BaseProcessing(metaclass=MoabbMetaClass):
     def _get_raw_pipelines(self):
         return [get_filter_pipeline(fmin, fmax) for fmin, fmax in self.filters]
 
+    def _interval_offset(self, dataset):
+        return dataset.interval[0]
+
     def _get_epochs_pipeline(self, return_epochs, return_raws, dataset):
         if return_raws:
             return None
 
-        tmin = self.tmin + dataset.interval[0]
+        offset = self._interval_offset(dataset)
+        tmin = self.tmin + offset
         if self.tmax is None:
             tmax = dataset.interval[1]
         else:
-            tmax = self.tmax + dataset.interval[0]
+            tmax = self.tmax + offset
 
         baseline = self.baseline
         if baseline is not None:
-            baseline = (
-                self.baseline[0] + dataset.interval[0],
-                self.baseline[1] + dataset.interval[0],
-            )
+            baseline = (self.baseline[0] + offset, self.baseline[1] + offset)
             bmin = baseline[0] if baseline[0] < tmin else tmin
             bmax = baseline[1] if baseline[1] > tmax else tmax
         else:

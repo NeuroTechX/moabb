@@ -364,7 +364,11 @@ class Forenzo2023(BaseDataset):
         data_dir = Path(dl.get_dataset_path(sign, path)) / f"MNE-{sign.lower()}-data"
         subj_dir = data_dir / f"Subject{subject:02d}" / "publicData"
 
-        if subj_dir.exists() and list(subj_dir.glob("*.mat")):
+        if (
+            not force_update
+            and subj_dir.exists()
+            and next(subj_dir.rglob("*.mat"), None) is not None
+        ):
             return str(data_dir)
 
         # Download per-subject ZIP from KiltHub and extract.

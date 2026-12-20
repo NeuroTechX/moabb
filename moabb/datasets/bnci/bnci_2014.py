@@ -611,6 +611,7 @@ class BNCI2014_002(MNEBNCI):
     """
 
     nemar_id = "nm000171"
+    nemar_use_bids = True
     METADATA = DatasetMetadata(
         acquisition=AcquisitionMetadata(
             sampling_rate=512.0,

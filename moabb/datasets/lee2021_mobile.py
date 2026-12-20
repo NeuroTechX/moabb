@@ -78,6 +78,8 @@ class Lee2021Mobile(BaseDataset):
        2021. DOI: 10.1038/s41597-021-01094-4
     """
 
+    nemar_seed_cache = True
+
     METADATA = DatasetMetadata(
         acquisition=AcquisitionMetadata(
             sampling_rate=500.0,
@@ -534,6 +536,7 @@ class Lee2021Mobile_ERP(Lee2021Mobile):
     """
 
     nemar_id = "nm000201"
+    nemar_use_bids = True
     METADATA = DatasetMetadata(
         acquisition=AcquisitionMetadata(
             sampling_rate=500.0,

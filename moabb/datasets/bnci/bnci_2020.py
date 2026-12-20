@@ -1009,6 +1009,7 @@ class BNCI2020_002(BNCIBaseDataset):
         data_processed=False,
     )
     nemar_id = "nm000219"
+    nemar_use_bids = True
 
     def __init__(self, subjects=None, sessions=None, *, return_all_modalities=False):
         super().__init__(
@@ -1025,3 +1026,5 @@ class BNCI2020_002(BNCIBaseDataset):
             selected_sessions=sessions,
             return_all_modalities=return_all_modalities,
         )
+        if return_all_modalities:
+            self.nemar_use_bids = False

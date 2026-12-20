@@ -151,6 +151,7 @@ class AguileraRodriguez2025(BaseDataset):
     """
 
     nemar_id = "nm000174"
+    nemar_use_bids = True
     METADATA = DatasetMetadata(
         acquisition=AcquisitionMetadata(
             sampling_rate=500.0,
@@ -340,6 +341,12 @@ class AguileraRodriguez2025(BaseDataset):
                 gyro_chs = [ch for ch in raw.ch_names if ch.startswith("Gyro")]
                 if gyro_chs:
                     raw.drop_channels(gyro_chs)
+                orig_units = getattr(raw, "_orig_units", None) or {}
+                if all(orig_units.get(ch) in (None, "", "n/a") for ch in raw.ch_names):
+                    # Session 1 EDFs without unit metadata store microvolts; convert to V.
+                    raw.apply_function(
+                        lambda x: x * 1e-6, picks="all", channel_wise=False
+                    )
                 raw.rename_channels(rename_map)
                 raw.set_montage(_MONTAGE)
 
@@ -372,7 +379,8 @@ class AguileraRodriguez2025(BaseDataset):
                         f"EEG or Marker stream not found for subject {subject}"
                     )
 
-                data_exp = eeg_stream["time_series"].T
+                # XDF stores EEG in microvolts; convert to V for MNE.
+                data_exp = np.asarray(eeg_stream["time_series"], dtype=float).T * 1e-6
                 t_start = eeg_stream["time_stamps"][0]
                 onsets = marker_stream["time_stamps"] - t_start
                 descriptions = [str(t[0]) for t in marker_stream["time_series"]]

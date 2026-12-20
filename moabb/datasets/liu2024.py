@@ -145,6 +145,7 @@ class Liu2024(BaseDataset):
     """
 
     nemar_id = "nm000158"
+    nemar_use_bids = True
     METADATA = DatasetMetadata(
         acquisition=AcquisitionMetadata(
             sampling_rate=500.0,
@@ -406,6 +407,12 @@ class Liu2024(BaseDataset):
             selected_subjects=subjects,
             selected_sessions=sessions,
             return_all_modalities=return_all_modalities,
+        )
+        self.nemar_use_bids = not (
+            break_events
+            or instr_events
+            or include_derived_subjects
+            or bool(return_all_modalities)
         )
 
     def data_path(
@@ -678,11 +685,46 @@ class Liu2024(BaseDataset):
             The created events array.
         """
         sti_data = raw.copy().pick("STI").get_data().flatten()
-        # Only select triggers matching the requested stage values
-        idx_trigger = np.where(np.isin(sti_data, list(stim_values)))[0]
-        n_label_stim = len(event_category)
-        # Create the events array based on the stimulus channel
-        events = np.column_stack(
-            (idx_trigger[:n_label_stim], np.zeros_like(event_category), event_category)
-        )
+        sfreq = raw.info["sfreq"]
+        # The stimulus channel holds constant-value triggers: 1 (instruction),
+        # 2 (motor imagery, MI) and 3 (break). A plateau counts once, at its
+        # onset. An MI stage is complete only when its value-2 trigger is
+        # immediately followed by the value-3 break trigger of the same stage,
+        # 4 s later (4.000-4.004 s in all recordings). Stray value-2 triggers
+        # (e.g. sub-20), trailing plateaus (e.g. sub-10) and stages interrupted
+        # by a new instruction (e.g. sub-43) are not completed stages
+        # (:gh:`1424`).
+        change = np.flatnonzero(np.diff(sti_data) != 0) + 1
+        run_start = np.r_[0, change]
+        run_val = np.rint(sti_data[run_start]).astype(int)
+        run_start, run_val = run_start[run_val != 0], run_val[run_val != 0]
+        completed = (run_val[:-1] == 2) & (run_val[1:] == 3)
+        completed &= np.abs(np.diff(run_start) / sfreq - 4.0) <= 0.05
+        mi_pos = np.flatnonzero(completed)
+        # The instruction trigger of a completed trial is the pulse directly
+        # before its MI trigger.
+        instr_pos = mi_pos - 1
+        instr_ok = (instr_pos >= 0) & (run_val[np.maximum(instr_pos, 0)] == 1)
+        stage_samples = {2: run_start[mi_pos], 3: run_start[mi_pos + 1]}
+        if 1 in stim_values:
+            if not instr_ok.all():
+                raise ValueError(
+                    "Liu2024: no instruction trigger directly precedes a "
+                    "completed motor-imagery stage."
+                )
+            stage_samples[1] = run_start[instr_pos]
+        unknown = set(stim_values) - set(stage_samples)
+        if unknown:
+            raise ValueError(f"Liu2024: unknown STI trigger values {sorted(unknown)}")
+        # One trigger per label: for each completed trial, its instruction,
+        # MI and break triggers in the order encoding() emits the labels.
+        samples = np.column_stack([stage_samples[v] for v in sorted(stim_values)])
+        samples = samples.ravel()
+        if samples.size != len(event_category):
+            raise ValueError(
+                f"Liu2024: {mi_pos.size} completed motor-imagery stages give "
+                f"{samples.size} triggers for STI values {sorted(stim_values)}, "
+                f"but {len(event_category)} event labels were found."
+            )
+        events = np.column_stack((samples, np.zeros_like(event_category), event_category))
         return events

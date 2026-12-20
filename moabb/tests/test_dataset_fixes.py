@@ -24,7 +24,7 @@ from moabb.datasets.mainsah2025 import _parse_manifest
 from moabb.datasets.schirrmeister2017 import Schirrmeister2017
 from moabb.datasets.ssvep_chen2017 import Chen2017SingleFlicker
 from moabb.datasets.ssvep_mamem import MAMEM1
-from moabb.datasets.yang2025 import Yang2025
+from moabb.datasets.yang2025 import Yang2025, _scale_unrecognized_signal_units
 
 
 def _fake_bciexp(n_channels=3, n_samples=4, n_trials=5):
@@ -365,7 +365,7 @@ def test_convert_to_bids_skips_subject_with_no_usable_data(tmp_path, monkeypatch
     assert any("skipping subject" in record.message for record in caplog.records), (
         "a warning naming the skipped subject must be logged"
     )
-    subjects_found = {f.parent.parent.parent.name for f in bids_root.rglob("*.edf")}
+    subjects_found = {f.parent.parent.parent.name for f in bids_root.rglob("*.vhdr")}
     assert subjects_found == {"sub-1", "sub-3"}, "subject 2 must be skipped, not abort"
 
 
@@ -565,3 +565,51 @@ def test_brandl2020_places_berlin_labels_at_their_1005_sites():
     assert sorted(placed) == sorted(labels)
     for ch, site in zip(labels, sites):
         np.testing.assert_allclose(placed[ch], expected[site], err_msg=ch)
+
+
+def test_yang2025_scales_only_unrecognized_signal_units():
+    """Convert unknown BDF microvolt units once, preserving recognized and stim channels."""
+    info = mne.create_info(
+        ["EEG_unknown", "ECG_unknown", "EOG_known", "STI 014"],
+        sfreq=100.0,
+        ch_types=["eeg", "ecg", "eog", "stim"],
+    )
+    data = np.full((4, 20), 5.0)
+    raw = mne.io.RawArray(data.copy(), info, verbose=False)
+    raw._orig_units = {
+        "EEG_unknown": "n/a",
+        "ECG_unknown": "n/a",
+        "EOG_known": "µV",
+        "STI 014": "n/a",
+    }
+
+    returned = _scale_unrecognized_signal_units(raw)
+
+    assert returned is raw
+    np.testing.assert_allclose(raw.get_data(picks=["EEG_unknown"]), 5e-6)
+    np.testing.assert_allclose(raw.get_data(picks=["ECG_unknown"]), 5e-6)
+    np.testing.assert_allclose(raw.get_data(picks=["EOG_known"]), 5.0)
+    np.testing.assert_allclose(raw.get_data(picks=["STI 014"]), 5.0)
+
+
+def test_find_intersecting_channels_keeps_original_case():
+    import mne
+    import numpy as np
+
+    from moabb.datasets.utils import find_intersecting_channels
+
+    class _D:
+        return_all_modalities = False
+
+        def __init__(self, names):
+            info = mne.create_info(names, 100.0, "eeg")
+            self.raw = mne.io.RawArray(np.zeros((len(names), 10)), info, verbose=False)
+
+        def get_data(self, subjects):
+            return {1: {"0": {"0": self.raw.copy()}}}
+
+    d1 = _D(["Fp1", "Fpz", "Cz", "C3"])
+    d2 = _D(["FP1", "FPZ", "CZ", "Pz"])
+    chans, kept = find_intersecting_channels([d1, d2])
+    assert sorted(chans) == ["Cz", "Fp1", "Fpz"]
+    assert len(kept) == 2

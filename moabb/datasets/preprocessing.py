@@ -636,6 +636,19 @@ def _is_preserved_annotation(description) -> bool:
     )
 
 
+def _strip_non_preserved_annotations(raw):
+    """Drop non-preserved annotations in place, keeping BAD/EDGE/bnci_artifact."""
+    anns = raw._annotations
+    if anns is None or len(anns) == 0:
+        return
+    descs = set(anns.description)
+    if not any(_is_preserved_annotation(d) for d in descs):
+        raw.set_annotations(None)
+    elif not all(_is_preserved_annotation(d) for d in descs):
+        keep = [i for i, d in enumerate(anns.description) if _is_preserved_annotation(d)]
+        raw.set_annotations(anns[keep])
+
+
 class SetRawAnnotations(FixedTransformer):
     """Derive trial markers on ``Raw`` and set them as MNE :class:`mne.Annotations`.
 
@@ -676,15 +689,21 @@ class SetRawAnnotations(FixedTransformer):
         # Check for annotation extras before events extraction potentially
         # destroys the original annotations.  This works regardless of
         # whether a stim channel is present.
+        orig_time = raw.annotations.orig_time if raw.annotations else None
         orig_extras = (
             getattr(raw.annotations, "extras", None) if raw.annotations else None
         )
         if orig_extras is not None and any(orig_extras):
             has_annotation_extras = True
-            extras_by_sample = {}
-            for ann, extra in zip(raw.annotations, orig_extras):
-                sample = int(round(ann["onset"] * sfreq)) + raw.first_samp
-                extras_by_sample[sample] = extra
+            samples = (
+                raw.time_as_index(
+                    raw.annotations.onset, use_rounding=True, origin=orig_time
+                )
+                + raw.first_samp
+            )
+            extras_by_sample = {
+                int(sample): extra for sample, extra in zip(samples, orig_extras) if extra
+            }
 
         # Preserve artifact / bad-segment annotations (e.g. per-trial BNCI
         # artifact flags). ``set_annotations`` below replaces every annotation
@@ -707,9 +726,14 @@ class SetRawAnnotations(FixedTransformer):
                     "No stim channel nor annotations found, skipping setting annotations."
                 )
                 return raw
-            events, _ = mne.events_from_annotations(
-                raw, event_id=_annotation_event_id(self.event_id), verbose=False
-            )
+            try:
+                events, _ = mne.events_from_annotations(
+                    raw, event_id=_annotation_event_id(self.event_id), verbose=False
+                )
+            except ValueError as e:
+                if str(e) != "Could not find any of the events you specified.":
+                    raise
+                events = np.zeros((0, 3), dtype="int32")
         else:
             events = mne.find_events(
                 raw, stim_channel=stim_channels, shortest_event=0, verbose=False
@@ -719,11 +743,10 @@ class SetRawAnnotations(FixedTransformer):
         if len(events) != 0:
             onsets = (events[:, 0] - raw.first_samp) / sfreq
             durations = np.full(len(events), duration, dtype=float)
-            descriptions = [self.event_desc[int(c)] for c in events[:, 2]]
-            orig_time = raw.annotations.orig_time if raw.annotations else None
-            annotations = mne.Annotations(
-                onsets, durations, descriptions, orig_time=orig_time
-            )
+            event_desc = self.event_desc
+            descriptions = [event_desc[int(c)] for c in events[:, 2]]
+            # Onsets are relative to the first sample, as with ``orig_time=None``.
+            annotations = mne.Annotations(onsets, durations, descriptions)
 
             # Transfer extras from original annotations to new ones
             if has_annotation_extras:
@@ -1003,8 +1026,10 @@ class RawToEpochs(FixedTransformer):
             picks = pick_channels_for_modalities(raw.info, self.return_all_modalities)
         else:
             available_channels = raw.info["ch_names"]
-            if self.interpolate_missing_channels:
-                missing_channels = list(set(self.channels).difference(available_channels))
+            missing_channels = list(set(self.channels).difference(available_channels))
+            if self.interpolate_missing_channels and missing_channels:
+                # add_reference_channels and interpolate_bads need loaded data
+                raw.load_data()
 
                 # Remove montage before adding channels to avoid
                 # "Location for this channel is unknown" warning,

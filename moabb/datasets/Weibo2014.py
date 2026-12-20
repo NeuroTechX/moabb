@@ -117,6 +117,7 @@ class Weibo2014(BaseDataset):
     """
 
     nemar_id = "nm000146"
+    nemar_use_bids = True
     METADATA = DatasetMetadata(
         acquisition=AcquisitionMetadata(
             sampling_rate=200.0,
