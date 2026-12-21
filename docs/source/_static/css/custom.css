@@ -129,7 +129,7 @@ html[data-theme="light"] table.autosummary td a {
 }
 
 /* Sphinx Gallery hides the accessible name inside each thumbnail link. */
-.sphx-glr-thumbcontainer p a.internal span.std-ref {
+.sphx-glr-thumbcontainer p a.internal span {
   display: block;
   position: absolute;
   width: 1px;

@@ -24,6 +24,8 @@ def check_pages(root):
     generated = root / "generated"
     alex_path = generated / "moabb.datasets.AlexMI.html"
     alex = read_page(alex_path)
+    assert "moabb/datasets/alex_mi.py#L" in alex.select_one("a.ds-card-source")["href"]
+    assert not alex.select('a[href*="/blob/develop/moabb/../"]')
     dataset = structured_data(alex)["Dataset"]
     summary = read_page(root / "dataset_summary.html")
     catalog = structured_data(summary)["DataCatalog"]

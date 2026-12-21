@@ -198,7 +198,7 @@ def _get_dataset_source_url(obj):
         if not src_file:
             return None
         repo_root = _repo_root()
-        rel_path = os.path.relpath(src_file, repo_root)
+        rel_path = os.path.relpath(os.path.realpath(src_file), os.path.realpath(repo_root))
         if rel_path.startswith(".."):
             return None
         src_lines, start = inspect.getsourcelines(obj)

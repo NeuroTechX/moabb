@@ -6,6 +6,7 @@ import os
 import os.path as op
 import sys
 import textwrap
+from functools import cached_property
 
 import matplotlib
 
@@ -156,7 +157,10 @@ def linkcode_resolve(domain, info):  # noqa: C901
         except Exception:
             return None
 
+    if isinstance(obj, cached_property):
+        obj = obj.func
     try:
+        obj = inspect.unwrap(obj)
         fn = inspect.getsourcefile(obj)
     except Exception:
         fn = None
@@ -167,7 +171,9 @@ def linkcode_resolve(domain, info):  # noqa: C901
             fn = None
     if not fn:
         return None
-    fn = op.relpath(fn, start=op.dirname(moabb.__file__))
+    fn = op.relpath(op.realpath(fn), start=op.dirname(op.realpath(moabb.__file__)))
+    if fn.startswith(os.pardir + os.sep):
+        return None
     fn = "/".join(op.normpath(fn).split(os.sep))  # in case on Windows
 
     try:
