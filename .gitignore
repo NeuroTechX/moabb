@@ -149,4 +149,5 @@ results/results*
 # Auto-generated dataset SVGs (built during doc build)
 docs/source/_static/timelines/
 docs/source/_static/viz/
+docs/source/_static/nemar_ids.json
 .env

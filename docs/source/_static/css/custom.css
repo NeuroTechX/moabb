@@ -5,219 +5,142 @@
   max-width: 96rem;  /* default is 88rem */
 }
 
-/* Light mode (default) */
+/* Navigation */
 .bd-header-announcement {
-  background-color: #DAEBF1 !important;  /* Your chosen background */
-  color: #002B5C !important;            /* A strong contrasting text colour */
-  border-left: 5px solid #007CBA !important; /* A refined accent colour */
-}
-
-.bd-header-announcement__content {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.6rem 0.75rem;
-  padding: 0.75rem 1rem;
-  font-size: 1.05rem;
-  font-weight: 650;
-  line-height: 1.25;
+  background: var(--pst-color-surface) !important;
+  color: var(--pst-color-text-base) !important;
+  font-size: .9rem;
 }
 
 .bd-header-announcement__content a {
   color: inherit;
   text-decoration: underline;
-  text-underline-offset: 3px;
-  text-decoration-thickness: 2px;
 }
 
-.bd-header-announcement__content a.moabb-announcement-cta {
-  background-color: #007CBA;
-  color: #ffffff !important;
-  text-decoration: none;
-  padding: 0.35rem 0.85rem;
-  border-radius: 999px;
-  font-weight: 800;
-  box-shadow: 0 10px 22px rgba(0, 124, 186, 0.25);
-  transition: background-color 200ms ease, transform 200ms ease;
+.bd-header .navbar-brand img {
+  max-width: min(44vw, 11rem);
 }
 
-.bd-header-announcement__content a.moabb-announcement-cta:hover {
-  background-color: #005a8c;
-  transform: translateY(-1px);
+@media (min-width: 992px) {
+  .bd-header .navbar-header-items__start { width: auto; }
+  .bd-header .navbar-header-items { flex: 1; }
 }
 
-.moabb-announcement-secondary {
-  font-weight: 550;
+html[data-theme="light"] .highlight :is(.nc, .nn, .no, .c, .c1, .ch, .cm, .cpf, .cs, .go) {
+  color: #23607b;
 }
 
-/* Dark mode (theme toggle) */
-html[data-theme="dark"] .bd-header-announcement {
-  background-color: #002B5C !important;
-  color: #DAEBF1 !important;
-  border-left: 5px solid #007CBA !important;
+html[data-theme="light"] .highlight :is(.m, .mb, .mf, .mh, .mi, .mo, .il) {
+  color: #196445;
 }
 
-/* Dark mode (OS preference fallback) */
-@media (prefers-color-scheme: dark) {
-  .bd-header-announcement {
-    background-color: #002B5C !important;
-    color: #DAEBF1 !important;
-    border-left: 5px solid #007CBA !important;
-  }
+html[data-theme="dark"] .highlight :is(.o, .gd, .gp, .kn, .nt, .ow) {
+  color: #ff83af;
 }
 
-@media (max-width: 768px) {
-  .bd-header-announcement__content {
-    font-size: 0.98rem;
-    padding: 0.6rem 0.75rem;
-  }
+html[data-theme="dark"] .highlight :is(.c, .c1, .ch, .cm, .cp, .cpf, .cs, .gu) {
+  color: #bdb79b;
 }
 
-/* ******************************************************* MOABB Hero Section */
+html[data-theme="light"] .highlight a,
+html[data-theme="light"] table.autosummary td a {
+  color: #096679;
+}
+
+@media (max-width: 480px) {
+  .bd-header-announcement { display: none !important; }
+}
+
+/* Homepage */
 .moabb-hero {
-    padding: 0;
-    background: linear-gradient(
-      180deg,
-      var(--pst-color-surface) 0%,
-      var(--pst-color-background) 65%
-    );
-    border-bottom: 1px solid var(--pst-color-border);
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  align-items: center;
+  gap: clamp(1.5rem, 4vw, 4rem);
+  padding-block: clamp(1.5rem, 4vw, 3.5rem);
+  font-size: 1.125rem;
 }
 
-.moabb-hero-logo {
-    width: clamp(96px, 20vw, 300px);
-    height: auto;
+.moabb-hero h1 {
+  margin: .5rem 0 1rem;
+  font-size: clamp(2rem, 3.5vw, 3.5rem);
+  line-height: 1.1;
+  letter-spacing: -.03em;
+  text-wrap: balance;
 }
 
-.moabb-hero-title {
-    font-size: clamp(2.5rem, 4vw, 3.75rem);
-    font-weight: 600;
-    letter-spacing: 0.02em;
-    line-height: 1.0;
+.moabb-kicker {
+  color: var(--pst-color-primary);
+  font-weight: 600;
+  margin-bottom: 0;
 }
 
-.moabb-hero-subtitle {
-    font-size: 1.15rem;
-    font-weight: 600;
-    color: var(--pst-color-text-muted);
-    line-height: 1.0;
+.moabb-quick-links, .moabb-topics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .6rem 1rem;
+  align-items: center;
+  font-size: 1rem;
+  font-weight: 500;
 }
 
-.moabb-tagline {
-    color: var(--pst-color-text-muted);
-    font-weight: 350;
-    max-width: 62ch;
-    line-height: 1.6;
-    font-size: 1.15rem;
+.moabb-quick-links .btn {
+  color: var(--pst-color-text-base);
+  padding: .65rem 1rem;
+  border: 1px solid var(--pst-color-primary);
+  text-decoration: none;
+  font-weight: 600;
 }
 
-.moabb-hero-highlights {
-    list-style: none;
-    padding-left: 0;
-    margin: 0;
-    display: grid;
-    gap: 0.5rem;
-    max-width: 62ch;
+.moabb-quick-links .btn-moabb-primary,
+.moabb-quick-links .btn:hover {
+  background: var(--pst-color-primary);
+  color: var(--pst-color-background);
 }
 
-.moabb-hero-highlights li {
-    display: flex;
-    gap: 0.55rem;
-    align-items: flex-start;
-    line-height: 1.35;
-    color: var(--pst-color-text-base);
-}
-
-.moabb-hero-highlights li::before {
-    content: "✓";
-    color: var(--pst-color-primary);
-    font-weight: 900;
-    margin-top: 0.05rem;
-}
-
-/* Quick Action Buttons */
-.moabb-quick-links {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 0.65rem;
-}
-
-.btn-moabb-primary {
-    background-color: #007CBA;
-    color: white !important;
-    border: none;
-    padding: 0.75rem 1.25rem;
-    border-radius: 999px;
-    font-weight: 650;
-    text-decoration: none !important;
-    transition: background-color 200ms ease, transform 200ms ease;
-}
-
-.btn-moabb-primary:hover {
-    background-color: #005a8c;
-    transform: translateY(-1px);
-}
-
-.btn-moabb-secondary {
-    background-color: transparent;
-    color: var(--pst-color-text-base) !important;
-    border: 1px solid var(--pst-color-border);
-    padding: 0.75rem 1.25rem;
-    border-radius: 999px;
-    font-weight: 600;
-    text-decoration: none !important;
-    transition: background-color 200ms ease, border-color 200ms ease, transform 200ms ease;
-}
-
-.btn-moabb-secondary:hover {
-    background-color: var(--pst-color-surface);
-    border-color: var(--pst-color-primary);
-    transform: translateY(-1px);
-}
-
-/* Badges Section */
-.moabb-badges {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 0.6rem;
-}
-
-.moabb-badges a {
-    text-decoration: none;
-}
-
-.moabb-badges img {
-    height: 22px;
-}
-
-.moabb-gallery-container {
-    margin-bottom: 2rem;
+.moabb-quick-links .btn-moabb-primary:hover {
+  text-decoration: underline;
 }
 
 .moabb-hero-visual {
-    border-radius: 16px;
-    overflow: hidden;
-    border: 1px solid var(--pst-color-border);
-    background: var(--pst-color-surface);
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.10);
-}
-
-html[data-theme="dark"] .moabb-hero-visual {
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  display: grid;
+  text-align: center;
+  gap: .75rem;
+  font-size: 1rem;
 }
 
 .moabb-hero-visual img {
-    display: block;
-    width: 100%;
-    height: auto;
+  width: 100%;
+  height: auto;
+  background: white;
+  border-radius: .5rem;
 }
 
-.moabb-divider {
-    margin: 2rem auto;
-    max-width: 80%;
-    border-top: 1px solid var(--pst-color-border);
+.moabb-topics {
+  padding-block: .85rem;
+  border-block: 1px solid var(--pst-color-border);
+  justify-content: space-between;
+}
+
+@media (max-width: 850px) {
+  .moabb-hero { grid-template-columns: minmax(0, 1fr); }
+  .moabb-hero-visual { justify-self: center; max-width: 28rem; }
+  .moabb-topics { justify-content: flex-start; }
+}
+
+/* Sphinx Gallery hides the accessible name inside each thumbnail link. */
+.sphx-glr-thumbcontainer p a.internal span.std-ref {
+  display: block;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+table.dataTable thead .dt-column-order[role="button"] {
+  min-width: 24px;
+  min-height: 24px;
 }
 
 /* ****************************************************** Contributors */
@@ -266,66 +189,6 @@ html[data-theme="dark"] .moabb-contributors img {
     vertical-align: middle;
 }
 
-/* ******************************************************* homepage carousel */
-div.frontpage-gallery {
-    overflow: hidden;
-    height: 250px;
-    justify-content: center;
-    border-radius: 14px;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
-    transition: box-shadow 300ms ease-out, transform 300ms ease-out;
-}
-
-div.frontpage-gallery:hover {
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
-    transform: translateY(-2px);
-}
-
-div.frontpage-gallery a {
-    text-decoration: none;
-    color: var(--pst-color-text-base);
-}
-
-div.frontpage-gallery img.card-img {
-    transform: scale(1.05);
-    opacity: 0.95;
-    transition: transform 300ms ease-out, opacity 300ms ease-out;
-}
-
-div.frontpage-gallery:hover img.card-img {
-    transform: scale(1.10);
-    opacity: 1.0;
-}
-
-div.frontpage-gallery .fadeout {
-    opacity: 1.0;
-    transition: 200ms linear;
-}
-
-div.frontpage-gallery:hover .fadeout {
-    opacity: 1.0;
-}
-
-.gallery-title {
-    font-size: 1.45rem;
-    font-weight: 800;
-    color: #ffffff;
-    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
-}
-
-.gallery-text {
-    font-size: 1.0rem;
-    color: rgba(255, 255, 255, 0.92);
-    line-height: 1.45;
-    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
-}
-
-/* affects the homepage gallery tiles */
-div.frontpage-gallery.card {
-    border: 1px solid var(--pst-color-border);
-    background-color: var(--pst-color-background);
-}
-
 .card-header {
     border-bottom-color: var(--pst-color-border);
     background-color: rgba(0, 0, 0, 0.05);
@@ -333,69 +196,6 @@ div.frontpage-gallery.card {
 
 html[data-theme="dark"] .card-header {
     background-color: rgba(255, 255, 255, 0.2);
-}
-
-html[data-theme="dark"] div.frontpage-gallery {
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
-}
-
-html[data-theme="dark"] div.frontpage-gallery:hover {
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
-}
-
-/* MOABB specific card image styling */
-div.frontpage-gallery img.moabb-card {
-    object-fit: cover;
-    width: 100%;
-    height: 100%;
-}
-
-div.frontpage-gallery .card-img-overlay {
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-end;
-    background: linear-gradient(
-      180deg,
-      rgba(0, 0, 0, 0.05) 0%,
-      rgba(0, 0, 0, 0.55) 70%,
-      rgba(0, 0, 0, 0.70) 100%
-    );
-}
-
-/* Responsive adjustments */
-@media (max-width: 768px) {
-    .moabb-hero-logo {
-        width: 112px;
-    }
-
-    .moabb-tagline {
-        font-size: 1.05rem;
-    }
-
-    .btn-moabb-primary,
-    .btn-moabb-secondary {
-        padding: 0.65rem 1.05rem;
-        font-size: 0.95rem;
-    }
-
-    div.frontpage-gallery {
-        height: 220px;
-    }
-
-    .gallery-title {
-        font-size: 1.25rem;
-    }
-
-    .gallery-text {
-        font-size: 0.9rem;
-    }
-}
-
-@media (min-width: 992px) {
-    .moabb-quick-links,
-    .moabb-badges {
-        justify-content: flex-start;
-    }
 }
 
 /* ================================================================
@@ -2017,13 +1817,8 @@ section[id^="moabb-datasets-"] dl.py.class > dt.sig.sig-object.py {
   }
 }
 
-/* Dataset-page mobile layout: hide left nav and use full content width */
+/* Keep both PyData navigation drawers available on small screens. */
 @media (max-width: 992px) {
-  #pst-primary-sidebar,
-  .bd-sidebar-primary {
-    display: none !important;
-  }
-
   .bd-main .bd-content {
     grid-template-columns: minmax(0, 1fr) !important;
   }
@@ -2034,25 +1829,16 @@ section[id^="moabb-datasets-"] dl.py.class > dt.sig.sig-object.py {
     padding-right: 0.65rem;
   }
 
-  .sidebar-toggle.primary-toggle {
-    display: none !important;
+  .bd-article-container,
+  .bd-article-container .pre,
+  .bd-article-container dl.py p {
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
-
-  .bd-header-announcement__content {
-    gap: 0.35rem 0.55rem;
-    padding: 0.52rem 0.75rem;
-    font-size: 0.92rem;
-  }
-
-  .moabb-announcement-secondary {
-    font-size: 0.85rem;
-  }
-}
-
-@media (max-width: 768px) {
-  .bd-header-announcement {
-    display: none !important;
-  }
+  .bd-article-container dl.py > dd { margin-inline-start: 0; }
+  .prev-next-area { flex-wrap: wrap; }
+  .prev-next-area a { max-width: 100%; }
+  .prev-next-title { overflow-wrap: anywhere; }
 }
 
 /* Note: right sidebar is removed per-page via metadata directive
@@ -2070,7 +1856,7 @@ section[id^="moabb-datasets-"] dl.py.class > dt.sig.sig-object.py {
   margin: 0 auto 2rem;
 }
 .api-hero .api-architecture-diagram {
-  max-width: 42rem;
+  max-width: min(100%, 42rem);
   margin: 1rem auto 0.5rem;
 }
 .api-hero .api-architecture-diagram img {
@@ -2095,7 +1881,7 @@ section[id^="moabb-datasets-"] dl.py.class > dt.sig.sig-object.py {
 }
 
 /* Concept colors with underline accents from diagram box fills */
-.concept-dataset    { color: #b86e00; border-bottom: 2px solid #ffe6cc; }
+.concept-dataset    { color: #925500; border-bottom: 2px solid #ffe6cc; }
 .concept-paradigm   { color: #7a6800; border-bottom: 2px solid #fff2cc; }
 .concept-evaluation { color: #3d7a2e; border-bottom: 2px solid #d5e8d4; }
 .concept-pipeline   { color: #3a6590; border-bottom: 2px solid #dae8fc; }
