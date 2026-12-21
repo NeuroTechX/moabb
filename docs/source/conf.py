@@ -22,6 +22,7 @@ from sphinx import addnodes
 from sphinx_gallery.sorting import ExplicitOrder, FileNameSortKey  # noqa
 
 import moabb  # noqa
+from moabb.datasets.metadata import DATASET_METADATA_CATALOG
 
 
 sys.path.insert(0, os.path.abspath("../"))
@@ -296,7 +297,6 @@ html_theme_options = {
     "navigation_depth": -1,
     "show_toc_level": 1,
     "nosidebar": True,
-    "navbar_persistent": ["search-button"],
     "navbar_end": ["version-switcher", "theme-switcher", "navbar-icon-links"],
     "switcher": {
         "json_url": switcher_json_url,
@@ -399,6 +399,9 @@ def _table_assets(app, pagename, templatename, context, doctree):
         app.add_css_file(f"{cdn}/fixedcolumns/5.0.4/css/fixedColumns.dataTables.css")
         app.add_js_file(f"{cdn}/fixedcolumns/5.0.4/js/dataTables.fixedColumns.js")
     else:
+        app.add_css_file(
+            "https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap"
+        )
         app.add_css_file("css/macro-table.css")
         app.add_js_file(f"{cdn}/buttons/3.2.6/js/buttons.colVis.js")
         app.add_js_file(f"{cdn}/buttons/3.2.6/js/buttons.print.js")
@@ -482,6 +485,46 @@ html_context = {
     # Docs are deployed under docs/ in gh-pages and moabb.github.io
     "colab_docs_path": "docs",
     "docs_version": docs_version,
+    "dataset_count": len(DATASET_METADATA_CATALOG),
+    # Homepage carousel highlighting MOABB components
+    "carousel": [
+        dict(
+            title="Datasets",
+            text="Access EEG datasets for motor imagery, P300, SSVEP, and c-VEP paradigms.",
+            url="dataset_summary.html",
+            img="homepage/datasets_overview.png",
+        ),
+        dict(
+            title="Evaluations",
+            text="Cross-session, cross-subject, and within-session evaluation schemes.",
+            url="api.html#evaluations",
+            img="homepage/crosssubj.png",
+        ),
+        dict(
+            title="Preprocessing",
+            text="Flexible preprocessing pipelines with MNE-Python integration.",
+            url="auto_examples/advanced_examples/plot_pre_processing_steps.html",
+            img="homepage/architecture.png",
+        ),
+        dict(
+            title="Paradigms",
+            text="Motor imagery, P300, SSVEP, and other BCI paradigms ready to use.",
+            url="auto_examples/paradigm_examples/index.html",
+            img="moabb_logo.png",
+        ),
+        dict(
+            title="Analysis & Statistics",
+            text="Comprehensive analysis tools, statistical tests, and visualizations.",
+            url="auto_examples/advanced_examples/plot_statistical_analysis.html",
+            img="homepage/statistical_analysis.png",
+        ),
+        dict(
+            title="Benchmark Results",
+            text="Explore the largest BCI EEG benchmark with standardized results.",
+            url="paper_results.html",
+            img="homepage/withinsess.png",
+        ),
+    ],
 }
 
 

@@ -60,6 +60,12 @@ def check_pages(root):
 
     home = read_page(root / "index.html")
     assert len(home.select("h1")) == 1
+    assert home.select_one("h1.moabb-hero-title").get_text(strip=True) == "MOABB"
+    assert str(len(ids)) in home.select_one(".moabb-hero-highlights").get_text()
+    cards = home.select(".frontpage-gallery img")
+    assert len(cards) == 6
+    for image in cards:
+        assert (root / image["src"]).is_file(), image["src"]
     assert home.select_one("#quickstart")
     assert not home.select('script[src*="datatables.net"]')
     sitemap = root / "sitemap.xml"

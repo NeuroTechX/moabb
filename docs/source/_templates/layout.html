@@ -1,8 +1,12 @@
 {%- extends 'pydata_sphinx_theme/layout.html' %}
 
 {% set theme_announcement %}
-    Publishing results with MOABB?
-    <a class="moabb-announcement-cta" href="{{ pathto('cite') }}">How to cite MOABB</a>
+    <strong>Using MOABB in academic work?</strong>
+    <a class="moabb-announcement-cta" href="{{ pathto('cite') }}">Cite MOABB</a>
+    <span class="moabb-announcement-secondary">
+      DOI: <a href="https://doi.org/10.5281/zenodo.10034223">10.5281/zenodo.10034223</a> ·
+      Explore <a href="{{ pathto('paper_results') }}">benchmark results</a>
+    </span>
 {% endset %}
 
 {% block extrahead %}

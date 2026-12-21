@@ -29,10 +29,10 @@ on the other session.
    :caption: Main classes of MOABB:
    :titlesonly:
 
-   Installation <install/install>
+   The largest EEG benchmark <paper_results>
    Datasets <dataset_summary>
+   Installation <install/install>
    Examples <auto_examples/index>
    API <api>
-   Benchmark <paper_results>
    Citation <cite>
    Release notes <whats_new>
