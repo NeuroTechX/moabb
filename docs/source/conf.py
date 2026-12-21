@@ -297,6 +297,7 @@ html_theme_options = {
     "navigation_depth": -1,
     "show_toc_level": 1,
     "nosidebar": True,
+    "navbar_align": "left",
     "navbar_end": ["version-switcher", "theme-switcher", "navbar-icon-links"],
     "switcher": {
         "json_url": switcher_json_url,

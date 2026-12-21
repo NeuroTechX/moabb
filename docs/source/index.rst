@@ -29,7 +29,7 @@ on the other session.
    :caption: Main classes of MOABB:
    :titlesonly:
 
-   The largest EEG benchmark <paper_results>
+   Benchmark <paper_results>
    Datasets <dataset_summary>
    Installation <install/install>
    Examples <auto_examples/index>

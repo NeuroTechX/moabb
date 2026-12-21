@@ -7,7 +7,8 @@
 
 /* Light mode (default) */
 .bd-header-announcement {
-  background-color: #DAEBF1 !important;  /* Your chosen background */
+  padding-inline: 1rem;
+  background-color: #DAEBF1 !important;
   color: #002B5C !important;            /* A strong contrasting text colour */
   border-left: 5px solid #007CBA !important; /* A refined accent colour */
 }
@@ -16,8 +17,9 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: center;
   gap: 0.6rem 0.75rem;
-  padding: 0.75rem 1rem;
+  padding: 0.25rem 0;
   font-size: 1.05rem;
   font-weight: 650;
   line-height: 1.25;
@@ -57,9 +59,9 @@ html[data-theme="dark"] .bd-header-announcement {
   border-left: 5px solid #007CBA !important;
 }
 
-/* Dark mode (OS preference fallback) */
+/* Respect an explicit light theme even when the OS uses dark mode. */
 @media (prefers-color-scheme: dark) {
-  .bd-header-announcement {
+  html:not([data-theme]) .bd-header-announcement {
     background-color: #002B5C !important;
     color: #DAEBF1 !important;
     border-left: 5px solid #007CBA !important;
@@ -69,6 +71,64 @@ html[data-theme="dark"] .bd-header-announcement {
 @media (max-width: 768px) {
   .bd-header-announcement {
     display: none !important;
+  }
+}
+
+/* Keep navigation and tools on one row above PyData's 960px drawer breakpoint. */
+.bd-header .navbar-header-items {
+  padding-inline-start: 1.5rem;
+  column-gap: 1rem;
+}
+
+.bd-header .navbar-header-items__end,
+.bd-header .navbar-icon-links {
+  column-gap: .75rem;
+}
+
+.bd-header ul.navbar-nav .dropdown .dropdown-menu { min-width: 11rem; }
+
+/* Reserve the switcher's space while the version list loads. */
+.bd-header .version-switcher__button {
+  min-width: 5rem;
+}
+
+.bd-header .version-switcher__button:not([data-active-version]) {
+  width: 5rem;
+  visibility: hidden;
+}
+
+@media (max-width: 1279px) {
+  .bd-header .navbar-brand img { max-width: 10rem; }
+  .bd-header .search-button__kbd-shortcut { display: none; }
+}
+
+@media (max-width: 1151px) {
+  .bd-header .navbar-header-items { padding-inline-start: .75rem; }
+  .bd-header .navbar-header-items,
+  .bd-header .navbar-header-items__end,
+  .bd-header .navbar-icon-links { column-gap: .5rem; }
+  .bd-header .navbar-brand img { max-width: 9rem; }
+  .bd-header .navbar-nav { font-size: .9375rem; }
+  .bd-header ul.navbar-nav > li.nav-item > .nav-link { margin-inline: 4px; }
+  .bd-header .search-button__default-text { display: none; }
+  .bd-header button.secondary-toggle { margin-left: .5rem; }
+}
+
+@media (max-width: 959px) {
+  .bd-header .navbar-brand img { max-width: min(42vw, 11rem); }
+  .bd-header button.primary-toggle { margin-right: .5rem; }
+  .moabb-announcement-secondary { display: none; }
+
+  #pst-primary-sidebar-modal .sidebar-header-items__end {
+    margin-top: .5rem;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: .5rem;
+  }
+  #pst-primary-sidebar-modal .navbar-icon-links { column-gap: .5rem; }
+  #pst-primary-sidebar-modal .version-switcher__button {
+    margin-bottom: 0;
+    font-size: 1rem;
   }
 }
 
@@ -397,19 +457,10 @@ div.frontpage-gallery .card-img-overlay {
 }
 
 @media (min-width: 992px) {
-    /* The desktop navigation wraps to two rows above the content. */
-    html { scroll-padding-top: 8rem; }
-
     .moabb-quick-links,
     .moabb-badges {
         justify-content: flex-start;
     }
-}
-
-@media (max-width: 991px) {
-  .bd-header .navbar-brand img {
-    max-width: min(44vw, 11rem);
-  }
 }
 
 html[data-theme="light"] .highlight :is(.nc, .nn, .no, .c, .c1, .ch, .cm, .cpf, .cs, .go) {
