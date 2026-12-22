@@ -17,6 +17,13 @@ What's new
 
 .. _current:
 
+Version 1.9  (Source - GitHub)
+------------------------------
+
+Code health
+~~~~~~~~~~~
+- Fix ``test_within_session_evaluation_save_model`` looking in the within-session folder for every evaluation, so it could not notice model saving breaking for the within-subject, cross-session and cross-subject ones (:gh:`1454` by `Bhargav Kowshik`_).
+
 Version 1.8.1 (2026-12-20)
 --------------------------
 
