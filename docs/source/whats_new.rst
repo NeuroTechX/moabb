@@ -17,6 +17,13 @@ What's new
 
 .. _current:
 
+Version 1.9  (Source - GitHub)
+------------------------------
+
+Bugs
+~~~~
+- Fix ``moabb.analysis.plotting.codecarbon_plot`` leaving the accuracy vs emissions subplot empty when ``include_power_vs_score=True`` is passed without ``include_efficiency`` (:gh:`1449`).
+
 Version 1.8.1 (2026-12-20)
 --------------------------
 
@@ -168,7 +175,6 @@ Bugs
 - :class:`moabb.datasets.AlexMI` and :class:`moabb.datasets.PhysionetMI` verify downloads against published SHA-256 checksums and read each cached recording once to verify it. A failed forced refresh through :func:`moabb.datasets.download.data_dl` preserves the previous file.
 - Use matching BIDS sidecars when counting EEG channels, and distinguish manufacturer-only and mixed amplifier descriptions in dataset summaries.
 - Preserve complete Schrag2026 subject recordings across simultaneous downloads and failed refreshes. The local NEMAR store now resolves nested recordings at any depth, and assembling variable-shaped trials uses NumPy's object iterator.
-- Fix ``moabb.analysis.plotting.codecarbon_plot`` leaving the accuracy vs emissions subplot empty when ``include_power_vs_score=True`` is passed without ``include_efficiency``.
 
 - Preserve scores and reports for both array and MNE epochs pipelines in :func:`moabb.benchmark`. Runs with multiple evaluations write reports in separate evaluation directories.
 - Report per-subject trial counts in dataset metadata, document variation across subjects and cohorts, and distinguish protocol counts from released events (:gh:`1202`, :gh:`1363` by `Afnan Mojumder`_).

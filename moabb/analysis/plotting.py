@@ -1163,7 +1163,7 @@ def codecarbon_plot(
         )
 
     # Plot 3: Accuracy vs Emissions scatter
-    if include_power_vs_score and n_plots > 1:
+    if include_power_vs_score:
         ax = axes[-1]
         scatter_data = plot_data.groupby("pipeline").agg(
             avg_score=("score", "mean"),
