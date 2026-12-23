@@ -156,17 +156,13 @@ class _MaskedMeanMDM(MDM):
         super().__init__(metric=metric, n_jobs=n_jobs)
         self.masks = masks
 
-    def _mask(self, system):
-        """Semi-orthogonal mask matrix of a system."""
-        return np.eye(len(self.masks[system]))[:, self.masks[system]]
-
     def fit(self, X, y, *, device=None):
         if device is None:
             raise ValueError("This classifier needs the `device` metadata.")
         X, y = np.asarray(X), np.asarray(y)
         self.classes_ = np.unique(y)
         self.target_ = _held_out(self.masks, device)
-        masks = [self._mask(d) for d in device]
+        masks = [_mask_matrix(self.masks[d]) for d in device]
         self.covmeans_ = np.stack(
             [
                 maskedmean_riemann(X[y == c], [m for m, yi in zip(masks, y) if yi == c])
@@ -176,7 +172,7 @@ class _MaskedMeanMDM(MDM):
         return self
 
     def _predict_distances(self, X):
-        mask = self._mask(self.target_)
+        mask = _mask_matrix(self.masks[self.target_])
         maskedX = mask.T @ np.asarray(X) @ mask
         return np.stack(
             [distance_riemann(maskedX, mask.T @ G @ mask) for G in self.covmeans_], axis=1
