@@ -257,6 +257,7 @@ def test_all_paradigms_have_handlers():
         "ssvep",
         "cvep",
         "rstate",
+        "cognitive",
     }
 
 
