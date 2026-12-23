@@ -26,6 +26,7 @@ Enhancements
 
 Bugs
 ~~~~
+- Fix :class:`moabb.pipelines.classification.SSVEP_TDCA` ignoring the noise covariance of real EEG: the regularization of the within-class scatter was the fixed value ``1e-6``, but the evaluations pass epochs in volts, where the whole scatter can be smaller. It is now relative to the power of the trials, so predictions no longer depend on the unit. Accuracy on 1 s trials of :class:`moabb.datasets.Nakanishi2015` changes from 0.29 to 0.86 for subject 2: delete cached TDCA results and re-run (:gh:`1456` by `Sinhal Joshi`_).
 - Fix adding results to an existing file when the extra columns have changed: values were stored by position, so they could land under another column's name; they are now matched by name (:gh:`1371` by `Bhargav Kowshik`_).
 - Fix ``moabb.analysis.plotting.codecarbon_plot`` leaving the accuracy vs emissions subplot empty when ``include_power_vs_score=True`` is passed without ``include_efficiency`` (:gh:`1449`).
 - Fix the per-subject figure of ``moabb.analysis.neural_signatures.generate_neural_signature`` being empty for cognitive datasets: it looked up PSD data while cognitive signatures store ERD/ERS time-frequency data, as motor imagery does (:gh:`1451`).
@@ -1430,3 +1431,4 @@ API changes
 .. _Don Yin: https://github.com/Don-Yin
 .. _Morgan Hough: https://github.com/m9h
 .. _Apoorv Saraogee: https://github.com/asaraog
+.. _Sinhal Joshi: https://github.com/Zephyr4772

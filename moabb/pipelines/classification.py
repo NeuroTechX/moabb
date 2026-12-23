@@ -2455,6 +2455,10 @@ class SSVEP_TDCA(ClassifierMixin, BaseEstimator):
             S_w = np.zeros_like(S_b)
             for trial in X_aug_all:
                 S_w += trial @ trial.T
+            # Regularization relative to the mean power of the trials: epochs are
+            # in volts, where a fixed value can exceed the whole scatter of the EEG.
+            # Taken from the total scatter, as S_w is zero with one trial per class.
+            reg = 1e-6 * np.trace(S_w) / n_aug_channels
 
             for k, mask in class_masks.items():
                 X_aug = X_aug_all[mask]
@@ -2466,7 +2470,7 @@ class SSVEP_TDCA(ClassifierMixin, BaseEstimator):
                 S_w -= n_k * (mean_k @ mean_k.T)
 
             # Regularize S_w
-            S_w += np.eye(n_aug_channels) * 1e-6
+            S_w += np.eye(n_aug_channels) * reg
 
             # Solve generalized eigenvalue problem
             lambdas, W = linalg.eig(S_b, S_w, left=True, right=False)
