@@ -17,6 +17,13 @@ What's new
 
 .. _current:
 
+Version 1.9  (Source - GitHub)
+------------------------------
+
+Bugs
+~~~~
+- Fix evaluations removing incompatible datasets from the ``datasets`` list passed by the caller, so that a second evaluation given the same list skipped them, and adding their own columns to the caller's ``additional_columns`` list (by `Aditya Kumar`_).
+
 Version 1.8.1 (2026-12-20)
 --------------------------
 
@@ -1417,3 +1424,4 @@ API changes
 .. _Don Yin: https://github.com/Don-Yin
 .. _Morgan Hough: https://github.com/m9h
 .. _Apoorv Saraogee: https://github.com/asaraog
+.. _Aditya Kumar: https://github.com/Aditya-galaxy
