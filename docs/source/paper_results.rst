@@ -1,5 +1,5 @@
 .. meta::
-   :description: The largest EEG-based BCI reproducibility benchmark results. Compare within-session, cross-session, and cross-subject accuracy across motor imagery, P300, and SSVEP paradigms.
+   :description: Compare within-session EEG benchmark results for motor imagery, P300 and SSVEP. Copy scores or download the tables as CSV files.
    :keywords: BCI benchmark results, EEG benchmark, motor imagery accuracy, P300 accuracy, SSVEP accuracy, within-session evaluation
    :hide_sidebar: true
 
@@ -8,17 +8,6 @@
 
 .. _paper_results:
 .. raw:: html
-
-   <!-- Must import jquery before the datatables css and js files. -->
-   <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
-   <link rel="stylesheet" type="text/css" href="https://cdn.datatables.net/2.3.1/css/dataTables.dataTables.css">
-   <script type="text/javascript" charset="utf8" src="https://cdn.datatables.net/2.3.1/js/dataTables.js"></script>
-   <link rel="stylesheet" type="text/css" href="https://cdn.datatables.net/fixedcolumns/5.0.4/css/fixedColumns.dataTables.css">
-   <script type="text/javascript" charset="utf8" src="https://cdn.datatables.net/fixedcolumns/5.0.4/js/dataTables.fixedColumns.js"></script>
-   <script type="text/javascript" charset="utf8" src="https://cdn.datatables.net/fixedcolumns/5.0.4/js/fixedColumns.dataTables.js"></script>
-   <link rel="stylesheet" type="text/css" href="https://cdn.datatables.net/buttons/3.0.2/css/buttons.dataTables.css">
-   <script type="text/javascript" charset="utf8" src="https://cdn.datatables.net/buttons/3.0.2/js/dataTables.buttons.js"></script>
-   <script type="text/javascript" charset="utf8" src="https://cdn.datatables.net/buttons/3.0.2/js/buttons.html5.js"></script>
 
    <style>
     table.dataTable {
@@ -107,10 +96,10 @@ The score depends on the number of classes in the scenario: two-class scenarios 
 
 If you use the same evaluation procedure, you should expect similar results if you use the same pipelines and datasets, with some minor variations due to the randomness of the cross-validation procedure.
 
-**You can copy and use the table in your work**, but please `**cite the paper** <http://moabb.neurotechx.com/docs/cite.html>`_ if you do so.
+**You can copy and use the table in your work**, but please :doc:`cite the paper <cite>` if you do so.
 
 Motor Imagery
-=============
+-------------
 
 Motor Imagery is a BCI paradigm where the subject imagines performing a movement.
 Each imagery task is associated with a different class, and each task has its difficulty level related to how the brain generates the signal.
@@ -125,7 +114,7 @@ All the results here are for **within-session evaluation**, a 5-fold cross-valid
 
 
 Motor Imagery - Left vs Right Hand
-===================================
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 **Left vs Right Hand**: We use only Left Hand and Right Hand classes.
 
@@ -137,7 +126,7 @@ Motor Imagery - Left vs Right Hand
    <hr>
 
 Motor Imagery - Right Hand vs Feet
-==================================
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 **Right Hand vs Feet**: We use only Right Hand and Feet classes.
 
@@ -149,7 +138,7 @@ Motor Imagery - Right Hand vs Feet
    <hr>
 
 Motor Imagery - All classes
-===========================
+~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 **All classes**: We use all the classes in the dataset, when there are more classes that are not Left Hand and Right Hand.
 
@@ -161,7 +150,7 @@ Motor Imagery - All classes
    <hr>
 
 SSVEP (All classes)
-===================
+-------------------
 
 Here, we have the results of the within-session evaluation, a 5-fold cross-validation, over the subject's session.
 We use all the classes available in the dataset.
@@ -174,7 +163,7 @@ We use all the classes available in the dataset.
    <hr>
 
 P300/ERP (All classes)
-======================
+----------------------
 
 Here, we have the results of the within-session evaluation, a 5-fold cross-validation, over the subject's session.
 We use all the classes available in the dataset.
@@ -188,6 +177,7 @@ We use all the classes available in the dataset.
 
   <script type="text/javascript">
      $(document).ready(function() {
+       if (!window.DataTable) return;
        var copyIcon = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg>';
        var checkIcon = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17z"/></svg>';
        var csvIcon = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>';
@@ -210,9 +200,9 @@ We use all the classes available in the dataset.
                  {
                    extend: 'copy',
                    text: copyIcon + ' Copy Table',
-                   action: function(e, dt, node, config) {
+                   action: function(e, dt, node, config, callback) {
                      var self = this;
-                     $.fn.dataTable.ext.buttons.copyHtml5.action.call(self, e, dt, node, config);
+                     $.fn.dataTable.ext.buttons.copyHtml5.action.call(self, e, dt, node, config, callback);
                      var $btn = $(node);
                      var originalText = $btn.html();
                      $btn.html(checkIcon + ' Copied!');
