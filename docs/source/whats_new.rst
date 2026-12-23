@@ -22,7 +22,7 @@ Version 1.9  (Source - GitHub)
 
 Enhancements
 ~~~~~~~~~~~~
-- Add ``on_few_trials="clip"`` to :class:`~moabb.evaluations.splitters.LearningCurveSplitter`: a ``per_class`` size above a session's smallest class is lowered to it instead of raising, and learning-curve results gain a ``data_size_value`` column with the requested size (:gh:`1371` by `Bhargav Kowshik`_).
+- Add ``on_few_trials="clip"`` to :class:`~moabb.evaluations.splitters.LearningCurveSplitter`: a ``per_class`` size above a session's smallest class is lowered to it instead of raising, and learning-curve results gain a ``data_size_value`` column with the requested size, which ``plot_critical_difference`` compares (:gh:`1371` by `Bhargav Kowshik`_).
 
 Bugs
 ~~~~

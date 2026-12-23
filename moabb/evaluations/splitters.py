@@ -1186,7 +1186,8 @@ class LearningCurveSplitter(GroupsConsumerMixin, BaseCrossValidator):
         What to do when a ``per_class`` size is larger than the smallest class
         in the training pool. ``"raise"`` raises a ``ValueError``, which stops
         the evaluation. ``"clip"`` lowers the size to the smallest class and
-        warns; the requested size stays in ``data_size_value``. Defaults to
+        warns; the requested size stays in ``data_size_value``. Several sizes
+        clipped to the same value give repeated splits. Defaults to
         ``"raise"``.
 
     Attributes
