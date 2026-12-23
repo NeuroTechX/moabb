@@ -64,7 +64,7 @@ _DOI_METADATA_CACHE = {}
 _DOI_CACHE_LOADED = False
 _DOI_RE = re.compile(r"^10\.\d{4,}/", re.IGNORECASE)
 _RST_INLINE_RE = re.compile(r"\*\*(.+?)\*\*|``(.+?)``|\*(.+?)\*")
-_RST_FOOTNOTE_RE = re.compile(r"\s*\[\d+\]_\.?")
+_RST_FOOTNOTE_RE = re.compile(r"\s*\[(?:R[\da-f]+-)?\d+\]_")
 _RST_LIST_SPLIT_RE = re.compile(r"\s+- ")
 _DATASET_PAGEVIEWS_CACHE = None
 _DATASET_PAGEVIEWS_CACHE_SRC = None
@@ -198,7 +198,7 @@ def _get_dataset_source_url(obj):
         if not src_file:
             return None
         repo_root = _repo_root()
-        rel_path = os.path.relpath(src_file, repo_root)
+        rel_path = os.path.relpath(os.path.realpath(src_file), os.path.realpath(repo_root))
         if rel_path.startswith(".."):
             return None
         src_lines, start = inspect.getsourcelines(obj)
@@ -229,7 +229,7 @@ def _normalize_doi(value):
 
 def _dataset_dom_id(prefix, cls_name):
     """Return a stable DOM id fragment for a dataset class."""
-    slug = re.sub(r"[^a-zA-Z0-9_-]+", "-", cls_name).strip("-").lower()
+    slug = re.sub(r"[^a-zA-Z0-9]+", "-", cls_name).strip("-").lower()
     return f"{prefix}-{slug}"
 
 
@@ -933,6 +933,9 @@ def _extract_description_text(lines):
     i = 0
     while i < len(lines):
         stripped = lines[i].strip()
+        if stripped == ".." or "!! processed by numpydoc !!" in stripped:
+            i += 1
+            continue
         # Skip admonition blocks (directive + indented body)
         if stripped.startswith(".. admonition::"):
             i = _skip_directive_block(i)
@@ -1120,11 +1123,8 @@ def _make_overview_teaser_html(description_lines, cls_name):
         f'<div class="ds-overview-actions">'
         f"{toggle_btn}"
         f'<a class="ds-overview-tab-link" href="#{overview_id}" '
-        f'onclick="event.preventDefault();'
-        f"var tab=document.querySelector('.ds-doc-tabs .sd-tab-label');"
+        f"onclick=\"var tab=document.querySelector('.ds-doc-tabs .sd-tab-label');"
         f"if(tab){{tab.click();}}"
-        f"var target=document.getElementById('{overview_id}');"
-        f"if(target){{target.scrollIntoView({{behavior:'smooth',block:'start'}});}}"
         f'">Open in Overview tab →</a>'
         f"</div>"
         f"</div>"
@@ -1601,7 +1601,8 @@ def _make_header_html(
         pageview_meta=pageview_meta,
     )
     compare_anchor_map = {
-        "imagery": "motor-imagery",
+        "imagery": "imagery",
+        "cognitive": "cognitive-tasks",
         "p300": "p300-erp",
         "erp": "p300-erp",
         "ssvep": "ssvep",
@@ -2200,9 +2201,16 @@ def autodoc_process_docstring(app, what, name, obj, options, lines):
         license_info = _license_info(info["license"])
         if license_info and license_info[1]:
             app.env.metadata[app.env.docname]["moabb-dataset-license"] = license_info[1]
-    source_url = _get_dataset_source_url(obj)
+        paradigm = _PARADIGM_LABELS.get(info["paradigm"], info["paradigm"])
+        if info["is_motor_execution"]:
+            paradigm = "Motor Execution"
+        app.env.metadata[app.env.docname]["og:description"] = (
+            f"Explore {cls_name} in MOABB. The {paradigm} dataset includes "
+            f"{info['n_subjects']} participants. View recording details, event labels "
+            "and Python loading examples."
+        )
 
-    # --- Extract description lines for teaser (before restructuring) ---
+    source_url = _get_dataset_source_url(obj)
     desc_lines = _extract_description_text(lines)
 
     # --- Layer 1: Enhanced card (inserted at top) ---

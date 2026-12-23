@@ -1,6 +1,8 @@
 (() => {
   const macroLabels = {
     "motor-imagery-datasets": "Imagery",
+    "imagined-speech-datasets": "Imagined Speech",
+    "cognitive-task-datasets": "Cognitive Task",
     "erp-p300-datasets": "ERP/P300",
     "ssvep-datasets": "SSVEP",
     "c-vep-datasets": "c-VEP",
@@ -11,30 +13,17 @@
   function collectDatasetLinks(heading) {
     const links = [];
     const seen = new Set();
-    let cursor = heading.nextElementSibling;
-
-    while (cursor) {
-      if (cursor.matches("h2, h3")) {
-        break;
+    const anchors = heading.querySelectorAll(
+      "table.autosummary tbody tr td:first-child a.reference.internal",
+    );
+    anchors.forEach((anchor) => {
+      const href = anchor.getAttribute("href");
+      const name = anchor.textContent.trim();
+      if (href && name && !seen.has(href)) {
+        seen.add(href);
+        links.push({ href, name });
       }
-
-      if (cursor.matches("table.autosummary")) {
-        const datasetAnchors = cursor.querySelectorAll(
-          "tbody tr td:first-child a.reference.internal",
-        );
-        datasetAnchors.forEach((anchor) => {
-          const href = anchor.getAttribute("href");
-          const name = anchor.textContent.trim();
-          if (!href || !name || seen.has(href)) {
-            return;
-          }
-          seen.add(href);
-          links.push({ href, name });
-        });
-      }
-
-      cursor = cursor.nextElementSibling;
-    }
+    });
 
     return links;
   }
@@ -153,18 +142,8 @@
         child.classList.contains("nav") &&
         child.classList.contains("bd-sidenav"),
     );
-    if (groups.length < 6) {
-      return;
-    }
-
-    const datasetGroupLabels = [
-      "Imagery",
-      "ERP/P300",
-      "SSVEP",
-      "c-VEP",
-      "Resting State",
-      "Compound",
-    ];
+    const datasetGroupLabels = Object.values(macroLabels);
+    if (groups.length < datasetGroupLabels.length) return;
 
     const rootList = document.createElement("ul");
     rootList.className = "nav bd-sidenav toc-datasets-root";
@@ -179,7 +158,7 @@
     const subgroupList = document.createElement("ul");
     subgroupList.className = "nav bd-sidenav";
 
-    groups.slice(0, 6).forEach((group, index) => {
+    groups.slice(0, datasetGroupLabels.length).forEach((group, index) => {
       const subgroupLi = document.createElement("li");
       subgroupLi.className = "toctree-l2 toc-group-paradigm";
 
@@ -214,30 +193,23 @@
     navContainer.insertBefore(rootList, navContainer.firstChild);
   }
 
-  function runEnhancers() {
-    try {
-      init();
-      initGeneratedDatasetSidebarHierarchy();
-    } catch (error) {
-      console.error("[section-nav-hierarchy] failed:", error);
-    }
-  }
-
   function boot() {
-    runEnhancers();
-    setTimeout(runEnhancers, 150);
-    setTimeout(runEnhancers, 500);
-    setTimeout(runEnhancers, 1200);
-
-    // PyData theme can reshape sidebars after load; keep retrying briefly.
-    const startedAt = Date.now();
-    const timer = setInterval(() => {
-      runEnhancers();
-      const grouped = document.querySelector("nav.bd-docs-nav ul.toc-datasets-root");
-      if (grouped || Date.now() - startedAt > 8000) {
-        clearInterval(timer);
+    document.querySelectorAll(".bd-sidenav details > summary").forEach(summary => {
+      const link = summary.parentElement.previousElementSibling;
+      if (link && !summary.textContent.trim()) {
+        summary.setAttribute("aria-label", "Toggle " + link.textContent.trim());
       }
-    }, 250);
+    });
+    const regions = document.querySelectorAll(
+      ".bd-article-container pre, .ds-doc-tabs .pst-scrollable-table-container",
+    );
+    regions.forEach(region => {
+      if (region.scrollWidth > region.clientWidth || region.closest(".ds-doc-tabs")) {
+        region.tabIndex = 0;
+      }
+    });
+    init();
+    initGeneratedDatasetSidebarHierarchy();
   }
 
   if (document.readyState === "loading") {
