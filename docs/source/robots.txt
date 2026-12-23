@@ -8,11 +8,6 @@ Sitemap: https://moabb.neurotechx.com/docs/sitemap.xml
 # llms.txt: https://moabb.neurotechx.com/docs/llms.txt
 # llms-full.txt: https://moabb.neurotechx.com/docs/llms-full.txt
 
-# Disallow auto-generated indices (duplicate/thin content)
-Disallow: /docs/py-modindex.html
-Disallow: /docs/genindex.html
-Disallow: /docs/search.html
-
 # Disallow raw RST source files (no user value)
 Disallow: /docs/_sources/
 
