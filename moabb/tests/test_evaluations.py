@@ -3138,6 +3138,7 @@ def test_evaluation_keeps_caller_additional_columns_list(tmp_path):
         "n_samples_total",
         "data_size",
         "permutation",
+        "data_size_value",
         "score_accuracy",
         "score_f1",
     ]
