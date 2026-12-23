@@ -404,6 +404,7 @@ class Mainsah2025(BaseDataset):
     # The file list comes from PhysioNet's SHA256SUMS.txt, so a deposit that
     # lacks some EDFs only means those few are still fetched from PhysioNet.
     nemar_seed_cache = True
+    nemar_use_bids = True
 
     def __init__(self, study, subjects=None, sessions=None, *, paradigm="p300"):
         if paradigm not in ("p300", "cognitive"):
@@ -413,6 +414,10 @@ class Mainsah2025(BaseDataset):
         config = _STUDY_CONFIGS[study]
         self._study = study
         self._load_paradigm = paradigm
+        self.nemar_use_bids = paradigm == "p300" or (
+            study == "C" and paradigm == "cognitive"
+        )
+        self.nemar_bids_filters = {"task": paradigm} if self.nemar_use_bids else None
 
         if paradigm == "p300":
             events = dict(_P300_EVENTS)

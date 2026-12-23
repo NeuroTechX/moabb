@@ -90,6 +90,7 @@ class Sosulski2019(BaseDataset):
     """
 
     nemar_id = "nm000266"
+    nemar_use_bids = True
     METADATA = DatasetMetadata(
         acquisition=AcquisitionMetadata(
             sampling_rate=1000.0,
@@ -303,6 +304,7 @@ class Sosulski2019(BaseDataset):
         """
         self.load_soa_60 = load_soa_60
         self.reject_non_iid = reject_non_iid
+        self.nemar_use_bids = not bool(self.reject_non_iid)
         self.stimulus_modality = "tone_oddball"
         self.n_channels = 31
         self.use_soas_as_sessions = use_soas_as_sessions
@@ -350,6 +352,18 @@ class Sosulski2019(BaseDataset):
             raw.set_annotations(raw.annotations[7:85])  # non-iid rejection
         raw.annotations.rename(self.description_map)
         return stim_channels_with_selected_ids(raw, self.events)
+
+    @property
+    def nemar_bids_filters(self):
+        return None if self.load_soa_60 else {"exclude": ["*_acq-soa60_*"]}
+
+    def _get_single_subject_data_from_nemar(self, subject, path=None):
+        data = super()._get_single_subject_data_from_nemar(subject, path=path)
+        if not self.load_soa_60:
+            data = {s: r for s, r in data.items() if not re.fullmatch(r"\d+soa60", s)}
+        if not self.use_soas_as_sessions:
+            data = {"0": {s: next(iter(r.values())) for s, r in data.items()}}
+        return data
 
     def _get_single_subject_data(self, subject):
         """Return data for a single subject."""
