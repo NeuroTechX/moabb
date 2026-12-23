@@ -17,6 +17,17 @@ What's new
 
 .. _current:
 
+Version 1.9  (Source - GitHub)
+------------------------------
+
+Enhancements
+~~~~~~~~~~~~
+- Add ``on_few_trials="clip"`` to :class:`~moabb.evaluations.splitters.LearningCurveSplitter`: a ``per_class`` size above a session's smallest class is lowered to it instead of raising, and learning-curve results gain a ``data_size_value`` column with the requested size, which ``plot_critical_difference`` compares (:gh:`1371` by `Bhargav Kowshik`_).
+
+Bugs
+~~~~
+- Fix adding results to an existing file when the extra columns have changed: values were stored by position, so they could land under another column's name; they are now matched by name (:gh:`1371` by `Bhargav Kowshik`_).
+
 Version 1.8.1 (2026-12-20)
 --------------------------
 

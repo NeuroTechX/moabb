@@ -438,8 +438,9 @@ def plot_critical_difference(
     rather than silently changing the set of benchmark datasets per pair.
     If an ``evaluation`` column is present, all rows must belong to the same
     evaluation protocol; protocol identity is never averaged away. Learning-curve
-    results must also be filtered to a single ``data_size``; permutations at
-    that fixed size are treated as repeated measurements within each session,
+    results must also be filtered to a single requested size (``data_size_value``,
+    or ``data_size`` in results without that column); permutations at that size
+    are treated as repeated measurements within each session,
     and every pipeline must contain the same permutation identities per block.
 
     References
@@ -509,13 +510,16 @@ def plot_critical_difference(
     # experimental conditions, not repeated measurements of one benchmark block.
     # Permutations at one fixed size may be averaged, but sizes must be selected
     # explicitly before computing cross-dataset ranks.
-    if "data_size" in selected.columns:
-        if selected["data_size"].isna().any():
-            raise ValueError("data_size must not contain missing values")
-        data_sizes = selected["data_size"].unique()
+    # One requested size (``data_size_value``) can give a different ``data_size`` in
+    # each session.
+    size_col = "data_size_value" if "data_size_value" in selected else "data_size"
+    if size_col in selected.columns:
+        if selected[size_col].isna().any():
+            raise ValueError(f"{size_col} must not contain missing values")
+        data_sizes = selected[size_col].unique()
         if len(data_sizes) != 1:
             raise ValueError(
-                "Critical-difference analysis requires a single data_size; "
+                f"Critical-difference analysis requires a single {size_col}; "
                 f"got {data_sizes.tolist()}. Filter the learning-curve results "
                 "to one training-set size before comparison."
             )
