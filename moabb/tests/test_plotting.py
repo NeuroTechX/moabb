@@ -229,6 +229,18 @@ def test_plot_critical_difference_rejects_mixed_learning_curve_sizes():
         plot_critical_difference(data)
 
 
+def test_plot_critical_difference_compares_one_requested_learning_curve_size():
+    # D0 has fewer trials, so the requested 64 is clipped to 32 there.
+    data = _make_df(pipelines=("P0", "P1", "P2"))
+    data["data_size"] = np.where(data["dataset"] == "D0", 32, 64)
+    data["data_size_value"] = 64
+    plt.close(plot_critical_difference(data))
+
+    data["data_size_value"] = data["data_size"]
+    with pytest.raises(ValueError, match="single data_size_value"):
+        plot_critical_difference(data)
+
+
 def test_plot_critical_difference_requires_three_pipelines():
     data = _make_df(pipelines=("P0", "P1"))
     with pytest.raises(ValueError, match="At least three pipelines"):

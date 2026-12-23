@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
 """Generate a unified interactive macro table HTML from DATASET_METADATA_CATALOG.
 
-Outputs a self-contained HTML fragment (summary cards + DataTables table) to
-``docs/source/_static/macro_table.html``.  Run this script before building the
-Sphinx docs::
+Writes ``macro_table.html`` and ``nemar_ids.json`` to ``docs/source/_static/``.
+Run this script before building the Sphinx docs::
 
     python scripts/generate_macro_table.py
 """
@@ -77,6 +76,7 @@ def catalog_to_dataframe(catalog=None) -> pd.DataFrame:
         catalog = DATASET_METADATA_CATALOG
 
     from moabb.analysis.timeline import _is_motor_execution
+    from moabb.datasets.utils import dataset_dict
 
     rows = []
     for name, meta in catalog.items():
@@ -95,8 +95,12 @@ def catalog_to_dataframe(catalog=None) -> pd.DataFrame:
         row = {
             # --- Core (visible by default) ---
             "dataset": name,
-            "paradigm": _safe_get(exp, "paradigm", default=""),
-            "is_motor_execution": _is_motor_execution(meta),
+            "nemar_id": getattr(dataset_dict.get(name), "nemar_id", None),
+            "paradigm": (
+                "motor_execution"
+                if _is_motor_execution(meta)
+                else _safe_get(exp, "paradigm", default="")
+            ),
             "n_subjects": _safe_get(par, "n_subjects", default=0),
             "n_channels": _safe_get(acq, "n_channels", default=0),
             "n_eeg_channels": (_safe_get(acq, "channel_types") or {}).get("eeg", 0),
@@ -263,34 +267,24 @@ def _build_paradigm_bar(df: pd.DataFrame) -> str:
     counts = df["paradigm"].value_counts()
     total = len(df)
     segments = []
-    for paradigm in ["imagery", "p300", "ssvep", "cvep", "rstate"]:
-        n = counts.get(paradigm, 0)
-        if n == 0:
-            continue
+    legend_items = []
+    for paradigm, n in counts.items():
         pct = n / total * 100
         color = _PARADIGM_COLORS.get(paradigm, "#757575")
-        label = _PARADIGM_LABELS.get(paradigm, paradigm)
+        label = html.escape(_PARADIGM_LABELS.get(paradigm, paradigm))
         segments.append(
             f'<div class="mt-bar-seg" style="width:{pct:.1f}%;background:{color}" '
-            f'title="{label}: {n} datasets ({pct:.0f}%)">'
-            f"</div>"
+            f'title="{label} ({n})"></div>'
         )
-
-    legend_items = []
-    for paradigm in ["imagery", "p300", "ssvep", "cvep", "rstate"]:
-        n = counts.get(paradigm, 0)
-        if n == 0:
-            continue
-        color = _PARADIGM_COLORS.get(paradigm, "#757575")
-        label = _PARADIGM_LABELS.get(paradigm, paradigm)
         legend_items.append(
-            f'<span class="mt-bar-legend-item">'
-            f'<span class="mt-bar-dot" style="background:{color}"></span>'
-            f"{html.escape(label)} ({n})</span>"
+            f'<button type="button" class="mt-bar-legend-item" value="{label}" '
+            f'aria-pressed="false"><span class="mt-bar-dot" style="background:{color}"></span>'
+            f"{label} ({n})</button>"
         )
 
     return (
-        f'<div class="mt-bar-container">'
+        f'<div class="mt-bar-container" role="group" aria-label="Filter by paradigm">'
+        f'<div class="mt-bar-title">Paradigms in the full catalog</div>'
         f'<div class="mt-bar">{"".join(segments)}</div>'
         f'<div class="mt-bar-legend">{"".join(legend_items)}</div>'
         f"</div>"
@@ -310,17 +304,17 @@ def _build_summary_cards(df: pd.DataFrame) -> str:
 
     cards_data = [
         ("datasets", "Datasets", str(total_datasets), "curated BCI datasets"),
-        ("subjects", "Subjects", f"{total_subjects:,}", "total participants"),
+        ("subjects", "Subjects", f"{total_subjects:,}", "sum across datasets"),
         ("paradigms", "Paradigms", str(n_paradigms), "BCI paradigm types"),
         ("countries", "Countries", str(countries), "represented"),
         ("years", "Years", year_range, "publication span"),
     ]
 
     items = []
-    for i, (icon_key, label, value, subtitle) in enumerate(cards_data):
+    for icon_key, label, value, subtitle in cards_data:
         icon_svg = _CARD_ICONS.get(icon_key, "")
         items.append(
-            f'<div class="mt-card" style="animation-delay:{i * 60}ms">'
+            '<div class="mt-card">'
             f'<div class="mt-card-icon">{icon_svg}</div>'
             f'<div class="mt-card-body">'
             f'<div class="mt-card-value">{html.escape(value)}</div>'
@@ -339,17 +333,16 @@ def _build_summary_cards(df: pd.DataFrame) -> str:
     )
 
 
-def _paradigm_tag(paradigm: str | None, row=None) -> str:
+def _paradigm_tag(paradigm: str | None) -> str:
     """Render a color-coded paradigm pill."""
     if not paradigm:
         return ""
-    is_exec = bool(row is not None and row.get("is_motor_execution"))
-    label = "Motor Execution" if is_exec else _PARADIGM_LABELS.get(paradigm, paradigm)
+    label = _PARADIGM_LABELS.get(paradigm, paradigm)
     color = _PARADIGM_COLORS.get(paradigm, "#757575")
     return (
-        f'<span class="mt-tag" style="--tag-color:{color}" '
+        f'<button type="button" class="mt-tag" style="--tag-color:{color}" '
         f'data-paradigm="{html.escape(paradigm)}">'
-        f"{html.escape(label)}</span>"
+        f"{html.escape(label)}</button>"
     )
 
 
@@ -391,7 +384,9 @@ def _dataset_link(name: str | None) -> str:
     """Link to the auto-generated dataset documentation page."""
     if not name:
         return ""
-    url = f"generated/moabb.datasets.{name}.html"
+    # The ERP CORE parent is documented in its module, unlike its task classes.
+    target = "erpcore2021.ErpCore2021" if name == "ErpCore2021" else name
+    url = f"generated/moabb.datasets.{target}.html"
     return f'<a class="mt-dataset-link" href="{html.escape(url)}">{html.escape(name)}</a>'
 
 
@@ -421,6 +416,7 @@ def _data_url_link(url: str | None) -> str:
 _TABLE_COLUMNS = [
     # --- Visible by default ---
     ("Dataset", "dataset", "link", True),
+    ("NEMAR ID", "nemar_id", "str", True),
     ("Paradigm", "paradigm", "paradigm_tag", True),
     ("#Subj", "n_subjects", "int", True),
     ("#Chan", "n_channels", "int", True),
@@ -484,19 +480,7 @@ _TABLE_COLUMNS = [
 ]
 
 
-_TRUNCATE_LEN = 24
-
-
-def _truncate(text: str, max_len: int = _TRUNCATE_LEN) -> str:
-    """Truncate text and wrap in a span with a CSS tooltip showing the full value."""
-    if not text or len(text) <= max_len:
-        return html.escape(text) if text else ""
-    short = html.escape(text[:max_len].rstrip()) + "..."
-    full_escaped = html.escape(text).replace('"', "&quot;")
-    return f'<span class="mt-truncated" data-full="{full_escaped}">{short}</span>'
-
-
-def _format_cell(value, fmt: str, row=None) -> str:
+def _format_cell(value, fmt: str) -> str:
     """Format a single cell value according to its type."""
     # Missing values arrive as NaN (a truthy float) from the DataFrame; collapse
     # them to None so every branch below can treat "empty" uniformly.
@@ -505,7 +489,7 @@ def _format_cell(value, fmt: str, row=None) -> str:
     if fmt == "link":
         return _dataset_link(value)
     if fmt == "paradigm_tag":
-        return _paradigm_tag(value, row)
+        return _paradigm_tag(value)
     if fmt == "health_tag":
         return _health_tag(value)
     if fmt == "doi_link":
@@ -529,20 +513,18 @@ def _format_cell(value, fmt: str, row=None) -> str:
         if value is False:
             return "No"
         return ""
-    # str — truncate long values
-    text = (
-        str(value)
-        if value is not None and not (isinstance(value, float) and pd.isna(value))
-        else ""
-    )
-    return _truncate(text)
+    return html.escape(str(value)) if value is not None else ""
 
 
 def _build_table_html(df: pd.DataFrame) -> str:
     """Build the <table> element."""
 
     # Header
-    header_cells = "".join(f"<th>{col[0]}</th>" for col in _TABLE_COLUMNS)
+    header_cells = "".join(
+        f'<th scope="col" data-name="{key}" data-visible="{str(visible).lower()}">'
+        f"{header}</th>"
+        for header, key, _, visible in _TABLE_COLUMNS
+    )
     thead = f"<thead><tr>{header_cells}</tr></thead>"
 
     # Body
@@ -550,7 +532,7 @@ def _build_table_html(df: pd.DataFrame) -> str:
     for _, row in df.iterrows():
         cells = []
         for _header, key, fmt, _vis in _TABLE_COLUMNS:
-            cells.append(_format_cell(row.get(key), fmt, row))
+            cells.append(_format_cell(row.get(key), fmt))
 
         paradigm = row.get("paradigm", "")
         p_color = _PARADIGM_COLORS.get(paradigm, "#757575")
@@ -559,7 +541,7 @@ def _build_table_html(df: pd.DataFrame) -> str:
 
     tbody = f"<tbody>{''.join(body_rows)}</tbody>"
     return (
-        f'<table id="moabb-macro-table" class="display compact nowrap" '
+        f'<table id="moabb-macro-table" class="display compact" aria-label="EEG datasets" '
         f'style="width:100%">{thead}{tbody}</table>'
     )
 
@@ -577,10 +559,7 @@ _EXPERIMENTAL_BANNER = """\
   </div>
   <div class="mt-banner-body">
     <strong>Experimental</strong> &mdash;
-    This metadata catalog is under active consolidation. Some values may be
-    incomplete or approximate. The information will be progressively validated
-    to match the exact dataset properties.
-    If you spot an error, please
+    Some values are approximate or incomplete. If you spot an error,
     <a href="https://github.com/NeuroTechX/moabb/issues"
        target="_blank" rel="noopener">open an issue</a>.
   </div>
@@ -597,6 +576,9 @@ def generate_html(df: pd.DataFrame) -> str:
 <div class="mt-container">
 {_EXPERIMENTAL_BANNER}
 {cards}
+<form id="mt-filters" aria-label="Dataset filters" hidden>
+  <button type="reset">Clear filters</button>
+</form>
 <div class="mt-table-wrapper">
 {table}
 </div>
@@ -620,6 +602,9 @@ def main():
 
     os.makedirs(_OUTPUT_PATH.parent, exist_ok=True)
     _OUTPUT_PATH.write_text(html_content, encoding="utf-8")
+    df.set_index("dataset")["nemar_id"].to_json(
+        _OUTPUT_PATH.with_name("nemar_ids.json"), indent=2
+    )
     print(f"  Written to {_OUTPUT_PATH}")
 
 

@@ -1033,6 +1033,19 @@ class TestResults:
         assert cached is None
         assert plan == {d1["subject"]: pipes}
 
+    def test_add_matches_existing_columns_by_name(self):
+        """A new column must not shift the ones after it in an existing file."""
+        pipes = to_pipeline_dict(["a"])
+        row = dict(d1, data_size=8, data_size_value=0.1, score_accuracy=0.7)
+        self.obj.additional_columns = ["data_size", "score_accuracy"]
+        self.obj.add({"a": row}, pipes, "process_pipeline")
+        self.obj.additional_columns = ["data_size", "data_size_value", "score_accuracy"]
+        self.obj.add({"a": dict(row, subject=2)}, pipes, "process_pipeline")
+
+        df = self.obj.to_dataframe()
+        assert df["data_size"].tolist() == [8, 8]
+        np.testing.assert_allclose(df["score_accuracy"], [0.7, 0.7], rtol=1e-6)
+
     def test_add_results_without_carbon_emission(self):
         """Test adding results that don't have carbon_emission key."""
         # Create result dict without carbon_emission

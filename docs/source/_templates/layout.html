@@ -10,6 +10,9 @@
 {% endset %}
 
 {% block extrahead %}
+    {% if docs_version == 'dev' or pagename in ('search', 'genindex', 'py-modindex') or pagename.endswith('sg_execution_times') %}
+    <meta name="robots" content="noindex,follow">
+    {% endif %}
     {# --- JSON-LD Structured Data --- #}
     {% if pagename == 'index' %}
     <script type="application/ld+json">
@@ -18,11 +21,10 @@
       "@type": "SoftwareApplication",
       "name": "MOABB",
       "alternateName": "Mother of all BCI Benchmarks",
-      "description": "Open-source Python package for reproducible EEG-based BCI benchmarking. Compare pipelines across 67+ datasets, multiple paradigms, and standardized evaluation strategies.",
-      "url": "https://moabb.neurotechx.com/docs/",
+      "description": "Open-source Python package for reproducible EEG-based BCI benchmarking. Compare pipelines across datasets, paradigms and evaluation strategies.",
+      "url": {{ pageurl | tojson }},
       "applicationCategory": "Scientific Software",
       "operatingSystem": "Cross-platform",
-      "programmingLanguage": "Python",
       "license": "https://opensource.org/licenses/BSD-3-Clause",
       "offers": {
         "@type": "Offer",
@@ -34,12 +36,8 @@
         "name": "NeuroTechX",
         "url": "https://neurotechx.org/"
       },
-      "codeRepository": "https://github.com/NeuroTechX/moabb",
-      "citation": {
-        "@type": "ScholarlyArticle",
-        "name": "The largest EEG-based BCI reproducibility study for open science: the MOABB benchmark",
-        "identifier": "10.5281/zenodo.10034223"
-      },
+      "sameAs": "https://github.com/NeuroTechX/moabb",
+      "identifier": "https://doi.org/10.5281/zenodo.10034223",
       "softwareVersion": {{ version | tojson }},
       "keywords": ["EEG", "BCI", "brain-computer interface", "benchmark", "motor imagery", "P300", "SSVEP", "neuroscience", "reproducibility", "open science"]
     }
@@ -50,7 +48,7 @@
       "@context": "https://schema.org",
       "@type": "DataCatalog",
       "name": "MOABB Dataset Catalog",
-      "description": "Catalog of 67+ open EEG datasets for BCI research, covering Motor Imagery, P300, SSVEP, c-VEP, and Resting State paradigms.",
+      "description": "Catalog of open EEG datasets for BCI research, covering Motor Imagery, P300, SSVEP, c-VEP, and Resting State paradigms.",
       "url": "https://moabb.neurotechx.com/docs/dataset_summary.html",
       "provider": {
         "@type": "Organization",
@@ -66,7 +64,7 @@
       "@context": "https://schema.org",
       "@type": "Dataset",
       "name": {{ meta["moabb-dataset"] | tojson }},
-      "description": "EEG dataset for brain-computer interface research, part of the MOABB benchmark suite.",
+      "description": {{ meta.get("og:description", meta["moabb-dataset"] ~ " dataset for brain-computer interface research in MOABB.") | tojson }},
       "url": {{ pageurl | tojson }},
       {% if meta.get("moabb-dataset-license") %}
       "license": {{ meta["moabb-dataset-license"] | tojson }},
@@ -91,7 +89,7 @@
           "@type": "ListItem",
           "position": 1,
           "name": "MOABB",
-          "item": "https://moabb.neurotechx.com/docs/"
+          "item": "https://moabb.neurotechx.com/docs/index.html"
         },
         {
           "@type": "ListItem",
