@@ -25,7 +25,13 @@ that are only partially observed. We will:
 2. describe the channels recorded by each system with a mask matrix;
 3. estimate covariance matrices at the sampling rate of each system;
 4. estimate class centroids with a masked mean of the covariance matrices;
-5. compare this classifier with two simpler ways of handling missing channels.
+5. compare this classifier with two simpler ways of handling missing channels;
+6. recenter each subject's covariance matrices by their Riemannian mean
+   before estimating the centroids, and compare that recentred classifier
+   with the plain masked-mean one;
+7. augment each covariance matrix to the full channel union instead of
+   restricting it to the recorded channels — dimensionality transcending —
+   and compare that classifier with the masked-mean ones.
 """
 
 # Author: Quentin Barthélemy
@@ -50,6 +56,7 @@ from moabb.datasets.compound_dataset import CompoundDataset
 from moabb.datasets.fake import FakeDataset
 from moabb.evaluations import CrossSubjectEvaluation
 from moabb.paradigms import LeftRightImagery
+from moabb.pipelines.cross_system import RecentredMDMM, TranscendedMDM
 
 
 ###############################################################################
@@ -324,6 +331,56 @@ class MDMM(MDM):
 
 
 ###############################################################################
+# Recentering by subject
+# ----------------------
+#
+# The masked-mean MDM above still mixes subjects: each subject's covariance
+# matrices sit in a different place on the manifold, so a class centroid
+# averages over subject shifts as well as over classes. Zanini et al. [3]_
+# remove that shift before classifying: each subject's covariance matrices
+# are whitened by the inverse square root of their Riemannian mean, so the
+# subject's mean becomes the identity matrix. The class centroids are then
+# estimated from recentered matrices, and a held-out subject's trials are
+# recentered by their own (unlabelled) mean before they are classified.
+# Recentering is unsupervised — it uses only the covariance matrices, never
+# the labels — and it is applied on the channels each subject's system
+# records, so the masks still apply exactly as above.
+#
+# :class:`~moabb.pipelines.cross_system.RecentredMDMM` needs the ``subject``
+# metadata at fit time as well as ``device``, so both are requested here.
+# At prediction it recenters the test batch as one subject/session, which is
+# how :class:`~moabb.evaluations.CrossSubjectEvaluation` scores a fold.
+
+
+###############################################################################
+# Dimensionality transcending
+# ---------------------------
+#
+# The masked-mean classifier above cuts every trial down to the channels its
+# system records. Dimensionality transcending [4]_ goes the other way: it
+# lifts every covariance matrix up to the full channel union, keeping the
+# recorded block as it is and putting an identity matrix on the channels
+# that system never saw. Two trials from the same system keep exactly the
+# same distance from each other after the lift, so nothing is lost within
+# a system, and trials from different systems can be compared in one
+# space with a plain minimum distance to mean. The identity is just white
+# noise — no signal is made up for the missing channels. That only makes
+# the systems comparable as maths: it does not recover the missing
+# channels, and the results have to show whether the distances between
+# systems mean anything.
+#
+# After the lift the statistics are matched per subject, a label-free bit of
+# Riemannian Procrustes analysis [5]_, not the full procedure: recenter by the
+# subject's Riemannian mean, then stretch the dispersion to one. The rotation
+# step is left out — it needs labelled trials from the target system, and a
+# held-out system has none at prediction time.
+#
+# :class:`~moabb.pipelines.cross_system.TranscendedMDM` needs the ``subject``
+# metadata at fit time as well as ``device``, like the recentred classifier,
+# and it matches the test batch as one subject/session at prediction.
+
+
+###############################################################################
 # Two simpler baselines
 # ---------------------
 #
@@ -337,8 +394,9 @@ class MDMM(MDM):
 # montages of the systems are known in advance, so the common channels are
 # given to the pipeline as a parameter.
 #
-# Note that none of these three methods applies a recentering of the
-# covariances by subject.
+# The two baselines and the plain masked-mean MDM do not apply a
+# recentering of the covariances by subject; only the recentred classifier
+# below does.
 
 
 class ChannelSelector(TransformerMixin, BaseEstimator):
@@ -358,6 +416,12 @@ common = np.flatnonzero(np.all(list(system_masks.values()), axis=0))
 
 with config_context(enable_metadata_routing=True):
     mdmm = MDMM(masks=system_masks).set_fit_request(device=True)
+    recentred_mdmm = RecentredMDMM(masks=system_masks).set_fit_request(
+        device=True, subject=True
+    )
+    transcended_mdm = TranscendedMDM(masks=system_masks).set_fit_request(
+        device=True, subject=True
+    )
 
 pipelines = {
     "Zero-filled MDM": make_pipeline(channel_union(), TrialCovariances("oas"), MDM()),
@@ -365,6 +429,12 @@ pipelines = {
         channel_union(), TrialCovariances("scm"), ChannelSelector(common), MDM()
     ),
     "Masked-mean MDM": make_pipeline(channel_union(), TrialCovariances("scm"), mdmm),
+    "Recentred masked-mean MDM": make_pipeline(
+        channel_union(), TrialCovariances("scm"), recentred_mdmm
+    ),
+    "Transcended MDM": make_pipeline(
+        channel_union(), TrialCovariances("scm"), transcended_mdm
+    ),
 }
 
 
@@ -372,7 +442,7 @@ pipelines = {
 # Channels used by each cross-system classifier
 # ---------------------------------------------
 #
-# When the target system is held out, the three classifiers do not use the
+# When the target system is held out, the five classifiers do not use the
 # same channels, neither to train on the source systems nor to predict the
 # target trials:
 #
@@ -411,6 +481,14 @@ channel_usage = {
         channel_groups(source_masks.all(axis=0) & target_mask, nowhere),
     ),
     "Masked-mean MDM": (
+        channel_groups(source_masks.any(axis=0), nowhere),
+        channel_groups(target_mask, nowhere),
+    ),
+    "Recentred masked-mean MDM": (
+        channel_groups(source_masks.any(axis=0), nowhere),
+        channel_groups(target_mask, nowhere),
+    ),
+    "Transcended MDM": (
         channel_groups(source_masks.any(axis=0), nowhere),
         channel_groups(target_mask, nowhere),
     ),
@@ -478,7 +556,7 @@ print(
 # Inspect paired target results
 # -----------------------------
 #
-# Each thin line below connects the three pipelines on the same target subject
+# Each thin line below connects the five pipelines on the same target subject
 # and session. The diamonds show pipeline means.
 #
 # Do not interpret the ranking produced by ``FakeDataset``: its labels contain
@@ -492,7 +570,7 @@ paired = target_results.pivot(
 )
 order = list(pipelines)
 scores = paired[order].dropna().to_numpy()
-colors = ["#4C78A8", "#F58518", "#54A24B"]
+colors = ["#4C78A8", "#F58518", "#54A24B", "#E45756", "#9467BD"]
 positions = np.arange(len(order))
 offsets = np.linspace(-0.06, 0.06, len(scores))
 
@@ -604,3 +682,17 @@ plt.show()
 #        Geodesically-convex optimization for averaging partially observed
 #        covariance matrices. *Asian Conference on Machine Learning (ACML)*,
 #        417-432. https://hal.archives-ouvertes.fr/hal-02984423
+# .. [3] Zanini, P., Congedo, M., Jutten, C., Said, S., & Berthoumieu, Y.
+#        (2018). Transfer Learning: A Riemannian Geometry Framework With
+#        Applications to Brain-Computer Interfaces. *IEEE Transactions on
+#        Biomedical Engineering*, 65(5), 1107-1116.
+#        https://doi.org/10.1109/TBME.2017.2742541
+# .. [4] Rodrigues, P. L. C., Congedo, M., & Jutten, C. (2021).
+#        Dimensionality Transcending: A Method for Merging BCI Datasets With
+#        Different Dimensionalities. *IEEE Transactions on Biomedical
+#        Engineering*, 68(2), 673-684.
+#        https://doi.org/10.1109/TBME.2020.3010854
+# .. [5] Rodrigues, P. L. C., Jutten, C., & Congedo, M. (2019).
+#        Riemannian Procrustes Analysis: Transfer Learning for Brain-Computer
+#        Interfaces. *IEEE Transactions on Biomedical Engineering*, 66(8),
+#        2390-2401. https://doi.org/10.1109/TBME.2018.2889705

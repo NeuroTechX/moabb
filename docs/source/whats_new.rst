@@ -17,6 +17,14 @@ What's new
 
 .. _current:
 
+Version 1.9  (Source - GitHub)
+------------------------------
+
+Enhancements
+~~~~~~~~~~~~
+- Add :class:`~moabb.pipelines.cross_system.RecentredMDMM` to the cross-system benchmark (:gh:`1406` by `Angelic Charles`_): it recenters each subject's covariance matrices by their Riemannian mean before estimating the masked-mean class centroids, and recenters the held-out subject's trials by their own unlabelled mean before classifying them. The plain masked-mean classifier stays in the tutorial for now: on heterogeneous real data its masked-mean descent does not converge, and recentering is what makes it run.
+- Add :class:`~moabb.pipelines.cross_system.TranscendedMDM` to the cross-system benchmark (:gh:`1406` by `Angelic Charles`_): it augments each trial's covariance matrix to the full channel union: the recorded block is kept as it is, with an identity matrix on the channels the system does not record, following the dimensionality matching step of dimensionality transcending, and classifies the augmented matrices with an ordinary minimum distance to mean. When ``subject`` metadata is given it also matches the transcended matrices statistically per subject (recenter by the subject's Riemannian mean, then stretch its dispersion to one), the part of Riemannian Procrustes analysis that needs no labels. The rotation step is left out because it needs labelled trials from the held-out system, and there are none at prediction time.
+
 Version 1.8.1 (2026-12-20)
 --------------------------
 
@@ -1417,3 +1425,5 @@ API changes
 .. _Don Yin: https://github.com/Don-Yin
 .. _Morgan Hough: https://github.com/m9h
 .. _Apoorv Saraogee: https://github.com/asaraog
+
+.. _Angelic Charles: https://github.com/visionbyangelic
