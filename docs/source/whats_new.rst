@@ -17,6 +17,13 @@ What's new
 
 .. _current:
 
+Version 1.9  (Source - GitHub)
+------------------------------
+
+Bugs
+~~~~
+- Fix :class:`moabb.pipelines.classification.SSVEP_TDCA` ignoring the noise covariance of real EEG: the regularization of the within-class scatter was the fixed value ``1e-6``, but the evaluations pass epochs in volts, where the whole scatter can be smaller. It is now relative to the power of the trials, so predictions no longer depend on the unit. Accuracy on 1 s trials of :class:`moabb.datasets.Nakanishi2015` changes from 0.29 to 0.86 for subject 2: delete cached TDCA results and re-run (by `Sinhal Joshi`_).
+
 Version 1.8.1 (2026-12-20)
 --------------------------
 
@@ -1417,3 +1424,4 @@ API changes
 .. _Don Yin: https://github.com/Don-Yin
 .. _Morgan Hough: https://github.com/m9h
 .. _Apoorv Saraogee: https://github.com/asaraog
+.. _Sinhal Joshi: https://github.com/Zephyr4772
