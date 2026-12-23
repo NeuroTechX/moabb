@@ -566,8 +566,8 @@ class TestWithinSess:
             assert np.isfinite(res["score_accuracy"])
             assert np.isfinite(res["score_balanced_accuracy"])
 
-    def test_within_session_evaluation_save_model(self):
-        res_test_path = "./res_test"
+    def test_within_session_evaluation_save_model(self, tmp_path):
+        self.eval.hdf5_path = str(tmp_path)
         self.eval.suffix = "run_a"
         process_pipeline = self.eval.paradigm.make_process_pipelines(dataset)[0]
         list(
@@ -577,8 +577,8 @@ class TestWithinSess:
         )
 
         model_path = os.path.join(
-            res_test_path,
-            "Models_WithinSession",
+            tmp_path,
+            f"Models_{self.eval._eval_type}",
             type(self.eval.paradigm).__name__,
             "run_a",
         )

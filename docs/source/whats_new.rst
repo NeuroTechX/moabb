@@ -32,6 +32,10 @@ Bugs
 - Fix ``moabb.analysis.plotting.codecarbon_plot`` leaving the accuracy vs emissions subplot empty when ``include_power_vs_score=True`` is passed without ``include_efficiency`` (:gh:`1449`).
 - Fix the per-subject figure of ``moabb.analysis.neural_signatures.generate_neural_signature`` being empty for cognitive datasets: it looked up PSD data while cognitive signatures store ERD/ERS time-frequency data, as motor imagery does (:gh:`1451`).
 
+Code health
+~~~~~~~~~~~
+- Fix ``test_within_session_evaluation_save_model`` looking in the within-session folder for every evaluation, so it could not notice model saving breaking for the within-subject, cross-session and cross-subject ones (:gh:`1454` by `Bhargav Kowshik`_).
+
 Version 1.8.1 (2026-12-20)
 --------------------------
 
