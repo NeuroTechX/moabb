@@ -22,7 +22,7 @@ Version 1.9  (Source - GitHub)
 
 Bugs
 ~~~~
-- Fix evaluations removing incompatible datasets from the ``datasets`` list passed by the caller, so that a second evaluation given the same list skipped them, and adding their own columns to the caller's ``additional_columns`` list (by `Aditya Kumar`_).
+- Fix evaluations removing incompatible datasets from the ``datasets`` list passed by the caller, so that a second evaluation given the same list skipped them, and adding their own columns to the caller's ``additional_columns`` list (:gh:`1457` by `Aditya Kumar`_).
 
 Version 1.8.1 (2026-12-20)
 --------------------------
