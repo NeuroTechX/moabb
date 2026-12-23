@@ -28,6 +28,7 @@ Bugs
 ~~~~
 - Fix adding results to an existing file when the extra columns have changed: values were stored by position, so they could land under another column's name; they are now matched by name (:gh:`1371` by `Bhargav Kowshik`_).
 - Fix ``moabb.analysis.plotting.codecarbon_plot`` leaving the accuracy vs emissions subplot empty when ``include_power_vs_score=True`` is passed without ``include_efficiency`` (:gh:`1449`).
+- Fix the per-subject figure of ``moabb.analysis.neural_signatures.generate_neural_signature`` being empty for cognitive datasets: it looked up PSD data while cognitive signatures store ERD/ERS time-frequency data, as motor imagery does (:gh:`1451`).
 
 Version 1.8.1 (2026-12-20)
 --------------------------
