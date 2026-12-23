@@ -26,6 +26,7 @@ Enhancements
 
 Bugs
 ~~~~
+- Fix :class:`moabb.evaluations.CrossSessionEvaluation` and :class:`moabb.evaluations.CrossSubjectEvaluation` leaving the ``score_<metric>`` columns at ``NaN`` when a fold cannot be scored and the paradigm has several scorers: ``error_score`` is now assigned to every metric, as it already was to ``score`` and as the within-session and within-subject evaluations do (by `Egbertjing`_).
 - Handle concurrent ``FileExistsError`` and ``shutil.SameFileError`` races in :func:`~moabb.datasets.download.seed_loader_cache` when parallel workers populate a shared destination cache (by `Bruno Aristimunha`_).
 
 Version 1.8.0 (2026-12-19)
@@ -1417,3 +1418,4 @@ API changes
 .. _Don Yin: https://github.com/Don-Yin
 .. _Morgan Hough: https://github.com/m9h
 .. _Apoorv Saraogee: https://github.com/asaraog
+.. _Egbertjing: https://github.com/Egbertjing

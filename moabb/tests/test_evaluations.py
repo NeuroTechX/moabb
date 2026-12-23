@@ -2660,6 +2660,41 @@ class TestParallelLegacyEquivalence:
         self._compare_parallel_vs_legacy(ev.WithinSubjectEvaluation, tmp_path)
 
 
+class UnscorableClassifier(sklearn.base.ClassifierMixin, sklearn.base.BaseEstimator):
+    """Classifier that fits but raises ``ValueError`` when asked to predict."""
+
+    def fit(self, X, y):
+        self.classes_ = np.unique(y)
+        return self
+
+    def predict(self, X):
+        raise ValueError("no prediction available")
+
+
+@pytest.mark.parametrize(
+    "evaluation_class",
+    [
+        ev.WithinSessionEvaluation,
+        ev.WithinSubjectEvaluation,
+        ev.CrossSessionEvaluation,
+        ev.CrossSubjectEvaluation,
+    ],
+)
+def test_error_score_is_assigned_to_every_metric(tmp_path, evaluation_class):
+    """A fold that cannot be scored gets ``error_score`` for each metric."""
+    evaluation = evaluation_class(
+        paradigm=FakeImageryParadigm(scorer=["accuracy", "balanced_accuracy"]),
+        datasets=[dataset],
+        hdf5_path=tmp_path,
+        error_score=0.0,
+    )
+    results = evaluation.process({"unscorable": make_pipeline(UnscorableClassifier())})
+
+    assert len(results) == 4
+    for column in ("score", "score_accuracy", "score_balanced_accuracy"):
+        np.testing.assert_array_equal(results[column], 0.0)
+
+
 class TestAggregateFoldResults:
     """Tests for _aggregate_fold_results score handling."""
 

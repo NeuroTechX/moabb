@@ -471,7 +471,9 @@ def _evaluate_fold(
         except ValueError as err:
             if error_score == "raise":
                 raise err
-            score = {"score": error_score}
+            # a multi-metric scorer reports one score per metric
+            metrics = getattr(scorer, "_scorers", None) or ("score",)
+            score = dict.fromkeys(metrics, error_score)
             is_error = True
 
         res = {
