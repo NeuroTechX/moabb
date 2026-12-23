@@ -27,6 +27,7 @@ Enhancements
 Bugs
 ~~~~
 - Handle concurrent ``FileExistsError`` and ``shutil.SameFileError`` races in :func:`~moabb.datasets.download.seed_loader_cache` when parallel workers populate a shared destination cache (by `Bruno Aristimunha`_).
+- Fix the fold average of :class:`moabb.evaluations.WithinSessionEvaluation` and :class:`moabb.evaluations.WithinSubjectEvaluation` replacing a metric that is ``NaN`` on a fold (e.g. ROC AUC on a single-class test fold) with the first metric's score when the paradigm has several scorers; the fold is now left out of that metric's average (by `Ranjan Sharma`_).
 
 Version 1.8.0 (2026-12-19)
 --------------------------
@@ -1417,3 +1418,4 @@ API changes
 .. _Don Yin: https://github.com/Don-Yin
 .. _Morgan Hough: https://github.com/m9h
 .. _Apoorv Saraogee: https://github.com/asaraog
+.. _Ranjan Sharma: https://github.com/Konseptt

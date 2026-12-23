@@ -2760,6 +2760,23 @@ class TestAggregateFoldResults:
         # score_f1: avg(0.7, 0.0) = 0.35
         np.testing.assert_almost_equal(res["score_f1"], 0.35)
 
+    def test_nan_metric_is_not_replaced_by_primary_score(self):
+        """A metric that is undefined on one fold is averaged over the others."""
+        from moabb.evaluations.base import BaseEvaluation
+
+        folds = [
+            self._make_fold(
+                1, "0", "csp", 1.0, {"score_accuracy": 1.0, "score_roc_auc": 0.6}
+            ),
+            # e.g. ROC AUC on a test fold holding a single class
+            self._make_fold(
+                1, "0", "csp", 1.0, {"score_accuracy": 1.0, "score_roc_auc": np.nan}
+            ),
+        ]
+        res = BaseEvaluation._aggregate_fold_results(folds)[0]
+        np.testing.assert_almost_equal(res["score_accuracy"], 1.0)
+        np.testing.assert_almost_equal(res["score_roc_auc"], 0.6)
+
     def test_error_only_batch_gets_score_columns_seen_elsewhere(self):
         """A batch of error folds still fills the score_* columns of the dataset.
 
