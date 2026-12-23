@@ -3106,6 +3106,45 @@ def test_within_session_passes_epochs(clf, tmp_path):
     assert len(results) == 1
 
 
+def test_evaluation_keeps_caller_datasets_list(tmp_path):
+    """A list with an incompatible dataset can be reused for another evaluation."""
+    events = ["left_hand", "right_hand"]
+    two_sessions = FakeDataset(events, n_subjects=2, n_sessions=2)
+    one_session = FakeDataset(events, n_subjects=2, n_sessions=1)
+    datasets = [two_sessions, one_session]
+    kwargs = {"paradigm": FakeImageryParadigm(), "hdf5_path": tmp_path}
+
+    cross_session = ev.CrossSessionEvaluation(datasets=datasets, **kwargs)
+    within_session = ev.WithinSessionEvaluation(datasets=datasets, **kwargs)
+
+    assert cross_session.datasets == [two_sessions]
+    assert datasets == [two_sessions, one_session]
+    assert within_session.datasets == [two_sessions, one_session]
+
+
+def test_evaluation_keeps_caller_additional_columns_list(tmp_path):
+    """Columns added by the cv_class and the scorer stay out of the caller's list."""
+    additional_columns = ["n_samples_total"]
+    evaluation = ev.WithinSessionEvaluation(
+        paradigm=FakeImageryParadigm(scorer=["accuracy", "f1"]),
+        datasets=[FakeDataset(["left_hand", "right_hand"], n_subjects=1)],
+        hdf5_path=tmp_path,
+        additional_columns=additional_columns,
+        cv_class=LearningCurveSplitter,
+        cv_kwargs={"data_size": {"policy": "ratio", "value": [1.0]}, "n_perms": 1},
+    )
+
+    assert evaluation.additional_columns == [
+        "n_samples_total",
+        "data_size",
+        "permutation",
+        "data_size_value",
+        "score_accuracy",
+        "score_f1",
+    ]
+    assert additional_columns == ["n_samples_total"]
+
+
 # Fit counter shared by every clone of ``_CrashOnFitLDA``. The crash switch is
 # kept outside the estimator parameters so a crashing run and a clean rerun
 # share the same pipeline digest and therefore the same HDF5 entries.
