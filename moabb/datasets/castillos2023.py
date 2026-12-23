@@ -1,3 +1,4 @@
+import math
 import os.path as osp
 import zipfile as z
 from collections import OrderedDict
@@ -94,6 +95,9 @@ class BaseCastillos2023(BaseDataset):
         self.fps = 60
         self.n_channels = len(_SHARED_EEG)
         self.window_size = window_size
+        self.nemar_use_bids = bool(self.nemar_use_bids) and math.isclose(
+            self.window_size, 0.25
+        )
 
     def _get_single_subject_data(self, subject):
         """Return the data of a single subject."""
@@ -431,6 +435,7 @@ class CastillosBurstVEP100(BaseCastillos2023):
     """
 
     nemar_id = "nm000344"
+    nemar_use_bids = True
     METADATA = DatasetMetadata(
         acquisition=AcquisitionMetadata(
             sampling_rate=500.0,
@@ -724,6 +729,7 @@ class CastillosBurstVEP40(BaseCastillos2023):
     """
 
     nemar_id = "nm000345"
+    nemar_use_bids = True
     METADATA = DatasetMetadata(
         acquisition=AcquisitionMetadata(
             sampling_rate=500.0,
@@ -1000,6 +1006,7 @@ class CastillosCVEP100(BaseCastillos2023):
     """
 
     nemar_id = "nm000346"
+    nemar_use_bids = True
     METADATA = DatasetMetadata(
         acquisition=AcquisitionMetadata(
             sampling_rate=500.0,
@@ -1264,6 +1271,7 @@ class CastillosCVEP40(BaseCastillos2023):
     """
 
     nemar_id = "nm000342"
+    nemar_use_bids = True
     METADATA = DatasetMetadata(
         acquisition=AcquisitionMetadata(
             sampling_rate=500.0,

@@ -55,6 +55,7 @@ class Nakanishi2015(BaseDataset):
     """
 
     nemar_id = "nm000118"
+    nemar_use_bids = True
     METADATA = DatasetMetadata(
         acquisition=AcquisitionMetadata(
             sampling_rate=256.0,
@@ -264,6 +265,13 @@ class Nakanishi2015(BaseDataset):
             selected_subjects=subjects,
             selected_sessions=sessions,
         )
+
+    def _get_single_subject_data_from_nemar(self, subject, path=None):
+        if subject == 10:
+            raise dl.NemarDownloadError(
+                "NEMAR dataset nm000118 omits subject 10; falling back or use upstream provider."
+            )
+        return super()._get_single_subject_data_from_nemar(subject, path=path)
 
     def _get_single_subject_data(self, subject):
         """Return the data of a single subject."""

@@ -145,6 +145,7 @@ class Liu2024(BaseDataset):
     """
 
     nemar_id = "nm000158"
+    nemar_use_bids = True
     METADATA = DatasetMetadata(
         acquisition=AcquisitionMetadata(
             sampling_rate=500.0,
@@ -406,6 +407,12 @@ class Liu2024(BaseDataset):
             selected_subjects=subjects,
             selected_sessions=sessions,
             return_all_modalities=return_all_modalities,
+        )
+        self.nemar_use_bids = not (
+            break_events
+            or instr_events
+            or include_derived_subjects
+            or bool(return_all_modalities)
         )
 
     def data_path(

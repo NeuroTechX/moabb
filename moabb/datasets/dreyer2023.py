@@ -102,11 +102,18 @@ class _Dreyer2023Base(BaseDataset):
     Should not be instantiated.
     """
 
-    # The NEMAR deposit's sourcedata/ labels subjects zero-padded to 2 digits
-    # (sub-01 .. sub-87); its root BIDS conversion uses unpadded sub-1 ..
-    # sub-87, but that root is not what sourcedata_path()/_store_edf_files
-    # read from.
-    nemar_subject_template = "{subject:02d}"
+    # The NEMAR deposit's root BIDS conversion (v1.0.6+) uses unpadded
+    # sub-1 .. sub-87, while sourcedata/ labels subjects zero-padded to 2 digits
+    # (sub-01 .. sub-87). Offer both aliases in _nemar_subject_ids() so
+    # sourcedata_path() continues matching sub-01 .. sub-87.
+    nemar_subject_template = "{subject}"
+    nemar_use_bids = True
+
+    def _nemar_subject_ids(self, subject):
+        padded = f"{subject:02d}"
+        if padded == str(subject):
+            return subject
+        return [subject, padded]
 
     METADATA = DatasetMetadata(
         acquisition=AcquisitionMetadata(
@@ -323,6 +330,7 @@ class _Dreyer2023Base(BaseDataset):
             selected_sessions=sessions,
             return_all_modalities=return_all_modalities,
         )
+        self.nemar_use_bids = not bool(return_all_modalities)
 
     def _get_single_subject_data(self, subject):
         """Return the data of a single subject.

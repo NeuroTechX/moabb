@@ -89,6 +89,7 @@ class NeuroTUMBCI2025(BaseDataset):
     """
 
     nemar_id = "nm000308"
+    nemar_use_bids = True
 
     METADATA = DatasetMetadata(
         acquisition=AcquisitionMetadata(

@@ -395,6 +395,7 @@ class WRCC2023_MI_C(_WRCC2023):
     """
 
     nemar_id = "nm000299"
+    nemar_use_bids = True
 
     FILE_IDS = {
         1: 10358845,
