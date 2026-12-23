@@ -6,17 +6,14 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
-    <link rel="moabb icon" sizes="180x180" href="../../_static/_static/moabb_logo.png" type="image/png">
-    <link rel="icon" href="../../_static/favicon.svg" type="image/svg+xml">
-    <link rel="icon" sizes="144x144" href="../../_static/favicon-144.png" type="image/png">
-    <link rel="mask-icon" href="../../_static/favicon_mask-icon.svg" color="#222832" type="image/svg+xml">
-    <link rel="apple-touch-icon" sizes="500x500" href="../../_static/favicon-500.png" type="image/png"><meta property="og:title" content="Playing with the pre-processing steps" />
+    <link rel="icon" href="../../_static/moabb_notext.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="../../_static/moabb_logo.png" sizes="821x821" type="image/png"><meta property="og:title" content="Playing with the pre-processing steps" />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://moabb.neurotechx.com/docs/auto_examples/advanced_examples/plot_pre_processing_steps.html" />
 <meta property="og:site_name" content="MOABB - Mother of all BCI Benchmarks" />
 <meta property="og:description" content="By default, MOABB uses fundamental and robust pre-processing steps defined in each paradigm. Behind the curtains, these steps are defined in a scikit-learn Pipeline. This pipeline receives raw sign..." />
 <meta property="og:image" content="https://moabb.neurotechx.com/docs/_static/moabb_og_card.png" />
-<meta property="og:image:alt" content="MOABB - Mother of all BCI Benchmarks: 158 open EEG datasets for reproducible BCI research" />
+<meta property="og:image:alt" content="MOABB – reproducible EEG and BCI benchmarking in Python" />
 <meta name="description" content="By default, MOABB uses fundamental and robust pre-processing steps defined in each paradigm. Behind the curtains, these steps are defined in a scikit-learn Pipeline. This pipeline receives raw sign..." />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:site" content="@NeuroTechX" />
@@ -50,14 +47,7 @@
     <link rel="stylesheet" type="text/css" href="../../_static/sg_gallery-dataframe.css?v=2082cf3c" />
     <link rel="stylesheet" type="text/css" href="../../_static/sg_gallery-rendered-html.css?v=1277b6f3" />
     <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=6a604523" />
-    <link rel="stylesheet" type="text/css" href="../../_static/css/custom.css?v=d694e5f0" />
-    <link rel="stylesheet" type="text/css" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&display=swap" />
-    <link rel="stylesheet" type="text/css" href="../../_static/css/macro-table.css?v=4c18d17a" />
-    <link rel="stylesheet" type="text/css" href="https://cdn.datatables.net/2.2.0/css/dataTables.dataTables.css" />
-    <link rel="stylesheet" type="text/css" href="https://cdn.datatables.net/buttons/3.2.6/css/buttons.dataTables.css" />
-    <link rel="stylesheet" type="text/css" href="https://cdn.datatables.net/searchpanes/2.3.5/css/searchPanes.dataTables.css" />
-    <link rel="stylesheet" type="text/css" href="https://cdn.datatables.net/select/3.1.3/css/select.dataTables.css" />
-    <link rel="stylesheet" type="text/css" href="https://cdn.datatables.net/fixedheader/4.0.6/css/fixedHeader.dataTables.css" />
+    <link rel="stylesheet" type="text/css" href="../../_static/css/custom.css?v=b0f9a19f" />
   
   <!-- So that users can add custom icons -->
   <script defer src="../../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
@@ -100,24 +90,15 @@
             true;
         </script>
     <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
-    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
-    <script src="https://cdn.datatables.net/2.2.0/js/dataTables.js"></script>
-    <script src="https://cdn.datatables.net/buttons/3.2.6/js/dataTables.buttons.js"></script>
-    <script src="https://cdn.datatables.net/buttons/3.2.6/js/buttons.html5.js"></script>
-    <script src="https://cdn.datatables.net/buttons/3.2.6/js/buttons.colVis.js"></script>
-    <script src="https://cdn.datatables.net/buttons/3.2.6/js/buttons.print.js"></script>
-    <script src="https://cdn.datatables.net/select/3.1.3/js/dataTables.select.js"></script>
-    <script src="https://cdn.datatables.net/searchpanes/2.3.5/js/dataTables.searchPanes.js"></script>
-    <script src="https://cdn.datatables.net/searchpanes/2.3.5/js/searchPanes.dataTables.js"></script>
-    <script src="https://cdn.datatables.net/fixedheader/4.0.6/js/dataTables.fixedHeader.js"></script>
-    <script src="../../_static/js/sortable-numeric.js?v=9b328e85"></script>
-    <script src="../../_static/js/section-nav-hierarchy.js?v=c53969c2"></script>
-    <script src="../../_static/js/macro-table.js?v=c799a707"></script>
+    <script src="../../_static/js/section-nav-hierarchy.js?v=530382ea"></script>
     <link rel="canonical" href="https://moabb.neurotechx.com/docs/auto_examples/advanced_examples/plot_pre_processing_steps.html" />
     <link rel="index" title="Index" href="../../genindex.html" />
     <link rel="search" title="Search" href="../../search.html" />
     <link rel="next" title="Pseudo-Online Motor Imagery with Sliding Window" href="plot_pseudoonline.html" />
     <link rel="prev" title="Spectral analysis of the trials" href="plot_phmd_ml_spectrum.html" />
+    
+    <meta name="robots" content="noindex,follow">
+    
     
     
 
@@ -132,7 +113,7 @@
           "@type": "ListItem",
           "position": 1,
           "name": "MOABB",
-          "item": "https://moabb.neurotechx.com/docs/"
+          "item": "https://moabb.neurotechx.com/docs/index.html"
         },
         {
           "@type": "ListItem",
@@ -213,7 +194,7 @@
   </button>
   
   
-  <div class="col-lg-3 navbar-header-items__start">
+  <div class=" navbar-header-items__start">
     
       <div class="navbar-item">
 
@@ -238,7 +219,7 @@
     
   </div>
   
-  <div class="col-lg-9 navbar-header-items">
+  <div class=" navbar-header-items">
     
     <div class="me-auto navbar-header-items__center">
       
@@ -248,7 +229,7 @@
     
 <li class="nav-item ">
   <a class="nav-link nav-internal" href="../../paper_results.html">
-    The largest EEG benchmark
+    Benchmark
   </a>
 </li>
 
@@ -432,7 +413,7 @@
     
 <li class="nav-item ">
   <a class="nav-link nav-internal" href="../../paper_results.html">
-    The largest EEG benchmark
+    Benchmark
   </a>
 </li>
 
@@ -626,7 +607,7 @@
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../learning_curve/index.html">Evaluation with learning curve</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../learning_curve/noplot_learning_curve_p300.html">Within Session P300 with Learning Curve</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../learning_curve/noplot_learning_curve_p300.html">Within-session P300 learning curves with time-decoupled LDA</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../learning_curve/plot_learning_curve_motor_imagery.html">Within Session Motor Imagery with Learning Curve</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../learning_curve/plot_learning_curve_p300.html">Within Session P300 with Learning Curve</a></li>
 </ul>
@@ -1483,7 +1464,7 @@ a.param-doc-link::before {
   justify-content: center;
   margin-top: 0.5em;
 }
-</style><body><div id="sk-container-id-1" tabindex="0" class="sk-top-container sk-global"><div class="sk-text-repr-fallback"><pre>FixedPipeline([Raw: SetRawAnnotations -&gt; Raw: NamedFunctionTransformer -&gt; Epochs: FixedPipeline -&gt; Array: ForkPipelines])</pre><b>In a Jupyter environment, please rerun this cell to show the HTML representation or trust the notebook. <br />On GitHub, the HTML representation is unable to render, please try loading this page with nbviewer.org.</b></div><div class="sk-container" hidden><div class="sk-item sk-dashed-wrapped"><div class="sk-label-container"><div class="sk-label fitted sk-toggleable"><input class="sk-toggleable__control sk-hidden--visually sk-global" id="sk-estimator-id-1" type="checkbox" ><label for="sk-estimator-id-1" class="sk-toggleable__label fitted sk-toggleable__label-arrow"><div><div>FixedPipeline</div></div><div><span class="sk-estimator-doc-link fitted">i<span>Fitted</span></span></div></label><div class="sk-toggleable__content fitted" data-param-prefix="">
+</style><body><div id="sk-container-id-2" tabindex="0" class="sk-top-container sk-global"><div class="sk-text-repr-fallback"><pre>FixedPipeline([Raw: SetRawAnnotations -&gt; Raw: NamedFunctionTransformer -&gt; Epochs: FixedPipeline -&gt; Array: ForkPipelines])</pre><b>In a Jupyter environment, please rerun this cell to show the HTML representation or trust the notebook. <br />On GitHub, the HTML representation is unable to render, please try loading this page with nbviewer.org.</b></div><div class="sk-container" hidden><div class="sk-item sk-dashed-wrapped"><div class="sk-label-container"><div class="sk-label fitted sk-toggleable"><input class="sk-toggleable__control sk-hidden--visually sk-global" id="sk-estimator-id-4" type="checkbox" ><label for="sk-estimator-id-4" class="sk-toggleable__label fitted sk-toggleable__label-arrow"><div><div>FixedPipeline</div></div><div><span class="sk-estimator-doc-link fitted">i<span>Fitted</span></span></div></label><div class="sk-toggleable__content fitted" data-param-prefix="">
         <div class="estimator-table">
             <details>
                 <summary>Parameters</summary>
@@ -1537,7 +1518,7 @@ a.param-doc-link::before {
                 </table>
             </details>
         </div>
-    </div></div></div><div class="sk-serial"><div class="sk-item"><div class="sk-estimator fitted sk-toggleable"><input class="sk-toggleable__control sk-hidden--visually sk-global" id="sk-estimator-id-2" type="checkbox" ><label for="sk-estimator-id-2" class="sk-toggleable__label fitted sk-toggleable__label-arrow"><div><div>SetRawAnnotations
+    </div></div></div><div class="sk-serial"><div class="sk-item"><div class="sk-estimator fitted sk-toggleable"><input class="sk-toggleable__control sk-hidden--visually sk-global" id="sk-estimator-id-5" type="checkbox" ><label for="sk-estimator-id-5" class="sk-toggleable__label fitted sk-toggleable__label-arrow"><div><div>SetRawAnnotations
 events: [left_hand, right_hand, feet, tongue] | interval: [2, 6]</div></div></label><div class="sk-toggleable__content fitted" data-param-prefix="Raw__">
         <div class="estimator-table">
             <details>
@@ -1570,7 +1551,7 @@ events: [left_hand, right_hand, feet, tongue] | interval: [2, 6]</div></div></la
                 </table>
             </details>
         </div>
-    </div></div></div><div class="sk-item"><div class="sk-estimator fitted sk-toggleable"><input class="sk-toggleable__control sk-hidden--visually sk-global" id="sk-estimator-id-3" type="checkbox" ><label for="sk-estimator-id-3" class="sk-toggleable__label fitted sk-toggleable__label-arrow"><div><div>Band Pass Filter (8–32 Hz)</div></div></label><div class="sk-toggleable__content fitted" data-param-prefix="Raw__">
+    </div></div></div><div class="sk-item"><div class="sk-estimator fitted sk-toggleable"><input class="sk-toggleable__control sk-hidden--visually sk-global" id="sk-estimator-id-6" type="checkbox" ><label for="sk-estimator-id-6" class="sk-toggleable__label fitted sk-toggleable__label-arrow"><div><div>Band Pass Filter (8–32 Hz)</div></div></label><div class="sk-toggleable__content fitted" data-param-prefix="Raw__">
         <div class="estimator-table">
             <details>
                 <summary>Parameters</summary>
@@ -1613,7 +1594,7 @@ events: [left_hand, right_hand, feet, tongue] | interval: [2, 6]</div></div></la
                 </table>
             </details>
         </div>
-    </div></div></div><div class="sk-item"><div class="sk-label-container"><div class="sk-label fitted sk-toggleable"><input class="sk-toggleable__control sk-hidden--visually sk-global" id="sk-estimator-id-4" type="checkbox" ><label for="sk-estimator-id-4" class="sk-toggleable__label fitted sk-toggleable__label-arrow"><div><div>Epochs: FixedPipeline</div></div></label><div class="sk-toggleable__content fitted" data-param-prefix="Epochs__">
+    </div></div></div><div class="sk-item"><div class="sk-label-container"><div class="sk-label fitted sk-toggleable"><input class="sk-toggleable__control sk-hidden--visually sk-global" id="sk-estimator-id-7" type="checkbox" ><label for="sk-estimator-id-7" class="sk-toggleable__label fitted sk-toggleable__label-arrow"><div><div>Epochs: FixedPipeline</div></div></label><div class="sk-toggleable__content fitted" data-param-prefix="Epochs__">
         <div class="estimator-table">
             <details>
                 <summary>Parameters</summary>
@@ -1667,7 +1648,7 @@ events: [left_hand, right_hand, feet, tongue] | interval: [2, 6]</div></div></la
                 </table>
             </details>
         </div>
-    </div></div></div><div class="sk-serial"><div class="sk-item sk-dashed-wrapped"><div class="sk-label-container"><div class="sk-label fitted sk-toggleable"><input class="sk-toggleable__control sk-hidden--visually sk-global" id="sk-estimator-id-5" type="checkbox" ><label for="sk-estimator-id-5" class="sk-toggleable__label fitted sk-toggleable__label-arrow"><div><div>Extract events: ForkPipelines</div></div></label><div class="sk-toggleable__content fitted" data-param-prefix="Epochs__Extract events__">
+    </div></div></div><div class="sk-serial"><div class="sk-item sk-dashed-wrapped"><div class="sk-label-container"><div class="sk-label fitted sk-toggleable"><input class="sk-toggleable__control sk-hidden--visually sk-global" id="sk-estimator-id-8" type="checkbox" ><label for="sk-estimator-id-8" class="sk-toggleable__label fitted sk-toggleable__label-arrow"><div><div>Extract events: ForkPipelines</div></div></label><div class="sk-toggleable__content fitted" data-param-prefix="Epochs__Extract events__">
         <div class="estimator-table">
             <details>
                 <summary>Parameters</summary>
@@ -1688,7 +1669,7 @@ events: [left_hand, right_hand, feet, tongue] | interval: [2, 6]</div></div></la
                 </table>
             </details>
         </div>
-    </div></div></div><div class="sk-parallel"><div class="sk-parallel-item"><div class="sk-item"><div class="sk-label-container"><div class="sk-label fitted sk-toggleable"><label>raw (passthrough)</label></div></div><div class="sk-serial"><div class="sk-item"><div class="sk-estimator fitted sk-toggleable"><input class="sk-toggleable__control sk-hidden--visually sk-global" id="sk-estimator-id-6" type="checkbox" ><label for="sk-estimator-id-6" class="sk-toggleable__label fitted "><div><div>passthrough</div></div></label><div class="sk-toggleable__content fitted" data-param-prefix="Epochs__Extract events__raw (passthrough)__"><pre></pre></div></div></div></div></div></div><div class="sk-parallel-item"><div class="sk-item"><div class="sk-label-container"><div class="sk-label fitted sk-toggleable"><label>events</label></div></div><div class="sk-serial"><div class="sk-item"><div class="sk-estimator fitted sk-toggleable"><input class="sk-toggleable__control sk-hidden--visually sk-global" id="sk-estimator-id-7" type="checkbox" ><label for="sk-estimator-id-7" class="sk-toggleable__label fitted sk-toggleable__label-arrow"><div><div>RawToEvents
+    </div></div></div><div class="sk-parallel"><div class="sk-parallel-item"><div class="sk-item"><div class="sk-label-container"><div class="sk-label fitted sk-toggleable"><label>raw (passthrough)</label></div></div><div class="sk-serial"><div class="sk-item"><div class="sk-estimator fitted sk-toggleable"><input class="sk-toggleable__control sk-hidden--visually sk-global" id="sk-estimator-id-9" type="checkbox" ><label for="sk-estimator-id-9" class="sk-toggleable__label fitted "><div><div>passthrough</div></div></label><div class="sk-toggleable__content fitted" data-param-prefix="Epochs__Extract events__raw (passthrough)__"><pre></pre></div></div></div></div></div></div><div class="sk-parallel-item"><div class="sk-item"><div class="sk-label-container"><div class="sk-label fitted sk-toggleable"><label>events</label></div></div><div class="sk-serial"><div class="sk-item"><div class="sk-estimator fitted sk-toggleable"><input class="sk-toggleable__control sk-hidden--visually sk-global" id="sk-estimator-id-10" type="checkbox" ><label for="sk-estimator-id-10" class="sk-toggleable__label fitted sk-toggleable__label-arrow"><div><div>RawToEvents
 [left_hand, right_hand] | interval: [2, 6]</div></div></label><div class="sk-toggleable__content fitted" data-param-prefix="Epochs__Extract events__events__">
         <div class="estimator-table">
             <details>
@@ -1754,7 +1735,7 @@ events: [left_hand, right_hand, feet, tongue] | interval: [2, 6]</div></div></la
                 </table>
             </details>
         </div>
-    </div></div></div></div></div></div></div></div><div class="sk-item"><div class="sk-estimator fitted sk-toggleable"><input class="sk-toggleable__control sk-hidden--visually sk-global" id="sk-estimator-id-8" type="checkbox" ><label for="sk-estimator-id-8" class="sk-toggleable__label fitted sk-toggleable__label-arrow"><div><div>RawToEpochs
+    </div></div></div></div></div></div></div></div><div class="sk-item"><div class="sk-estimator fitted sk-toggleable"><input class="sk-toggleable__control sk-hidden--visually sk-global" id="sk-estimator-id-11" type="checkbox" ><label for="sk-estimator-id-11" class="sk-toggleable__label fitted sk-toggleable__label-arrow"><div><div>RawToEpochs
 [left_hand, right_hand] | tmin=2.0 | tmax=6</div></div></label><div class="sk-toggleable__content fitted" data-param-prefix="Epochs__Create epochs__">
         <div class="estimator-table">
             <details>
@@ -1853,7 +1834,7 @@ events: [left_hand, right_hand, feet, tongue] | interval: [2, 6]</div></div></la
                 </table>
             </details>
         </div>
-    </div></div></div></div></div><div class="sk-item sk-dashed-wrapped"><div class="sk-label-container"><div class="sk-label fitted sk-toggleable"><input class="sk-toggleable__control sk-hidden--visually sk-global" id="sk-estimator-id-9" type="checkbox" ><label for="sk-estimator-id-9" class="sk-toggleable__label fitted sk-toggleable__label-arrow"><div><div>Array: ForkPipelines</div></div></label><div class="sk-toggleable__content fitted" data-param-prefix="Array__">
+    </div></div></div></div></div><div class="sk-item sk-dashed-wrapped"><div class="sk-label-container"><div class="sk-label fitted sk-toggleable"><input class="sk-toggleable__control sk-hidden--visually sk-global" id="sk-estimator-id-12" type="checkbox" ><label for="sk-estimator-id-12" class="sk-toggleable__label fitted sk-toggleable__label-arrow"><div><div>Array: ForkPipelines</div></div></label><div class="sk-toggleable__content fitted" data-param-prefix="Array__">
         <div class="estimator-table">
             <details>
                 <summary>Parameters</summary>
@@ -1874,7 +1855,7 @@ events: [left_hand, right_hand, feet, tongue] | interval: [2, 6]</div></div></la
                 </table>
             </details>
         </div>
-    </div></div></div><div class="sk-parallel"><div class="sk-parallel-item"><div class="sk-item"><div class="sk-label-container"><div class="sk-label fitted sk-toggleable"><label>X</label></div></div><div class="sk-serial"><div class="sk-item"><div class="sk-serial"><div class="sk-item"><div class="sk-estimator fitted sk-toggleable"><input class="sk-toggleable__control sk-hidden--visually sk-global" id="sk-estimator-id-10" type="checkbox" ><label for="sk-estimator-id-10" class="sk-toggleable__label fitted sk-toggleable__label-arrow"><div><div>Epochs to Array</div></div></label><div class="sk-toggleable__content fitted" data-param-prefix="Array__X__Get_data__">
+    </div></div></div><div class="sk-parallel"><div class="sk-parallel-item"><div class="sk-item"><div class="sk-label-container"><div class="sk-label fitted sk-toggleable"><label>X</label></div></div><div class="sk-serial"><div class="sk-item"><div class="sk-serial"><div class="sk-item"><div class="sk-estimator fitted sk-toggleable"><input class="sk-toggleable__control sk-hidden--visually sk-global" id="sk-estimator-id-13" type="checkbox" ><label for="sk-estimator-id-13" class="sk-toggleable__label fitted sk-toggleable__label-arrow"><div><div>Epochs to Array</div></div></label><div class="sk-toggleable__content fitted" data-param-prefix="Array__X__Get_data__">
         <div class="estimator-table">
             <details>
                 <summary>Parameters</summary>
@@ -1917,7 +1898,7 @@ events: [left_hand, right_hand, feet, tongue] | interval: [2, 6]</div></div></la
                 </table>
             </details>
         </div>
-    </div></div></div><div class="sk-item"><div class="sk-estimator fitted sk-toggleable"><input class="sk-toggleable__control sk-hidden--visually sk-global" id="sk-estimator-id-11" type="checkbox" ><label for="sk-estimator-id-11" class="sk-toggleable__label fitted sk-toggleable__label-arrow"><div><div>Scale (x1e+06)</div></div></label><div class="sk-toggleable__content fitted" data-param-prefix="Array__X__Scaling__">
+    </div></div></div><div class="sk-item"><div class="sk-estimator fitted sk-toggleable"><input class="sk-toggleable__control sk-hidden--visually sk-global" id="sk-estimator-id-14" type="checkbox" ><label for="sk-estimator-id-14" class="sk-toggleable__label fitted sk-toggleable__label-arrow"><div><div>Scale (x1e+06)</div></div></label><div class="sk-toggleable__content fitted" data-param-prefix="Array__X__Scaling__">
         <div class="estimator-table">
             <details>
                 <summary>Parameters</summary>
@@ -1960,7 +1941,7 @@ events: [left_hand, right_hand, feet, tongue] | interval: [2, 6]</div></div></la
                 </table>
             </details>
         </div>
-    </div></div></div></div></div></div></div></div><div class="sk-parallel-item"><div class="sk-item"><div class="sk-label-container"><div class="sk-label fitted sk-toggleable"><label>events</label></div></div><div class="sk-serial"><div class="sk-item"><div class="sk-estimator fitted sk-toggleable"><input class="sk-toggleable__control sk-hidden--visually sk-global" id="sk-estimator-id-12" type="checkbox" ><label for="sk-estimator-id-12" class="sk-toggleable__label fitted sk-toggleable__label-arrow"><div><div>Extract Labels (y)</div></div></label><div class="sk-toggleable__content fitted" data-param-prefix="Array__events__">
+    </div></div></div></div></div></div></div></div><div class="sk-parallel-item"><div class="sk-item"><div class="sk-label-container"><div class="sk-label fitted sk-toggleable"><label>events</label></div></div><div class="sk-serial"><div class="sk-item"><div class="sk-estimator fitted sk-toggleable"><input class="sk-toggleable__control sk-hidden--visually sk-global" id="sk-estimator-id-15" type="checkbox" ><label for="sk-estimator-id-15" class="sk-toggleable__label fitted sk-toggleable__label-arrow"><div><div>Extract Labels (y)</div></div></label><div class="sk-toggleable__content fitted" data-param-prefix="Array__events__">
         <div class="estimator-table">
             <details>
                 <summary>Parameters</summary>
@@ -2141,7 +2122,7 @@ function forceTheme(elementId) {
     }
 }
 
-forceTheme('sk-container-id-1');</script></body>
+forceTheme('sk-container-id-2');</script></body>
 </div>
 <br />
 <br /></section>
@@ -2861,7 +2842,7 @@ a.param-doc-link::before {
   justify-content: center;
   margin-top: 0.5em;
 }
-</style><body><div id="sk-container-id-2" tabindex="0" class="sk-top-container sk-global"><div class="sk-text-repr-fallback"><pre>FixedPipeline([Raw: SetRawAnnotations -&gt; Raw: NamedFunctionTransformer -&gt; Epochs: FixedPipeline -&gt; Array: ForkPipelines])</pre><b>In a Jupyter environment, please rerun this cell to show the HTML representation or trust the notebook. <br />On GitHub, the HTML representation is unable to render, please try loading this page with nbviewer.org.</b></div><div class="sk-container" hidden><div class="sk-item sk-dashed-wrapped"><div class="sk-label-container"><div class="sk-label fitted sk-toggleable"><input class="sk-toggleable__control sk-hidden--visually sk-global" id="sk-estimator-id-13" type="checkbox" ><label for="sk-estimator-id-13" class="sk-toggleable__label fitted sk-toggleable__label-arrow"><div><div>FixedPipeline</div></div><div><span class="sk-estimator-doc-link fitted">i<span>Fitted</span></span></div></label><div class="sk-toggleable__content fitted" data-param-prefix="">
+</style><body><div id="sk-container-id-3" tabindex="0" class="sk-top-container sk-global"><div class="sk-text-repr-fallback"><pre>FixedPipeline([Raw: SetRawAnnotations -&gt; Raw: NamedFunctionTransformer -&gt; Epochs: FixedPipeline -&gt; Array: ForkPipelines])</pre><b>In a Jupyter environment, please rerun this cell to show the HTML representation or trust the notebook. <br />On GitHub, the HTML representation is unable to render, please try loading this page with nbviewer.org.</b></div><div class="sk-container" hidden><div class="sk-item sk-dashed-wrapped"><div class="sk-label-container"><div class="sk-label fitted sk-toggleable"><input class="sk-toggleable__control sk-hidden--visually sk-global" id="sk-estimator-id-16" type="checkbox" ><label for="sk-estimator-id-16" class="sk-toggleable__label fitted sk-toggleable__label-arrow"><div><div>FixedPipeline</div></div><div><span class="sk-estimator-doc-link fitted">i<span>Fitted</span></span></div></label><div class="sk-toggleable__content fitted" data-param-prefix="">
         <div class="estimator-table">
             <details>
                 <summary>Parameters</summary>
@@ -2915,7 +2896,7 @@ a.param-doc-link::before {
                 </table>
             </details>
         </div>
-    </div></div></div><div class="sk-serial"><div class="sk-item"><div class="sk-estimator fitted sk-toggleable"><input class="sk-toggleable__control sk-hidden--visually sk-global" id="sk-estimator-id-14" type="checkbox" ><label for="sk-estimator-id-14" class="sk-toggleable__label fitted sk-toggleable__label-arrow"><div><div>SetRawAnnotations
+    </div></div></div><div class="sk-serial"><div class="sk-item"><div class="sk-estimator fitted sk-toggleable"><input class="sk-toggleable__control sk-hidden--visually sk-global" id="sk-estimator-id-17" type="checkbox" ><label for="sk-estimator-id-17" class="sk-toggleable__label fitted sk-toggleable__label-arrow"><div><div>SetRawAnnotations
 events: [left_hand, right_hand, feet, tongue] | interval: [2, 6]</div></div></label><div class="sk-toggleable__content fitted" data-param-prefix="Raw__">
         <div class="estimator-table">
             <details>
@@ -2948,7 +2929,7 @@ events: [left_hand, right_hand, feet, tongue] | interval: [2, 6]</div></div></la
                 </table>
             </details>
         </div>
-    </div></div></div><div class="sk-item"><div class="sk-estimator fitted sk-toggleable"><input class="sk-toggleable__control sk-hidden--visually sk-global" id="sk-estimator-id-15" type="checkbox" ><label for="sk-estimator-id-15" class="sk-toggleable__label fitted sk-toggleable__label-arrow"><div><div>Band Pass Filter (8–12 Hz)</div></div></label><div class="sk-toggleable__content fitted" data-param-prefix="Raw__">
+    </div></div></div><div class="sk-item"><div class="sk-estimator fitted sk-toggleable"><input class="sk-toggleable__control sk-hidden--visually sk-global" id="sk-estimator-id-18" type="checkbox" ><label for="sk-estimator-id-18" class="sk-toggleable__label fitted sk-toggleable__label-arrow"><div><div>Band Pass Filter (8–12 Hz)</div></div></label><div class="sk-toggleable__content fitted" data-param-prefix="Raw__">
         <div class="estimator-table">
             <details>
                 <summary>Parameters</summary>
@@ -2991,7 +2972,7 @@ events: [left_hand, right_hand, feet, tongue] | interval: [2, 6]</div></div></la
                 </table>
             </details>
         </div>
-    </div></div></div><div class="sk-item"><div class="sk-label-container"><div class="sk-label fitted sk-toggleable"><input class="sk-toggleable__control sk-hidden--visually sk-global" id="sk-estimator-id-16" type="checkbox" ><label for="sk-estimator-id-16" class="sk-toggleable__label fitted sk-toggleable__label-arrow"><div><div>Epochs: FixedPipeline</div></div></label><div class="sk-toggleable__content fitted" data-param-prefix="Epochs__">
+    </div></div></div><div class="sk-item"><div class="sk-label-container"><div class="sk-label fitted sk-toggleable"><input class="sk-toggleable__control sk-hidden--visually sk-global" id="sk-estimator-id-19" type="checkbox" ><label for="sk-estimator-id-19" class="sk-toggleable__label fitted sk-toggleable__label-arrow"><div><div>Epochs: FixedPipeline</div></div></label><div class="sk-toggleable__content fitted" data-param-prefix="Epochs__">
         <div class="estimator-table">
             <details>
                 <summary>Parameters</summary>
@@ -3045,7 +3026,7 @@ events: [left_hand, right_hand, feet, tongue] | interval: [2, 6]</div></div></la
                 </table>
             </details>
         </div>
-    </div></div></div><div class="sk-serial"><div class="sk-item sk-dashed-wrapped"><div class="sk-label-container"><div class="sk-label fitted sk-toggleable"><input class="sk-toggleable__control sk-hidden--visually sk-global" id="sk-estimator-id-17" type="checkbox" ><label for="sk-estimator-id-17" class="sk-toggleable__label fitted sk-toggleable__label-arrow"><div><div>Extract events: ForkPipelines</div></div></label><div class="sk-toggleable__content fitted" data-param-prefix="Epochs__Extract events__">
+    </div></div></div><div class="sk-serial"><div class="sk-item sk-dashed-wrapped"><div class="sk-label-container"><div class="sk-label fitted sk-toggleable"><input class="sk-toggleable__control sk-hidden--visually sk-global" id="sk-estimator-id-20" type="checkbox" ><label for="sk-estimator-id-20" class="sk-toggleable__label fitted sk-toggleable__label-arrow"><div><div>Extract events: ForkPipelines</div></div></label><div class="sk-toggleable__content fitted" data-param-prefix="Epochs__Extract events__">
         <div class="estimator-table">
             <details>
                 <summary>Parameters</summary>
@@ -3066,7 +3047,7 @@ events: [left_hand, right_hand, feet, tongue] | interval: [2, 6]</div></div></la
                 </table>
             </details>
         </div>
-    </div></div></div><div class="sk-parallel"><div class="sk-parallel-item"><div class="sk-item"><div class="sk-label-container"><div class="sk-label fitted sk-toggleable"><label>raw (passthrough)</label></div></div><div class="sk-serial"><div class="sk-item"><div class="sk-estimator fitted sk-toggleable"><input class="sk-toggleable__control sk-hidden--visually sk-global" id="sk-estimator-id-18" type="checkbox" ><label for="sk-estimator-id-18" class="sk-toggleable__label fitted "><div><div>passthrough</div></div></label><div class="sk-toggleable__content fitted" data-param-prefix="Epochs__Extract events__raw (passthrough)__"><pre></pre></div></div></div></div></div></div><div class="sk-parallel-item"><div class="sk-item"><div class="sk-label-container"><div class="sk-label fitted sk-toggleable"><label>events</label></div></div><div class="sk-serial"><div class="sk-item"><div class="sk-estimator fitted sk-toggleable"><input class="sk-toggleable__control sk-hidden--visually sk-global" id="sk-estimator-id-19" type="checkbox" ><label for="sk-estimator-id-19" class="sk-toggleable__label fitted sk-toggleable__label-arrow"><div><div>RawToEvents
+    </div></div></div><div class="sk-parallel"><div class="sk-parallel-item"><div class="sk-item"><div class="sk-label-container"><div class="sk-label fitted sk-toggleable"><label>raw (passthrough)</label></div></div><div class="sk-serial"><div class="sk-item"><div class="sk-estimator fitted sk-toggleable"><input class="sk-toggleable__control sk-hidden--visually sk-global" id="sk-estimator-id-21" type="checkbox" ><label for="sk-estimator-id-21" class="sk-toggleable__label fitted "><div><div>passthrough</div></div></label><div class="sk-toggleable__content fitted" data-param-prefix="Epochs__Extract events__raw (passthrough)__"><pre></pre></div></div></div></div></div></div><div class="sk-parallel-item"><div class="sk-item"><div class="sk-label-container"><div class="sk-label fitted sk-toggleable"><label>events</label></div></div><div class="sk-serial"><div class="sk-item"><div class="sk-estimator fitted sk-toggleable"><input class="sk-toggleable__control sk-hidden--visually sk-global" id="sk-estimator-id-22" type="checkbox" ><label for="sk-estimator-id-22" class="sk-toggleable__label fitted sk-toggleable__label-arrow"><div><div>RawToEvents
 [left_hand, right_hand] | interval: [2, 6]</div></div></label><div class="sk-toggleable__content fitted" data-param-prefix="Epochs__Extract events__events__">
         <div class="estimator-table">
             <details>
@@ -3132,7 +3113,7 @@ events: [left_hand, right_hand, feet, tongue] | interval: [2, 6]</div></div></la
                 </table>
             </details>
         </div>
-    </div></div></div></div></div></div></div></div><div class="sk-item"><div class="sk-estimator fitted sk-toggleable"><input class="sk-toggleable__control sk-hidden--visually sk-global" id="sk-estimator-id-20" type="checkbox" ><label for="sk-estimator-id-20" class="sk-toggleable__label fitted sk-toggleable__label-arrow"><div><div>RawToEpochs
+    </div></div></div></div></div></div></div></div><div class="sk-item"><div class="sk-estimator fitted sk-toggleable"><input class="sk-toggleable__control sk-hidden--visually sk-global" id="sk-estimator-id-23" type="checkbox" ><label for="sk-estimator-id-23" class="sk-toggleable__label fitted sk-toggleable__label-arrow"><div><div>RawToEpochs
 [left_hand, right_hand] | tmin=2.0 | tmax=6</div></div></label><div class="sk-toggleable__content fitted" data-param-prefix="Epochs__Create epochs__">
         <div class="estimator-table">
             <details>
@@ -3231,7 +3212,7 @@ events: [left_hand, right_hand, feet, tongue] | interval: [2, 6]</div></div></la
                 </table>
             </details>
         </div>
-    </div></div></div></div></div><div class="sk-item sk-dashed-wrapped"><div class="sk-label-container"><div class="sk-label fitted sk-toggleable"><input class="sk-toggleable__control sk-hidden--visually sk-global" id="sk-estimator-id-21" type="checkbox" ><label for="sk-estimator-id-21" class="sk-toggleable__label fitted sk-toggleable__label-arrow"><div><div>Array: ForkPipelines</div></div></label><div class="sk-toggleable__content fitted" data-param-prefix="Array__">
+    </div></div></div></div></div><div class="sk-item sk-dashed-wrapped"><div class="sk-label-container"><div class="sk-label fitted sk-toggleable"><input class="sk-toggleable__control sk-hidden--visually sk-global" id="sk-estimator-id-24" type="checkbox" ><label for="sk-estimator-id-24" class="sk-toggleable__label fitted sk-toggleable__label-arrow"><div><div>Array: ForkPipelines</div></div></label><div class="sk-toggleable__content fitted" data-param-prefix="Array__">
         <div class="estimator-table">
             <details>
                 <summary>Parameters</summary>
@@ -3252,7 +3233,7 @@ events: [left_hand, right_hand, feet, tongue] | interval: [2, 6]</div></div></la
                 </table>
             </details>
         </div>
-    </div></div></div><div class="sk-parallel"><div class="sk-parallel-item"><div class="sk-item"><div class="sk-label-container"><div class="sk-label fitted sk-toggleable"><label>X</label></div></div><div class="sk-serial"><div class="sk-item"><div class="sk-serial"><div class="sk-item"><div class="sk-estimator fitted sk-toggleable"><input class="sk-toggleable__control sk-hidden--visually sk-global" id="sk-estimator-id-22" type="checkbox" ><label for="sk-estimator-id-22" class="sk-toggleable__label fitted sk-toggleable__label-arrow"><div><div>Epochs to Array</div></div></label><div class="sk-toggleable__content fitted" data-param-prefix="Array__X__Get_data__">
+    </div></div></div><div class="sk-parallel"><div class="sk-parallel-item"><div class="sk-item"><div class="sk-label-container"><div class="sk-label fitted sk-toggleable"><label>X</label></div></div><div class="sk-serial"><div class="sk-item"><div class="sk-serial"><div class="sk-item"><div class="sk-estimator fitted sk-toggleable"><input class="sk-toggleable__control sk-hidden--visually sk-global" id="sk-estimator-id-25" type="checkbox" ><label for="sk-estimator-id-25" class="sk-toggleable__label fitted sk-toggleable__label-arrow"><div><div>Epochs to Array</div></div></label><div class="sk-toggleable__content fitted" data-param-prefix="Array__X__Get_data__">
         <div class="estimator-table">
             <details>
                 <summary>Parameters</summary>
@@ -3295,7 +3276,7 @@ events: [left_hand, right_hand, feet, tongue] | interval: [2, 6]</div></div></la
                 </table>
             </details>
         </div>
-    </div></div></div><div class="sk-item"><div class="sk-estimator fitted sk-toggleable"><input class="sk-toggleable__control sk-hidden--visually sk-global" id="sk-estimator-id-23" type="checkbox" ><label for="sk-estimator-id-23" class="sk-toggleable__label fitted sk-toggleable__label-arrow"><div><div>Scale (x1e+06)</div></div></label><div class="sk-toggleable__content fitted" data-param-prefix="Array__X__Scaling__">
+    </div></div></div><div class="sk-item"><div class="sk-estimator fitted sk-toggleable"><input class="sk-toggleable__control sk-hidden--visually sk-global" id="sk-estimator-id-26" type="checkbox" ><label for="sk-estimator-id-26" class="sk-toggleable__label fitted sk-toggleable__label-arrow"><div><div>Scale (x1e+06)</div></div></label><div class="sk-toggleable__content fitted" data-param-prefix="Array__X__Scaling__">
         <div class="estimator-table">
             <details>
                 <summary>Parameters</summary>
@@ -3338,7 +3319,7 @@ events: [left_hand, right_hand, feet, tongue] | interval: [2, 6]</div></div></la
                 </table>
             </details>
         </div>
-    </div></div></div></div></div></div></div></div><div class="sk-parallel-item"><div class="sk-item"><div class="sk-label-container"><div class="sk-label fitted sk-toggleable"><label>events</label></div></div><div class="sk-serial"><div class="sk-item"><div class="sk-estimator fitted sk-toggleable"><input class="sk-toggleable__control sk-hidden--visually sk-global" id="sk-estimator-id-24" type="checkbox" ><label for="sk-estimator-id-24" class="sk-toggleable__label fitted sk-toggleable__label-arrow"><div><div>Extract Labels (y)</div></div></label><div class="sk-toggleable__content fitted" data-param-prefix="Array__events__">
+    </div></div></div></div></div></div></div></div><div class="sk-parallel-item"><div class="sk-item"><div class="sk-label-container"><div class="sk-label fitted sk-toggleable"><label>events</label></div></div><div class="sk-serial"><div class="sk-item"><div class="sk-estimator fitted sk-toggleable"><input class="sk-toggleable__control sk-hidden--visually sk-global" id="sk-estimator-id-27" type="checkbox" ><label for="sk-estimator-id-27" class="sk-toggleable__label fitted sk-toggleable__label-arrow"><div><div>Extract Labels (y)</div></div></label><div class="sk-toggleable__content fitted" data-param-prefix="Array__events__">
         <div class="estimator-table">
             <details>
                 <summary>Parameters</summary>
@@ -3519,7 +3500,7 @@ function forceTheme(elementId) {
     }
 }
 
-forceTheme('sk-container-id-2');</script></body>
+forceTheme('sk-container-id-3');</script></body>
 </div>
 <br />
 <br /></section>
@@ -4259,7 +4240,7 @@ a.param-doc-link::before {
   justify-content: center;
   margin-top: 0.5em;
 }
-</style><body><div id="sk-container-id-3" tabindex="0" class="sk-top-container sk-global"><div class="sk-text-repr-fallback"><pre>FixedPipeline([Raw: SetRawAnnotations -&gt; Raw: NamedFunctionTransformer -&gt; Raw: FunctionTransformer -&gt; Epochs: FixedPipeline -&gt; Array: ForkPipelines])</pre><b>In a Jupyter environment, please rerun this cell to show the HTML representation or trust the notebook. <br />On GitHub, the HTML representation is unable to render, please try loading this page with nbviewer.org.</b></div><div class="sk-container" hidden><div class="sk-item sk-dashed-wrapped"><div class="sk-label-container"><div class="sk-label fitted sk-toggleable"><input class="sk-toggleable__control sk-hidden--visually sk-global" id="sk-estimator-id-25" type="checkbox" ><label for="sk-estimator-id-25" class="sk-toggleable__label fitted sk-toggleable__label-arrow"><div><div>FixedPipeline</div></div><div><span class="sk-estimator-doc-link fitted">i<span>Fitted</span></span></div></label><div class="sk-toggleable__content fitted" data-param-prefix="">
+</style><body><div id="sk-container-id-4" tabindex="0" class="sk-top-container sk-global"><div class="sk-text-repr-fallback"><pre>FixedPipeline([Raw: SetRawAnnotations -&gt; Raw: NamedFunctionTransformer -&gt; Raw: FunctionTransformer -&gt; Epochs: FixedPipeline -&gt; Array: ForkPipelines])</pre><b>In a Jupyter environment, please rerun this cell to show the HTML representation or trust the notebook. <br />On GitHub, the HTML representation is unable to render, please try loading this page with nbviewer.org.</b></div><div class="sk-container" hidden><div class="sk-item sk-dashed-wrapped"><div class="sk-label-container"><div class="sk-label fitted sk-toggleable"><input class="sk-toggleable__control sk-hidden--visually sk-global" id="sk-estimator-id-28" type="checkbox" ><label for="sk-estimator-id-28" class="sk-toggleable__label fitted sk-toggleable__label-arrow"><div><div>FixedPipeline</div></div><div><span class="sk-estimator-doc-link fitted">i<span>Fitted</span></span></div></label><div class="sk-toggleable__content fitted" data-param-prefix="">
         <div class="estimator-table">
             <details>
                 <summary>Parameters</summary>
@@ -4313,7 +4294,7 @@ a.param-doc-link::before {
                 </table>
             </details>
         </div>
-    </div></div></div><div class="sk-serial"><div class="sk-item"><div class="sk-estimator fitted sk-toggleable"><input class="sk-toggleable__control sk-hidden--visually sk-global" id="sk-estimator-id-26" type="checkbox" ><label for="sk-estimator-id-26" class="sk-toggleable__label fitted sk-toggleable__label-arrow"><div><div>SetRawAnnotations
+    </div></div></div><div class="sk-serial"><div class="sk-item"><div class="sk-estimator fitted sk-toggleable"><input class="sk-toggleable__control sk-hidden--visually sk-global" id="sk-estimator-id-29" type="checkbox" ><label for="sk-estimator-id-29" class="sk-toggleable__label fitted sk-toggleable__label-arrow"><div><div>SetRawAnnotations
 events: [left_hand, right_hand, feet, tongue] | interval: [2, 6]</div></div></label><div class="sk-toggleable__content fitted" data-param-prefix="Raw__">
         <div class="estimator-table">
             <details>
@@ -4346,7 +4327,7 @@ events: [left_hand, right_hand, feet, tongue] | interval: [2, 6]</div></div></la
                 </table>
             </details>
         </div>
-    </div></div></div><div class="sk-item"><div class="sk-estimator fitted sk-toggleable"><input class="sk-toggleable__control sk-hidden--visually sk-global" id="sk-estimator-id-27" type="checkbox" ><label for="sk-estimator-id-27" class="sk-toggleable__label fitted sk-toggleable__label-arrow"><div><div>Band Pass Filter (8–32 Hz)</div></div></label><div class="sk-toggleable__content fitted" data-param-prefix="Raw__">
+    </div></div></div><div class="sk-item"><div class="sk-estimator fitted sk-toggleable"><input class="sk-toggleable__control sk-hidden--visually sk-global" id="sk-estimator-id-30" type="checkbox" ><label for="sk-estimator-id-30" class="sk-toggleable__label fitted sk-toggleable__label-arrow"><div><div>Band Pass Filter (8–32 Hz)</div></div></label><div class="sk-toggleable__content fitted" data-param-prefix="Raw__">
         <div class="estimator-table">
             <details>
                 <summary>Parameters</summary>
@@ -4389,7 +4370,7 @@ events: [left_hand, right_hand, feet, tongue] | interval: [2, 6]</div></div></la
                 </table>
             </details>
         </div>
-    </div></div></div><div class="sk-item"><div class="sk-estimator fitted sk-toggleable"><input class="sk-toggleable__control sk-hidden--visually sk-global" id="sk-estimator-id-28" type="checkbox" ><label for="sk-estimator-id-28" class="sk-toggleable__label fitted sk-toggleable__label-arrow"><div><div>minmax_raw</div><div class="caption">FunctionTransformer</div></div><div><a class="sk-estimator-doc-link fitted" rel="noreferrer" target="_blank" href="https://scikit-learn.org/1.9/modules/generated/sklearn.preprocessing.FunctionTransformer.html">?<span>Documentation for FunctionTransformer</span></a></div></label><div class="sk-toggleable__content fitted" data-param-prefix="Raw__">
+    </div></div></div><div class="sk-item"><div class="sk-estimator fitted sk-toggleable"><input class="sk-toggleable__control sk-hidden--visually sk-global" id="sk-estimator-id-31" type="checkbox" ><label for="sk-estimator-id-31" class="sk-toggleable__label fitted sk-toggleable__label-arrow"><div><div>minmax_raw</div><div class="caption">FunctionTransformer</div></div><div><a class="sk-estimator-doc-link fitted" rel="noreferrer" target="_blank" href="https://scikit-learn.org/1.9/modules/generated/sklearn.preprocessing.FunctionTransformer.html">?<span>Documentation for FunctionTransformer</span></a></div></label><div class="sk-toggleable__content fitted" data-param-prefix="Raw__">
         <div class="estimator-table">
             <details>
                 <summary>Parameters</summary>
@@ -4412,7 +4393,7 @@ events: [left_hand, right_hand, feet, tongue] | interval: [2, 6]</div></div></la
             func: callable, default=None<br><br>The callable to use for the transformation. This will be passed<br>the same arguments as transform, with args and kwargs forwarded.<br>If func is None, then func will be the identity function.</span>
         </a>
     </td>
-            <td class="value">&lt;function min...x7f008b5f6520&gt;</td>
+            <td class="value">&lt;function min...x7f2117e64ea0&gt;</td>
         </tr>
 
 
@@ -4559,7 +4540,7 @@ events: [left_hand, right_hand, feet, tongue] | interval: [2, 6]</div></div></la
                 </table>
             </details>
         </div>
-    </div></div></div><div class="sk-item"><div class="sk-label-container"><div class="sk-label fitted sk-toggleable"><input class="sk-toggleable__control sk-hidden--visually sk-global" id="sk-estimator-id-29" type="checkbox" ><label for="sk-estimator-id-29" class="sk-toggleable__label fitted sk-toggleable__label-arrow"><div><div>Epochs: FixedPipeline</div></div></label><div class="sk-toggleable__content fitted" data-param-prefix="Epochs__">
+    </div></div></div><div class="sk-item"><div class="sk-label-container"><div class="sk-label fitted sk-toggleable"><input class="sk-toggleable__control sk-hidden--visually sk-global" id="sk-estimator-id-32" type="checkbox" ><label for="sk-estimator-id-32" class="sk-toggleable__label fitted sk-toggleable__label-arrow"><div><div>Epochs: FixedPipeline</div></div></label><div class="sk-toggleable__content fitted" data-param-prefix="Epochs__">
         <div class="estimator-table">
             <details>
                 <summary>Parameters</summary>
@@ -4613,7 +4594,7 @@ events: [left_hand, right_hand, feet, tongue] | interval: [2, 6]</div></div></la
                 </table>
             </details>
         </div>
-    </div></div></div><div class="sk-serial"><div class="sk-item sk-dashed-wrapped"><div class="sk-label-container"><div class="sk-label fitted sk-toggleable"><input class="sk-toggleable__control sk-hidden--visually sk-global" id="sk-estimator-id-30" type="checkbox" ><label for="sk-estimator-id-30" class="sk-toggleable__label fitted sk-toggleable__label-arrow"><div><div>Extract events: ForkPipelines</div></div></label><div class="sk-toggleable__content fitted" data-param-prefix="Epochs__Extract events__">
+    </div></div></div><div class="sk-serial"><div class="sk-item sk-dashed-wrapped"><div class="sk-label-container"><div class="sk-label fitted sk-toggleable"><input class="sk-toggleable__control sk-hidden--visually sk-global" id="sk-estimator-id-33" type="checkbox" ><label for="sk-estimator-id-33" class="sk-toggleable__label fitted sk-toggleable__label-arrow"><div><div>Extract events: ForkPipelines</div></div></label><div class="sk-toggleable__content fitted" data-param-prefix="Epochs__Extract events__">
         <div class="estimator-table">
             <details>
                 <summary>Parameters</summary>
@@ -4634,7 +4615,7 @@ events: [left_hand, right_hand, feet, tongue] | interval: [2, 6]</div></div></la
                 </table>
             </details>
         </div>
-    </div></div></div><div class="sk-parallel"><div class="sk-parallel-item"><div class="sk-item"><div class="sk-label-container"><div class="sk-label fitted sk-toggleable"><label>raw (passthrough)</label></div></div><div class="sk-serial"><div class="sk-item"><div class="sk-estimator fitted sk-toggleable"><input class="sk-toggleable__control sk-hidden--visually sk-global" id="sk-estimator-id-31" type="checkbox" ><label for="sk-estimator-id-31" class="sk-toggleable__label fitted "><div><div>passthrough</div></div></label><div class="sk-toggleable__content fitted" data-param-prefix="Epochs__Extract events__raw (passthrough)__"><pre></pre></div></div></div></div></div></div><div class="sk-parallel-item"><div class="sk-item"><div class="sk-label-container"><div class="sk-label fitted sk-toggleable"><label>events</label></div></div><div class="sk-serial"><div class="sk-item"><div class="sk-estimator fitted sk-toggleable"><input class="sk-toggleable__control sk-hidden--visually sk-global" id="sk-estimator-id-32" type="checkbox" ><label for="sk-estimator-id-32" class="sk-toggleable__label fitted sk-toggleable__label-arrow"><div><div>RawToEvents
+    </div></div></div><div class="sk-parallel"><div class="sk-parallel-item"><div class="sk-item"><div class="sk-label-container"><div class="sk-label fitted sk-toggleable"><label>raw (passthrough)</label></div></div><div class="sk-serial"><div class="sk-item"><div class="sk-estimator fitted sk-toggleable"><input class="sk-toggleable__control sk-hidden--visually sk-global" id="sk-estimator-id-34" type="checkbox" ><label for="sk-estimator-id-34" class="sk-toggleable__label fitted "><div><div>passthrough</div></div></label><div class="sk-toggleable__content fitted" data-param-prefix="Epochs__Extract events__raw (passthrough)__"><pre></pre></div></div></div></div></div></div><div class="sk-parallel-item"><div class="sk-item"><div class="sk-label-container"><div class="sk-label fitted sk-toggleable"><label>events</label></div></div><div class="sk-serial"><div class="sk-item"><div class="sk-estimator fitted sk-toggleable"><input class="sk-toggleable__control sk-hidden--visually sk-global" id="sk-estimator-id-35" type="checkbox" ><label for="sk-estimator-id-35" class="sk-toggleable__label fitted sk-toggleable__label-arrow"><div><div>RawToEvents
 [left_hand, right_hand] | interval: [2, 6]</div></div></label><div class="sk-toggleable__content fitted" data-param-prefix="Epochs__Extract events__events__">
         <div class="estimator-table">
             <details>
@@ -4700,7 +4681,7 @@ events: [left_hand, right_hand, feet, tongue] | interval: [2, 6]</div></div></la
                 </table>
             </details>
         </div>
-    </div></div></div></div></div></div></div></div><div class="sk-item"><div class="sk-estimator fitted sk-toggleable"><input class="sk-toggleable__control sk-hidden--visually sk-global" id="sk-estimator-id-33" type="checkbox" ><label for="sk-estimator-id-33" class="sk-toggleable__label fitted sk-toggleable__label-arrow"><div><div>RawToEpochs
+    </div></div></div></div></div></div></div></div><div class="sk-item"><div class="sk-estimator fitted sk-toggleable"><input class="sk-toggleable__control sk-hidden--visually sk-global" id="sk-estimator-id-36" type="checkbox" ><label for="sk-estimator-id-36" class="sk-toggleable__label fitted sk-toggleable__label-arrow"><div><div>RawToEpochs
 [left_hand, right_hand] | tmin=2.0 | tmax=6</div></div></label><div class="sk-toggleable__content fitted" data-param-prefix="Epochs__Create epochs__">
         <div class="estimator-table">
             <details>
@@ -4799,7 +4780,7 @@ events: [left_hand, right_hand, feet, tongue] | interval: [2, 6]</div></div></la
                 </table>
             </details>
         </div>
-    </div></div></div></div></div><div class="sk-item sk-dashed-wrapped"><div class="sk-label-container"><div class="sk-label fitted sk-toggleable"><input class="sk-toggleable__control sk-hidden--visually sk-global" id="sk-estimator-id-34" type="checkbox" ><label for="sk-estimator-id-34" class="sk-toggleable__label fitted sk-toggleable__label-arrow"><div><div>Array: ForkPipelines</div></div></label><div class="sk-toggleable__content fitted" data-param-prefix="Array__">
+    </div></div></div></div></div><div class="sk-item sk-dashed-wrapped"><div class="sk-label-container"><div class="sk-label fitted sk-toggleable"><input class="sk-toggleable__control sk-hidden--visually sk-global" id="sk-estimator-id-37" type="checkbox" ><label for="sk-estimator-id-37" class="sk-toggleable__label fitted sk-toggleable__label-arrow"><div><div>Array: ForkPipelines</div></div></label><div class="sk-toggleable__content fitted" data-param-prefix="Array__">
         <div class="estimator-table">
             <details>
                 <summary>Parameters</summary>
@@ -4820,7 +4801,7 @@ events: [left_hand, right_hand, feet, tongue] | interval: [2, 6]</div></div></la
                 </table>
             </details>
         </div>
-    </div></div></div><div class="sk-parallel"><div class="sk-parallel-item"><div class="sk-item"><div class="sk-label-container"><div class="sk-label fitted sk-toggleable"><label>X</label></div></div><div class="sk-serial"><div class="sk-item"><div class="sk-serial"><div class="sk-item"><div class="sk-estimator fitted sk-toggleable"><input class="sk-toggleable__control sk-hidden--visually sk-global" id="sk-estimator-id-35" type="checkbox" ><label for="sk-estimator-id-35" class="sk-toggleable__label fitted sk-toggleable__label-arrow"><div><div>Epochs to Array</div></div></label><div class="sk-toggleable__content fitted" data-param-prefix="Array__X__Get_data__">
+    </div></div></div><div class="sk-parallel"><div class="sk-parallel-item"><div class="sk-item"><div class="sk-label-container"><div class="sk-label fitted sk-toggleable"><label>X</label></div></div><div class="sk-serial"><div class="sk-item"><div class="sk-serial"><div class="sk-item"><div class="sk-estimator fitted sk-toggleable"><input class="sk-toggleable__control sk-hidden--visually sk-global" id="sk-estimator-id-38" type="checkbox" ><label for="sk-estimator-id-38" class="sk-toggleable__label fitted sk-toggleable__label-arrow"><div><div>Epochs to Array</div></div></label><div class="sk-toggleable__content fitted" data-param-prefix="Array__X__Get_data__">
         <div class="estimator-table">
             <details>
                 <summary>Parameters</summary>
@@ -4863,7 +4844,7 @@ events: [left_hand, right_hand, feet, tongue] | interval: [2, 6]</div></div></la
                 </table>
             </details>
         </div>
-    </div></div></div><div class="sk-item"><div class="sk-estimator fitted sk-toggleable"><input class="sk-toggleable__control sk-hidden--visually sk-global" id="sk-estimator-id-36" type="checkbox" ><label for="sk-estimator-id-36" class="sk-toggleable__label fitted sk-toggleable__label-arrow"><div><div>Scale (x1e+06)</div></div></label><div class="sk-toggleable__content fitted" data-param-prefix="Array__X__Scaling__">
+    </div></div></div><div class="sk-item"><div class="sk-estimator fitted sk-toggleable"><input class="sk-toggleable__control sk-hidden--visually sk-global" id="sk-estimator-id-39" type="checkbox" ><label for="sk-estimator-id-39" class="sk-toggleable__label fitted sk-toggleable__label-arrow"><div><div>Scale (x1e+06)</div></div></label><div class="sk-toggleable__content fitted" data-param-prefix="Array__X__Scaling__">
         <div class="estimator-table">
             <details>
                 <summary>Parameters</summary>
@@ -4906,7 +4887,7 @@ events: [left_hand, right_hand, feet, tongue] | interval: [2, 6]</div></div></la
                 </table>
             </details>
         </div>
-    </div></div></div></div></div></div></div></div><div class="sk-parallel-item"><div class="sk-item"><div class="sk-label-container"><div class="sk-label fitted sk-toggleable"><label>events</label></div></div><div class="sk-serial"><div class="sk-item"><div class="sk-estimator fitted sk-toggleable"><input class="sk-toggleable__control sk-hidden--visually sk-global" id="sk-estimator-id-37" type="checkbox" ><label for="sk-estimator-id-37" class="sk-toggleable__label fitted sk-toggleable__label-arrow"><div><div>Extract Labels (y)</div></div></label><div class="sk-toggleable__content fitted" data-param-prefix="Array__events__">
+    </div></div></div></div></div></div></div></div><div class="sk-parallel-item"><div class="sk-item"><div class="sk-label-container"><div class="sk-label fitted sk-toggleable"><label>events</label></div></div><div class="sk-serial"><div class="sk-item"><div class="sk-estimator fitted sk-toggleable"><input class="sk-toggleable__control sk-hidden--visually sk-global" id="sk-estimator-id-40" type="checkbox" ><label for="sk-estimator-id-40" class="sk-toggleable__label fitted sk-toggleable__label-arrow"><div><div>Extract Labels (y)</div></div></label><div class="sk-toggleable__content fitted" data-param-prefix="Array__events__">
         <div class="estimator-table">
             <details>
                 <summary>Parameters</summary>
@@ -5087,7 +5068,7 @@ function forceTheme(elementId) {
     }
 }
 
-forceTheme('sk-container-id-3');</script></body>
+forceTheme('sk-container-id-4');</script></body>
 </div>
 <br />
 <br /><p>Now that you have defined some special pre-processing, you will need to run with
@@ -5109,8 +5090,8 @@ Here, we will use the <cite>DummyClassifier</cite> from sklearn to run the evalu
 </span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="list"><span class="n">results</span></a> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">generator_results</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
 <div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>BNCI2014-001-CrossSession:   0%|          | 0/1 [00:00&lt;?, ?it/s]
-BNCI2014-001-CrossSession: 100%|██████████| 1/1 [00:02&lt;00:00,  2.42s/it]
-BNCI2014-001-CrossSession: 100%|██████████| 1/1 [00:02&lt;00:00,  2.42s/it]
+BNCI2014-001-CrossSession: 100%|██████████| 1/1 [00:01&lt;00:00,  1.60s/it]
+BNCI2014-001-CrossSession: 100%|██████████| 1/1 [00:01&lt;00:00,  1.60s/it]
 </pre></div>
 </div>
 </section>
@@ -5131,7 +5112,7 @@ BNCI2014-001-CrossSession: 100%|██████████| 1/1 [00:02&lt;00
 <img src="../../_images/sphx_glr_plot_pre_processing_steps_001.png" srcset="../../_images/sphx_glr_plot_pre_processing_steps_001.png" alt="Results of the evaluation with custom pre-processing steps" class = "sphx-glr-single-img"/><div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>&lt;Axes: title={'center': 'Results of the evaluation with custom pre-processing steps'}, xlabel='Pipeline', ylabel='Score'&gt;
 </pre></div>
 </div>
-<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 2.520 seconds)</p>
+<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 1.661 seconds)</p>
 <div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-auto-examples-advanced-examples-plot-pre-processing-steps-py">
 <div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
 <p><a class="reference download internal" download="" href="../../_downloads/5c253279cf67626fd4e913feb6c12336/plot_pre_processing_steps.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">plot_pre_processing_steps.ipynb</span></code></a></p>

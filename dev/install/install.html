@@ -6,19 +6,15 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta content="Install MOABB via pip or from source. Supports Python 3.10+ with optional dependencies for deep learning (braindecode), carbon tracking, and interactive visualization." name="description" />
-<meta content="install MOABB, pip install moabb, BCI Python package, EEG benchmark installation" name="keywords" />
-    <link rel="moabb icon" sizes="180x180" href="../_static/_static/moabb_logo.png" type="image/png">
-    <link rel="icon" href="../_static/favicon.svg" type="image/svg+xml">
-    <link rel="icon" sizes="144x144" href="../_static/favicon-144.png" type="image/png">
-    <link rel="mask-icon" href="../_static/favicon_mask-icon.svg" color="#222832" type="image/svg+xml">
-    <link rel="apple-touch-icon" sizes="500x500" href="../_static/favicon-500.png" type="image/png"><meta property="og:title" content="Installation" />
+<meta content="Install MOABB with pip on Python 3.11 or newer, verify your installation, or set up a development environment from source." name="description" />
+    <link rel="icon" href="../_static/moabb_notext.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="../_static/moabb_logo.png" sizes="821x821" type="image/png"><meta property="og:title" content="Installation" />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://moabb.neurotechx.com/docs/install/install.html" />
 <meta property="og:site_name" content="MOABB - Mother of all BCI Benchmarks" />
-<meta property="og:description" content="MOABB is written in Python 3, specifically for version 3.8 or above. The package is distributed via Python package index ( PyPI), and you can access the source code via Github repository. There are..." />
+<meta property="og:description" content="Install MOABB with pip on Python 3.11 or newer, verify your installation, or set up a development environment from source." />
 <meta property="og:image" content="https://moabb.neurotechx.com/docs/_static/moabb_og_card.png" />
-<meta property="og:image:alt" content="MOABB - Mother of all BCI Benchmarks: 158 open EEG datasets for reproducible BCI research" />
+<meta property="og:image:alt" content="MOABB – reproducible EEG and BCI benchmarking in Python" />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:site" content="@NeuroTechX" />
 
@@ -51,14 +47,7 @@
     <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-dataframe.css?v=2082cf3c" />
     <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-rendered-html.css?v=1277b6f3" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=d694e5f0" />
-    <link rel="stylesheet" type="text/css" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&display=swap" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/macro-table.css?v=4c18d17a" />
-    <link rel="stylesheet" type="text/css" href="https://cdn.datatables.net/2.2.0/css/dataTables.dataTables.css" />
-    <link rel="stylesheet" type="text/css" href="https://cdn.datatables.net/buttons/3.2.6/css/buttons.dataTables.css" />
-    <link rel="stylesheet" type="text/css" href="https://cdn.datatables.net/searchpanes/2.3.5/css/searchPanes.dataTables.css" />
-    <link rel="stylesheet" type="text/css" href="https://cdn.datatables.net/select/3.1.3/css/select.dataTables.css" />
-    <link rel="stylesheet" type="text/css" href="https://cdn.datatables.net/fixedheader/4.0.6/css/fixedHeader.dataTables.css" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=b0f9a19f" />
   
   <!-- So that users can add custom icons -->
   <script defer src="../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
@@ -101,24 +90,15 @@
             true;
         </script>
     <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
-    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
-    <script src="https://cdn.datatables.net/2.2.0/js/dataTables.js"></script>
-    <script src="https://cdn.datatables.net/buttons/3.2.6/js/dataTables.buttons.js"></script>
-    <script src="https://cdn.datatables.net/buttons/3.2.6/js/buttons.html5.js"></script>
-    <script src="https://cdn.datatables.net/buttons/3.2.6/js/buttons.colVis.js"></script>
-    <script src="https://cdn.datatables.net/buttons/3.2.6/js/buttons.print.js"></script>
-    <script src="https://cdn.datatables.net/select/3.1.3/js/dataTables.select.js"></script>
-    <script src="https://cdn.datatables.net/searchpanes/2.3.5/js/dataTables.searchPanes.js"></script>
-    <script src="https://cdn.datatables.net/searchpanes/2.3.5/js/searchPanes.dataTables.js"></script>
-    <script src="https://cdn.datatables.net/fixedheader/4.0.6/js/dataTables.fixedHeader.js"></script>
-    <script src="../_static/js/sortable-numeric.js?v=9b328e85"></script>
-    <script src="../_static/js/section-nav-hierarchy.js?v=c53969c2"></script>
-    <script src="../_static/js/macro-table.js?v=c799a707"></script>
+    <script src="../_static/js/section-nav-hierarchy.js?v=530382ea"></script>
     <link rel="canonical" href="https://moabb.neurotechx.com/docs/install/install.html" />
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
     <link rel="next" title="Installing from PyPI" href="install_pip.html" />
-    <link rel="prev" title="Data Summary" href="../dataset_summary.html" />
+    <link rel="prev" title="EEG dataset catalog" href="../dataset_summary.html" />
+    
+    <meta name="robots" content="noindex,follow">
+    
     
     
 
@@ -133,7 +113,7 @@
           "@type": "ListItem",
           "position": 1,
           "name": "MOABB",
-          "item": "https://moabb.neurotechx.com/docs/"
+          "item": "https://moabb.neurotechx.com/docs/index.html"
         },
         {
           "@type": "ListItem",
@@ -214,7 +194,7 @@
   </button>
   
   
-  <div class="col-lg-3 navbar-header-items__start">
+  <div class=" navbar-header-items__start">
     
       <div class="navbar-item">
 
@@ -239,7 +219,7 @@
     
   </div>
   
-  <div class="col-lg-9 navbar-header-items">
+  <div class=" navbar-header-items">
     
     <div class="me-auto navbar-header-items__center">
       
@@ -249,7 +229,7 @@
     
 <li class="nav-item ">
   <a class="nav-link nav-internal" href="../paper_results.html">
-    The largest EEG benchmark
+    Benchmark
   </a>
 </li>
 
@@ -429,7 +409,7 @@
     
 <li class="nav-item ">
   <a class="nav-link nav-internal" href="../paper_results.html">
-    The largest EEG benchmark
+    Benchmark
   </a>
 </li>
 
@@ -623,69 +603,48 @@
   
   <section id="installation">
 <span id="id1"></span><h1>Installation<a class="headerlink" href="#installation" title="Link to this heading">#</a></h1>
-<p>MOABB is written in Python 3, specifically for version 3.8 or above.</p>
-<p>The package is distributed via Python package index (<a class="reference external" href="https://pypi.org/project/moabb">PyPI</a>), and you can access the
-source code via <a class="reference external" href="https://github.com/NeuroTechX/moabb">Github</a> repository.</p>
-<p>There are different ways to install MOABB:</p>
+<p>Use <strong>Python 3.11 or newer</strong>. In a terminal with your Python environment
+activated, install the stable release from <a class="reference external" href="https://pypi.org/project/moabb/">PyPI</a>.</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>moabb
+</pre></div>
+</div>
+<p>Check that Python can import MOABB and print its version.</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>python<span class="w"> </span>-c<span class="w"> </span><span class="s2">"import moabb; print(moabb.__version__)"</span>
+</pre></div>
+</div>
+<p>Next, run the <a class="reference internal" href="../index.html#quickstart-example"><span class="std std-ref">Quickstart</span></a> or follow
+<a class="reference internal" href="../auto_examples/tutorials/tutorial_0_plot_getting_started.html"><span class="doc">the first tutorial</span></a>.</p>
 <div class="sd-container-fluid sd-sphinx-override sd-mb-4 docutils">
-<div class="sd-row sd-row-cols-2 sd-row-cols-xs-2 sd-row-cols-sm-2 sd-row-cols-md-2 sd-row-cols-lg-2 docutils">
+<div class="sd-row sd-row-cols-1 sd-row-cols-xs-1 sd-row-cols-sm-1 sd-row-cols-md-2 sd-row-cols-lg-2 docutils">
 <div class="sd-col sd-d-flex-row docutils">
 <div class="sd-card sd-sphinx-override sd-w-100 sd-shadow-sm sd-text-center docutils">
 <div class="sd-card-header docutils">
 <p class="font-weight-bold mb-0 sd-card-text">Install via <code class="docutils literal notranslate"><span class="pre">pip</span></code></p>
-<p class="card-subtitle text-muted mt-0 sd-card-text">For Beginners</p>
+<p class="card-subtitle mt-0 sd-card-text">For Beginners</p>
 </div>
 <div class="sd-card-body docutils">
 <img alt="MOABB Installer with pip" src="../_images/moabb_install.png" />
-<p class="sd-card-text"><strong>New to Python?</strong> Use our standalone installers that include
-everything to get you started!</p>
+<p class="sd-card-text">Install the stable release and choose optional dependencies for
+deep learning, emissions tracking or interactive plots.</p>
 </div>
 <div class="sd-card-footer docutils">
-<p class="sd-card-text"><a class="sd-sphinx-override sd-btn sd-text-wrap reference internal" href="install_pip.html"><span class="doc">Installing from PyPI</span></a></p>
-<dl class="field-list simple">
-<dt class="field-odd">ref-type<span class="colon">:</span></dt>
-<dd class="field-odd"><p>ref</p>
-</dd>
-<dt class="field-even">color<span class="colon">:</span></dt>
-<dd class="field-even"><p>primary</p>
-</dd>
-<dt class="field-odd">shadow<span class="colon">:</span></dt>
-<dd class="field-odd"><p></p></dd>
-<dt class="field-even">class<span class="colon">:</span></dt>
-<dd class="field-even"><p>font-weight-bold</p>
-</dd>
-</dl>
-<p class="sd-card-text">Installing from PyPI</p>
+<p class="sd-card-text"><a class="sd-sphinx-override sd-btn sd-text-wrap sd-btn-primary sd-shadow-sm font-weight-bold reference internal" href="install_pip.html#install-pip"><span>Installing from PyPI</span></a></p>
 </div>
 </div>
 </div>
 <div class="sd-col sd-d-flex-row docutils">
 <div class="sd-card sd-sphinx-override sd-w-100 sd-shadow-sm sd-text-center docutils">
 <div class="sd-card-header docutils">
-<p class="font-weight-bold mb-0 sd-card-text">Building from src and the dev env</p>
-<p class="card-subtitle text-muted mt-0 sd-card-text">For Advanced Users</p>
+<p class="font-weight-bold mb-0 sd-card-text">Install from source</p>
+<p class="card-subtitle mt-0 sd-card-text">For Advanced Users</p>
 </div>
 <div class="sd-card-body docutils">
 <img alt="Terminal Window" src="https://mne.tools/stable/_images/mne_installer_console.png" />
-<p class="sd-card-text"><strong>Already familiar with Python?</strong>
-Follow our setup instructions for building from Github and start to contribute!</p>
+<p class="sd-card-text">Set up a development environment to test new features or
+contribute changes on GitHub.</p>
 </div>
 <div class="sd-card-footer docutils">
-<p class="sd-card-text"><a class="sd-sphinx-override sd-btn sd-text-wrap reference internal" href="install_source.html"><span class="doc">Installation from Sources</span></a></p>
-<dl class="field-list simple">
-<dt class="field-odd">ref-type<span class="colon">:</span></dt>
-<dd class="field-odd"><p>ref</p>
-</dd>
-<dt class="field-even">color<span class="colon">:</span></dt>
-<dd class="field-even"><p>primary</p>
-</dd>
-<dt class="field-odd">shadow<span class="colon">:</span></dt>
-<dd class="field-odd"><p></p></dd>
-<dt class="field-even">class<span class="colon">:</span></dt>
-<dd class="field-even"><p>font-weight-bold</p>
-</dd>
-</dl>
-<p class="sd-card-text">From src and dev env</p>
+<p class="sd-card-text"><a class="sd-sphinx-override sd-btn sd-text-wrap sd-btn-primary sd-shadow-sm font-weight-bold reference internal" href="install_source.html#install-source"><span>Set up a development environment</span></a></p>
 </div>
 </div>
 </div>
@@ -711,7 +670,7 @@ Follow our setup instructions for building from Github and start to contribute!<
       <i class="fa-solid fa-angle-left"></i>
       <div class="prev-next-info">
         <p class="prev-next-subtitle">previous</p>
-        <p class="prev-next-title">Data Summary</p>
+        <p class="prev-next-title">EEG dataset catalog</p>
       </div>
     </a>
     <a class="right-next"

@@ -6,22 +6,19 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
-    <link rel="moabb icon" sizes="180x180" href="../../_static/_static/moabb_logo.png" type="image/png">
-    <link rel="icon" href="../../_static/favicon.svg" type="image/svg+xml">
-    <link rel="icon" sizes="144x144" href="../../_static/favicon-144.png" type="image/png">
-    <link rel="mask-icon" href="../../_static/favicon_mask-icon.svg" color="#222832" type="image/svg+xml">
-    <link rel="apple-touch-icon" sizes="500x500" href="../../_static/favicon-500.png" type="image/png"><meta property="og:title" content="Within Session P300 with Learning Curve" />
+    <link rel="icon" href="../../_static/moabb_notext.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="../../_static/moabb_logo.png" sizes="821x821" type="image/png"><meta property="og:title" content="Within-session P300 learning curves with time-decoupled LDA" />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://moabb.neurotechx.com/docs/auto_examples/learning_curve/noplot_learning_curve_p300.html" />
 <meta property="og:site_name" content="MOABB - Mother of all BCI Benchmarks" />
-<meta property="og:description" content="This example shows how to perform a within session analysis while also creating learning curves for a P300 dataset. Additionally, we will evaluate external code. Make sure to have tdlda installed ,..." />
+<meta property="og:description" content="Compare three classifiers on BNCI2014_009 as the number of training trials increases. This example uses the external tdlda package. Install it with python -m pip install git+https://github.com/jsos..." />
 <meta property="og:image" content="https://moabb.neurotechx.com/docs/_static/moabb_og_card.png" />
-<meta property="og:image:alt" content="MOABB - Mother of all BCI Benchmarks: 158 open EEG datasets for reproducible BCI research" />
-<meta name="description" content="This example shows how to perform a within session analysis while also creating learning curves for a P300 dataset. Additionally, we will evaluate external code. Make sure to have tdlda installed ,..." />
+<meta property="og:image:alt" content="MOABB – reproducible EEG and BCI benchmarking in Python" />
+<meta name="description" content="Compare three classifiers on BNCI2014_009 as the number of training trials increases. This example uses the external tdlda package. Install it with python -m pip install git+https://github.com/jsos..." />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:site" content="@NeuroTechX" />
 
-    <title>Within Session P300 with Learning Curve &#8212; MOABB Documentation</title>
+    <title>Within-session P300 learning curves with time-decoupled LDA &#8212; MOABB Documentation</title>
   
   
   
@@ -50,14 +47,7 @@
     <link rel="stylesheet" type="text/css" href="../../_static/sg_gallery-dataframe.css?v=2082cf3c" />
     <link rel="stylesheet" type="text/css" href="../../_static/sg_gallery-rendered-html.css?v=1277b6f3" />
     <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=6a604523" />
-    <link rel="stylesheet" type="text/css" href="../../_static/css/custom.css?v=d694e5f0" />
-    <link rel="stylesheet" type="text/css" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&display=swap" />
-    <link rel="stylesheet" type="text/css" href="../../_static/css/macro-table.css?v=4c18d17a" />
-    <link rel="stylesheet" type="text/css" href="https://cdn.datatables.net/2.2.0/css/dataTables.dataTables.css" />
-    <link rel="stylesheet" type="text/css" href="https://cdn.datatables.net/buttons/3.2.6/css/buttons.dataTables.css" />
-    <link rel="stylesheet" type="text/css" href="https://cdn.datatables.net/searchpanes/2.3.5/css/searchPanes.dataTables.css" />
-    <link rel="stylesheet" type="text/css" href="https://cdn.datatables.net/select/3.1.3/css/select.dataTables.css" />
-    <link rel="stylesheet" type="text/css" href="https://cdn.datatables.net/fixedheader/4.0.6/css/fixedHeader.dataTables.css" />
+    <link rel="stylesheet" type="text/css" href="../../_static/css/custom.css?v=b0f9a19f" />
   
   <!-- So that users can add custom icons -->
   <script defer src="../../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
@@ -100,24 +90,15 @@
             true;
         </script>
     <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
-    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
-    <script src="https://cdn.datatables.net/2.2.0/js/dataTables.js"></script>
-    <script src="https://cdn.datatables.net/buttons/3.2.6/js/dataTables.buttons.js"></script>
-    <script src="https://cdn.datatables.net/buttons/3.2.6/js/buttons.html5.js"></script>
-    <script src="https://cdn.datatables.net/buttons/3.2.6/js/buttons.colVis.js"></script>
-    <script src="https://cdn.datatables.net/buttons/3.2.6/js/buttons.print.js"></script>
-    <script src="https://cdn.datatables.net/select/3.1.3/js/dataTables.select.js"></script>
-    <script src="https://cdn.datatables.net/searchpanes/2.3.5/js/dataTables.searchPanes.js"></script>
-    <script src="https://cdn.datatables.net/searchpanes/2.3.5/js/searchPanes.dataTables.js"></script>
-    <script src="https://cdn.datatables.net/fixedheader/4.0.6/js/dataTables.fixedHeader.js"></script>
-    <script src="../../_static/js/sortable-numeric.js?v=9b328e85"></script>
-    <script src="../../_static/js/section-nav-hierarchy.js?v=c53969c2"></script>
-    <script src="../../_static/js/macro-table.js?v=c799a707"></script>
+    <script src="../../_static/js/section-nav-hierarchy.js?v=530382ea"></script>
     <link rel="canonical" href="https://moabb.neurotechx.com/docs/auto_examples/learning_curve/noplot_learning_curve_p300.html" />
     <link rel="index" title="Index" href="../../genindex.html" />
     <link rel="search" title="Search" href="../../search.html" />
     <link rel="next" title="Within Session Motor Imagery with Learning Curve" href="plot_learning_curve_motor_imagery.html" />
     <link rel="prev" title="Evaluation with learning curve" href="index.html" />
+    
+    <meta name="robots" content="noindex,follow">
+    
     
     
 
@@ -132,12 +113,12 @@
           "@type": "ListItem",
           "position": 1,
           "name": "MOABB",
-          "item": "https://moabb.neurotechx.com/docs/"
+          "item": "https://moabb.neurotechx.com/docs/index.html"
         },
         {
           "@type": "ListItem",
           "position": 2,
-          "name": "Within Session P300 with Learning Curve",
+          "name": "Within-session P300 learning curves with time-decoupled LDA",
           "item": "https://moabb.neurotechx.com/docs/auto_examples/learning_curve/noplot_learning_curve_p300.html"
         }
       ]
@@ -213,7 +194,7 @@
   </button>
   
   
-  <div class="col-lg-3 navbar-header-items__start">
+  <div class=" navbar-header-items__start">
     
       <div class="navbar-item">
 
@@ -238,7 +219,7 @@
     
   </div>
   
-  <div class="col-lg-9 navbar-header-items">
+  <div class=" navbar-header-items">
     
     <div class="me-auto navbar-header-items__center">
       
@@ -248,7 +229,7 @@
     
 <li class="nav-item ">
   <a class="nav-link nav-internal" href="../../paper_results.html">
-    The largest EEG benchmark
+    Benchmark
   </a>
 </li>
 
@@ -432,7 +413,7 @@
     
 <li class="nav-item ">
   <a class="nav-link nav-internal" href="../../paper_results.html">
-    The largest EEG benchmark
+    Benchmark
   </a>
 </li>
 
@@ -626,7 +607,7 @@
 </ul>
 </details></li>
 <li class="toctree-l1 current active has-children"><a class="reference internal" href="index.html">Evaluation with learning curve</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
-<li class="toctree-l2 current active"><a aria-current="page" class="current reference internal" href="#">Within Session P300 with Learning Curve</a></li>
+<li class="toctree-l2 current active"><a aria-current="page" class="current reference internal" href="#">Within-session P300 learning curves with time-decoupled LDA</a></li>
 <li class="toctree-l2"><a class="reference internal" href="plot_learning_curve_motor_imagery.html">Within Session Motor Imagery with Learning Curve</a></li>
 <li class="toctree-l2"><a class="reference internal" href="plot_learning_curve_p300.html">Within Session P300 with Learning Curve</a></li>
 </ul>
@@ -677,7 +658,7 @@
     
     <li class="breadcrumb-item"><a href="index.html" class="nav-link">Evaluation with learning curve</a></li>
     
-    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">Within Session P300 with Learning Curve</span></li>
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">Within-session P300 learning curves with time-decoupled LDA</span></li>
   </ul>
 </nav>
 </div>
@@ -697,13 +678,12 @@
 <p><a class="reference internal" href="#sphx-glr-download-auto-examples-learning-curve-noplot-learning-curve-p300-py"><span class="std std-ref">Go to the end</span></a>
 to download the full example code.</p>
 </div>
-<section class="sphx-glr-example-title" id="within-session-p300-with-learning-curve">
-<span id="sphx-glr-auto-examples-learning-curve-noplot-learning-curve-p300-py"></span><h1>Within Session P300 with Learning Curve<a class="headerlink" href="#within-session-p300-with-learning-curve" title="Link to this heading">#</a></h1>
-<p>This example shows how to perform a within session analysis while also
-creating learning curves for a P300 dataset.
-Additionally, we will evaluate external code. Make sure to have tdlda installed
-, which can be <cite>pip install git+https://github.com/jsosulski/tdlda.git</cite>.</p>
-<p>We will compare three pipelines :</p>
+<section class="sphx-glr-example-title" id="within-session-p300-learning-curves-with-time-decoupled-lda">
+<span id="sphx-glr-auto-examples-learning-curve-noplot-learning-curve-p300-py"></span><h1>Within-session P300 learning curves with time-decoupled LDA<a class="headerlink" href="#within-session-p300-learning-curves-with-time-decoupled-lda" title="Link to this heading">#</a></h1>
+<p>Compare three classifiers on BNCI2014_009 as the number of training trials
+increases. This example uses the external <code class="docutils literal notranslate"><span class="pre">tdlda</span></code> package. Install it with
+<code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-m</span> <span class="pre">pip</span> <span class="pre">install</span> <span class="pre">git+https://github.com/jsosulski/tdlda.git</span></code>.</p>
+<p>The three pipelines use the following methods.</p>
 <ul class="simple">
 <li><p>Riemannian geometry</p></li>
 <li><p>Jumping Means-based Linear Discriminant Analysis</p></li>

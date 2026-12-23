@@ -6,20 +6,17 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta content="The largest EEG-based BCI reproducibility benchmark results. Compare within-session, cross-session, and cross-subject accuracy across motor imagery, P300, and SSVEP paradigms." name="description" />
+<meta content="Compare within-session EEG benchmark results for motor imagery, P300 and SSVEP. Copy scores or download the tables as CSV files." name="description" />
 <meta content="BCI benchmark results, EEG benchmark, motor imagery accuracy, P300 accuracy, SSVEP accuracy, within-session evaluation" name="keywords" />
 <meta content="true" name="hide_sidebar" />
-    <link rel="moabb icon" sizes="180x180" href="_static/_static/moabb_logo.png" type="image/png">
-    <link rel="icon" href="_static/favicon.svg" type="image/svg+xml">
-    <link rel="icon" sizes="144x144" href="_static/favicon-144.png" type="image/png">
-    <link rel="mask-icon" href="_static/favicon_mask-icon.svg" color="#222832" type="image/svg+xml">
-    <link rel="apple-touch-icon" sizes="500x500" href="_static/favicon-500.png" type="image/png"><meta property="og:title" content="The largest EEG-based Benchmark for Open Science" />
+    <link rel="icon" href="_static/moabb_notext.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="_static/moabb_logo.png" sizes="821x821" type="image/png"><meta property="og:title" content="The largest EEG-based Benchmark for Open Science" />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://moabb.neurotechx.com/docs/paper_results.html" />
 <meta property="og:site_name" content="MOABB - Mother of all BCI Benchmarks" />
-<meta property="og:description" content="We report the results of the benchmark study performed in: The largest EEG-based BCI reproducibility study for open science: the MOABB benchmark MOABB Benchmark datasets Visualization of the MOABB ..." />
+<meta property="og:description" content="Compare within-session EEG benchmark results for motor imagery, P300 and SSVEP. Copy scores or download the tables as CSV files." />
 <meta property="og:image" content="https://moabb.neurotechx.com/docs/_static/moabb_og_card.png" />
-<meta property="og:image:alt" content="MOABB - Mother of all BCI Benchmarks: 158 open EEG datasets for reproducible BCI research" />
+<meta property="og:image:alt" content="MOABB – reproducible EEG and BCI benchmarking in Python" />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:site" content="@NeuroTechX" />
 
@@ -52,14 +49,10 @@
     <link rel="stylesheet" type="text/css" href="_static/sg_gallery-dataframe.css?v=2082cf3c" />
     <link rel="stylesheet" type="text/css" href="_static/sg_gallery-rendered-html.css?v=1277b6f3" />
     <link rel="stylesheet" type="text/css" href="_static/sphinx-design.min.css?v=6a604523" />
-    <link rel="stylesheet" type="text/css" href="_static/css/custom.css?v=d694e5f0" />
-    <link rel="stylesheet" type="text/css" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&display=swap" />
-    <link rel="stylesheet" type="text/css" href="_static/css/macro-table.css?v=4c18d17a" />
-    <link rel="stylesheet" type="text/css" href="https://cdn.datatables.net/2.2.0/css/dataTables.dataTables.css" />
+    <link rel="stylesheet" type="text/css" href="https://cdn.datatables.net/2.3.5/css/dataTables.dataTables.css" />
     <link rel="stylesheet" type="text/css" href="https://cdn.datatables.net/buttons/3.2.6/css/buttons.dataTables.css" />
-    <link rel="stylesheet" type="text/css" href="https://cdn.datatables.net/searchpanes/2.3.5/css/searchPanes.dataTables.css" />
-    <link rel="stylesheet" type="text/css" href="https://cdn.datatables.net/select/3.1.3/css/select.dataTables.css" />
-    <link rel="stylesheet" type="text/css" href="https://cdn.datatables.net/fixedheader/4.0.6/css/fixedHeader.dataTables.css" />
+    <link rel="stylesheet" type="text/css" href="https://cdn.datatables.net/fixedcolumns/5.0.4/css/fixedColumns.dataTables.css" />
+    <link rel="stylesheet" type="text/css" href="_static/css/custom.css?v=b0f9a19f" />
   
   <!-- So that users can add custom icons -->
   <script defer src="_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
@@ -93,6 +86,10 @@
                 gtag('js', new Date());
                 gtag('config', 'G-5WJBKDMSTE');
             </script>
+    <script src="https://cdn.datatables.net/2.3.5/js/dataTables.js"></script>
+    <script src="https://cdn.datatables.net/buttons/3.2.6/js/dataTables.buttons.js"></script>
+    <script src="https://cdn.datatables.net/buttons/3.2.6/js/buttons.html5.js"></script>
+    <script src="https://cdn.datatables.net/fixedcolumns/5.0.4/js/dataTables.fixedColumns.js"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'paper_results';</script>
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
@@ -102,24 +99,15 @@
             true;
         </script>
     <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
-    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
-    <script src="https://cdn.datatables.net/2.2.0/js/dataTables.js"></script>
-    <script src="https://cdn.datatables.net/buttons/3.2.6/js/dataTables.buttons.js"></script>
-    <script src="https://cdn.datatables.net/buttons/3.2.6/js/buttons.html5.js"></script>
-    <script src="https://cdn.datatables.net/buttons/3.2.6/js/buttons.colVis.js"></script>
-    <script src="https://cdn.datatables.net/buttons/3.2.6/js/buttons.print.js"></script>
-    <script src="https://cdn.datatables.net/select/3.1.3/js/dataTables.select.js"></script>
-    <script src="https://cdn.datatables.net/searchpanes/2.3.5/js/dataTables.searchPanes.js"></script>
-    <script src="https://cdn.datatables.net/searchpanes/2.3.5/js/searchPanes.dataTables.js"></script>
-    <script src="https://cdn.datatables.net/fixedheader/4.0.6/js/dataTables.fixedHeader.js"></script>
-    <script src="_static/js/sortable-numeric.js?v=9b328e85"></script>
-    <script src="_static/js/section-nav-hierarchy.js?v=c53969c2"></script>
-    <script src="_static/js/macro-table.js?v=c799a707"></script>
+    <script src="_static/js/section-nav-hierarchy.js?v=530382ea"></script>
     <link rel="canonical" href="https://moabb.neurotechx.com/docs/paper_results.html" />
     <link rel="index" title="Index" href="genindex.html" />
     <link rel="search" title="Search" href="search.html" />
-    <link rel="next" title="Data Summary" href="dataset_summary.html" />
+    <link rel="next" title="EEG dataset catalog" href="dataset_summary.html" />
     <link rel="prev" title="MOABB Homepage" href="index.html" />
+    
+    <meta name="robots" content="noindex,follow">
+    
     
     
 
@@ -134,7 +122,7 @@
           "@type": "ListItem",
           "position": 1,
           "name": "MOABB",
-          "item": "https://moabb.neurotechx.com/docs/"
+          "item": "https://moabb.neurotechx.com/docs/index.html"
         },
         {
           "@type": "ListItem",
@@ -215,7 +203,7 @@
   </button>
   
   
-  <div class="col-lg-3 navbar-header-items__start">
+  <div class=" navbar-header-items__start">
     
       <div class="navbar-item">
 
@@ -240,7 +228,7 @@
     
   </div>
   
-  <div class="col-lg-9 navbar-header-items">
+  <div class=" navbar-header-items">
     
     <div class="me-auto navbar-header-items__center">
       
@@ -250,7 +238,7 @@
     
 <li class="nav-item current active">
   <a class="nav-link nav-internal" href="#" aria-current="page">
-    The largest EEG benchmark
+    Benchmark
   </a>
 </li>
 
@@ -430,7 +418,7 @@
     
 <li class="nav-item current active">
   <a class="nav-link nav-internal" href="#" aria-current="page">
-    The largest EEG benchmark
+    Benchmark
   </a>
 </li>
 
@@ -601,18 +589,7 @@
 <div>
   
   
-  <!-- Must import jquery before the datatables css and js files. -->
-<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
-<link rel="stylesheet" type="text/css" href="https://cdn.datatables.net/2.3.1/css/dataTables.dataTables.css">
-<script type="text/javascript" charset="utf8" src="https://cdn.datatables.net/2.3.1/js/dataTables.js"></script>
-<link rel="stylesheet" type="text/css" href="https://cdn.datatables.net/fixedcolumns/5.0.4/css/fixedColumns.dataTables.css">
-<script type="text/javascript" charset="utf8" src="https://cdn.datatables.net/fixedcolumns/5.0.4/js/dataTables.fixedColumns.js"></script>
-<script type="text/javascript" charset="utf8" src="https://cdn.datatables.net/fixedcolumns/5.0.4/js/fixedColumns.dataTables.js"></script>
-<link rel="stylesheet" type="text/css" href="https://cdn.datatables.net/buttons/3.0.2/css/buttons.dataTables.css">
-<script type="text/javascript" charset="utf8" src="https://cdn.datatables.net/buttons/3.0.2/js/dataTables.buttons.js"></script>
-<script type="text/javascript" charset="utf8" src="https://cdn.datatables.net/buttons/3.0.2/js/buttons.html5.js"></script>
-
-<style>
+  <style>
  table.dataTable {
    font-size: 1.05rem;
  }
@@ -691,10 +668,9 @@
 aiming to assess existing solutions and establish open and reproducible benchmarks for effective comparison within the field. Please note that the results are obtained using <a class="reference external" href="https://moabb.neurotechx.com/docs/generated/moabb.evaluations.WithinSessionEvaluation.html">Within-Session evaluation</a>.
 The score depends on the number of classes in the scenario: two-class scenarios are scored with ROC-AUC and scenarios with more than two classes with accuracy, as <a class="reference internal" href="generated/moabb.paradigms.MotorImagery.html#moabb.paradigms.MotorImagery" title="moabb.paradigms.MotorImagery"><code class="xref py py-class docutils literal notranslate"><span class="pre">MotorImagery</span></code></a> selects the metric. The results below are reported as the mean and standard deviation of that score over all sessions and subjects. Note that Within-Session evaluation averages the cross-validation folds within each session before returning a score, so the standard deviation is computed across (subject, session) pairs rather than across individual folds.</p>
 <p>If you use the same evaluation procedure, you should expect similar results if you use the same pipelines and datasets, with some minor variations due to the randomness of the cross-validation procedure.</p>
-<p><strong>You can copy and use the table in your work</strong>, but please <a class="reference external" href="http://moabb.neurotechx.com/docs/cite.html">**cite the paper**</a> if you do so.</p>
-</section>
+<p><strong>You can copy and use the table in your work</strong>, but please <a class="reference internal" href="cite.html"><span class="doc">cite the paper</span></a> if you do so.</p>
 <section id="motor-imagery">
-<h1>Motor Imagery<a class="headerlink" href="#motor-imagery" title="Link to this heading">#</a></h1>
+<h2>Motor Imagery<a class="headerlink" href="#motor-imagery" title="Link to this heading">#</a></h2>
 <p>Motor Imagery is a BCI paradigm where the subject imagines performing a movement.
 Each imagery task is associated with a different class, and each task has its difficulty level related to how the brain generates the signal.</p>
 <p>Here, we present three different scenarios for Motor Imagery classification:</p>
@@ -704,9 +680,8 @@ Each imagery task is associated with a different class, and each task has its di
 <li><p><strong>All classes</strong>: We use all the classes in the dataset, when there are more than classes that are not Left Hand and Right Hand.</p></li>
 </ol>
 <p>All the results here are for <strong>within-session evaluation</strong>, a 5-fold cross-validation, over the subject’s session.</p>
-</section>
 <section id="motor-imagery-left-vs-right-hand">
-<h1>Motor Imagery - Left vs Right Hand<a class="headerlink" href="#motor-imagery-left-vs-right-hand" title="Link to this heading">#</a></h1>
+<h3>Motor Imagery - Left vs Right Hand<a class="headerlink" href="#motor-imagery-left-vs-right-hand" title="Link to this heading">#</a></h3>
 <p><strong>Left vs Right Hand</strong>: We use only Left Hand and Right Hand classes.</p>
 <table border="1" class="dataframe moabb-table sortable hover row-border order-column" id="within_session_mi_left_vs_right_hand">
   <thead>
@@ -975,7 +950,7 @@ Each imagery task is associated with a different class, and each task has its di
   </tbody>
 </table><hr></section>
 <section id="motor-imagery-right-hand-vs-feet">
-<h1>Motor Imagery - Right Hand vs Feet<a class="headerlink" href="#motor-imagery-right-hand-vs-feet" title="Link to this heading">#</a></h1>
+<h3>Motor Imagery - Right Hand vs Feet<a class="headerlink" href="#motor-imagery-right-hand-vs-feet" title="Link to this heading">#</a></h3>
 <p><strong>Right Hand vs Feet</strong>: We use only Right Hand and Feet classes.</p>
 <table border="1" class="dataframe moabb-table sortable hover row-border order-column" id="within_session_mi_right_hand_vs_feet">
   <thead>
@@ -1188,7 +1163,7 @@ Each imagery task is associated with a different class, and each task has its di
   </tbody>
 </table><hr></section>
 <section id="motor-imagery-all-classes">
-<h1>Motor Imagery - All classes<a class="headerlink" href="#motor-imagery-all-classes" title="Link to this heading">#</a></h1>
+<h3>Motor Imagery - All classes<a class="headerlink" href="#motor-imagery-all-classes" title="Link to this heading">#</a></h3>
 <p><strong>All classes</strong>: We use all the classes in the dataset, when there are more classes that are not Left Hand and Right Hand.</p>
 <table border="1" class="dataframe moabb-table sortable hover row-border order-column" id="within_session_mi_all_classes">
   <thead>
@@ -1349,8 +1324,9 @@ Each imagery task is associated with a different class, and each task has its di
     </tr>
   </tbody>
 </table><hr></section>
+</section>
 <section id="ssvep-all-classes">
-<h1>SSVEP (All classes)<a class="headerlink" href="#ssvep-all-classes" title="Link to this heading">#</a></h1>
+<h2>SSVEP (All classes)<a class="headerlink" href="#ssvep-all-classes" title="Link to this heading">#</a></h2>
 <p>Here, we have the results of the within-session evaluation, a 5-fold cross-validation, over the subject’s session.
 We use all the classes available in the dataset.</p>
 <table border="1" class="dataframe moabb-table sortable hover row-border order-column" id="within_session_ssvep_all_classes">
@@ -1430,7 +1406,7 @@ We use all the classes available in the dataset.</p>
   </tbody>
 </table><hr></section>
 <section id="p300-erp-all-classes">
-<h1>P300/ERP (All classes)<a class="headerlink" href="#p300-erp-all-classes" title="Link to this heading">#</a></h1>
+<h2>P300/ERP (All classes)<a class="headerlink" href="#p300-erp-all-classes" title="Link to this heading">#</a></h2>
 <p>Here, we have the results of the within-session evaluation, a 5-fold cross-validation, over the subject’s session.
 We use all the classes available in the dataset.</p>
 <table border="1" class="dataframe moabb-table sortable hover row-border order-column" id="within_session_erp_p300_all_classes">
@@ -1550,6 +1526,7 @@ We use all the classes available in the dataset.</p>
 
 <script type="text/javascript">
    $(document).ready(function() {
+     if (!window.DataTable) return;
      var copyIcon = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg>';
      var checkIcon = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17z"/></svg>';
      var csvIcon = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>';
@@ -1572,9 +1549,9 @@ We use all the classes available in the dataset.</p>
                {
                  extend: 'copy',
                  text: copyIcon + ' Copy Table',
-                 action: function(e, dt, node, config) {
+                 action: function(e, dt, node, config, callback) {
                    var self = this;
-                   $.fn.dataTable.ext.buttons.copyHtml5.action.call(self, e, dt, node, config);
+                   $.fn.dataTable.ext.buttons.copyHtml5.action.call(self, e, dt, node, config, callback);
                    var $btn = $(node);
                    var originalText = $btn.html();
                    $btn.html(checkIcon + ' Copied!');
@@ -1596,6 +1573,7 @@ We use all the classes available in the dataset.</p>
    });
  </script><div class="toctree-wrapper compound">
 </div>
+</section>
 </section>
 
 
@@ -1622,7 +1600,7 @@ We use all the classes available in the dataset.</p>
        title="next page">
       <div class="prev-next-info">
         <p class="prev-next-subtitle">next</p>
-        <p class="prev-next-title">Data Summary</p>
+        <p class="prev-next-title">EEG dataset catalog</p>
       </div>
       <i class="fa-solid fa-angle-right"></i>
     </a>

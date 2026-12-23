@@ -6,17 +6,14 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
-    <link rel="moabb icon" sizes="180x180" href="../../_static/_static/moabb_logo.png" type="image/png">
-    <link rel="icon" href="../../_static/favicon.svg" type="image/svg+xml">
-    <link rel="icon" sizes="144x144" href="../../_static/favicon-144.png" type="image/png">
-    <link rel="mask-icon" href="../../_static/favicon_mask-icon.svg" color="#222832" type="image/svg+xml">
-    <link rel="apple-touch-icon" sizes="500x500" href="../../_static/favicon-500.png" type="image/png"><meta property="og:title" content="Cross-Subject SSVEP" />
+    <link rel="icon" href="../../_static/moabb_notext.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="../../_static/moabb_logo.png" sizes="821x821" type="image/png"><meta property="og:title" content="Cross-Subject SSVEP" />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://moabb.neurotechx.com/docs/auto_examples/paradigm_examples/plot_cross_subject_ssvep.html" />
 <meta property="og:site_name" content="MOABB - Mother of all BCI Benchmarks" />
 <meta property="og:description" content="This example shows how to perform a cross-subject analysis on an SSVEP dataset. We will compare four pipelines : Riemannian Geometry, CCA, TRCA, MsetCCA. We will use the SSVEP paradigm, which uses ..." />
 <meta property="og:image" content="https://moabb.neurotechx.com/docs/_static/moabb_og_card.png" />
-<meta property="og:image:alt" content="MOABB - Mother of all BCI Benchmarks: 158 open EEG datasets for reproducible BCI research" />
+<meta property="og:image:alt" content="MOABB – reproducible EEG and BCI benchmarking in Python" />
 <meta name="description" content="This example shows how to perform a cross-subject analysis on an SSVEP dataset. We will compare four pipelines : Riemannian Geometry, CCA, TRCA, MsetCCA. We will use the SSVEP paradigm, which uses ..." />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:site" content="@NeuroTechX" />
@@ -50,14 +47,7 @@
     <link rel="stylesheet" type="text/css" href="../../_static/sg_gallery-dataframe.css?v=2082cf3c" />
     <link rel="stylesheet" type="text/css" href="../../_static/sg_gallery-rendered-html.css?v=1277b6f3" />
     <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=6a604523" />
-    <link rel="stylesheet" type="text/css" href="../../_static/css/custom.css?v=d694e5f0" />
-    <link rel="stylesheet" type="text/css" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&display=swap" />
-    <link rel="stylesheet" type="text/css" href="../../_static/css/macro-table.css?v=4c18d17a" />
-    <link rel="stylesheet" type="text/css" href="https://cdn.datatables.net/2.2.0/css/dataTables.dataTables.css" />
-    <link rel="stylesheet" type="text/css" href="https://cdn.datatables.net/buttons/3.2.6/css/buttons.dataTables.css" />
-    <link rel="stylesheet" type="text/css" href="https://cdn.datatables.net/searchpanes/2.3.5/css/searchPanes.dataTables.css" />
-    <link rel="stylesheet" type="text/css" href="https://cdn.datatables.net/select/3.1.3/css/select.dataTables.css" />
-    <link rel="stylesheet" type="text/css" href="https://cdn.datatables.net/fixedheader/4.0.6/css/fixedHeader.dataTables.css" />
+    <link rel="stylesheet" type="text/css" href="../../_static/css/custom.css?v=b0f9a19f" />
   
   <!-- So that users can add custom icons -->
   <script defer src="../../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
@@ -100,24 +90,15 @@
             true;
         </script>
     <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
-    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
-    <script src="https://cdn.datatables.net/2.2.0/js/dataTables.js"></script>
-    <script src="https://cdn.datatables.net/buttons/3.2.6/js/dataTables.buttons.js"></script>
-    <script src="https://cdn.datatables.net/buttons/3.2.6/js/buttons.html5.js"></script>
-    <script src="https://cdn.datatables.net/buttons/3.2.6/js/buttons.colVis.js"></script>
-    <script src="https://cdn.datatables.net/buttons/3.2.6/js/buttons.print.js"></script>
-    <script src="https://cdn.datatables.net/select/3.1.3/js/dataTables.select.js"></script>
-    <script src="https://cdn.datatables.net/searchpanes/2.3.5/js/dataTables.searchPanes.js"></script>
-    <script src="https://cdn.datatables.net/searchpanes/2.3.5/js/searchPanes.dataTables.js"></script>
-    <script src="https://cdn.datatables.net/fixedheader/4.0.6/js/dataTables.fixedHeader.js"></script>
-    <script src="../../_static/js/sortable-numeric.js?v=9b328e85"></script>
-    <script src="../../_static/js/section-nav-hierarchy.js?v=c53969c2"></script>
-    <script src="../../_static/js/macro-table.js?v=c799a707"></script>
+    <script src="../../_static/js/section-nav-hierarchy.js?v=530382ea"></script>
     <link rel="canonical" href="https://moabb.neurotechx.com/docs/auto_examples/paradigm_examples/plot_cross_subject_ssvep.html" />
     <link rel="index" title="Index" href="../../genindex.html" />
     <link rel="search" title="Search" href="../../search.html" />
     <link rel="next" title="Changing epoch size in P300 VR dataset" href="plot_vr_pc_p300_different_epoch_size.html" />
     <link rel="prev" title="Cross-Session on Multiple Datasets" href="plot_cross_session_multiple_datasets.html" />
+    
+    <meta name="robots" content="noindex,follow">
+    
     
     
 
@@ -132,7 +113,7 @@
           "@type": "ListItem",
           "position": 1,
           "name": "MOABB",
-          "item": "https://moabb.neurotechx.com/docs/"
+          "item": "https://moabb.neurotechx.com/docs/index.html"
         },
         {
           "@type": "ListItem",
@@ -213,7 +194,7 @@
   </button>
   
   
-  <div class="col-lg-3 navbar-header-items__start">
+  <div class=" navbar-header-items__start">
     
       <div class="navbar-item">
 
@@ -238,7 +219,7 @@
     
   </div>
   
-  <div class="col-lg-9 navbar-header-items">
+  <div class=" navbar-header-items">
     
     <div class="me-auto navbar-header-items__center">
       
@@ -248,7 +229,7 @@
     
 <li class="nav-item ">
   <a class="nav-link nav-internal" href="../../paper_results.html">
-    The largest EEG benchmark
+    Benchmark
   </a>
 </li>
 
@@ -432,7 +413,7 @@
     
 <li class="nav-item ">
   <a class="nav-link nav-internal" href="../../paper_results.html">
-    The largest EEG benchmark
+    Benchmark
   </a>
 </li>
 
@@ -626,7 +607,7 @@
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../learning_curve/index.html">Evaluation with learning curve</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../learning_curve/noplot_learning_curve_p300.html">Within Session P300 with Learning Curve</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../learning_curve/noplot_learning_curve_p300.html">Within-session P300 learning curves with time-decoupled LDA</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../learning_curve/plot_learning_curve_motor_imagery.html">Within Session Motor Imagery with Learning Curve</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../learning_curve/plot_learning_curve_p300.html">Within Session P300 with Learning Curve</a></li>
 </ul>
@@ -810,65 +791,163 @@ be overwritten if necessary.</p>
 </span><span class="p">)</span><span class="w">
 </span><a class="sphx-glr-backref-module-pandas sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://pandas.pydata.org/pandas-docs/stable/reference/api/pandas.DataFrame.html#pandas.DataFrame" title="pandas.DataFrame"><span class="n">results</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-moabb-evaluations-base sphx-glr-backref-type-py-method reference internal" href="../../generated/moabb.evaluations.base.BaseEvaluation.html#moabb.evaluations.base.BaseEvaluation.process" title="moabb.evaluations.base.BaseEvaluation.process"><span class="n">evaluation</span><span class="o">.</span><span class="n">process</span></a><span class="p">(</span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="dict"><span class="n">pipelines</span></a><span class="p">)</span><span class="w">
 </span></pre></div></div>
-<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>This is nemar-py 0.3.3.
+<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>This is nemar-py 0.4.0.
 Preparing to download nm000123 from https://data.nemar.org/
 Retrieving 18 of 247 manifest files (16 concurrent downloads).
 All selected files already exist locally.
 Finished downloading nm000123 v1.0.3.
-This is nemar-py 0.3.3.
+This is nemar-py 0.4.0.
 Preparing to download nm000123 from https://data.nemar.org/
 Retrieving 18 of 247 manifest files (16 concurrent downloads).
 All selected files already exist locally.
 Finished downloading nm000123 v1.0.3.
-This is nemar-py 0.3.3.
+This is nemar-py 0.4.0.
 Preparing to download nm000123 from https://data.nemar.org/
 Retrieving 18 of 247 manifest files (16 concurrent downloads).
-All selected files already exist locally.
+
+S3:   0%|          | 0.00/3.75M [00:00&lt;?, ?B/s]
+S3:  27%|██▋       | 1.00M/3.75M [00:00&lt;00:01, 1.83MB/s]
+S3: 100%|██████████| 3.75M/3.75M [00:00&lt;00:00, 6.20MB/s]
+
+Overall:   0%|          | 0.00/7.63k [00:00&lt;?, ?B/s]
+Overall:   7%|▋         | 560/7.63k [00:00&lt;00:01, 3.86kB/s]
+Overall:  37%|███▋      | 2.79k/7.63k [00:00&lt;00:00, 4.99kB/s]
+Overall:  52%|█████▏    | 3.95k/7.63k [00:00&lt;00:00, 6.41kB/s]
+Overall:  69%|██████▉   | 5.28k/7.63k [00:00&lt;00:00, 5.48kB/s]
+Overall:  69%|██████▉   | 5.28k/7.63k [00:00&lt;00:00, 5.45kB/s]
 Finished downloading nm000123 v1.0.3.
-This is nemar-py 0.3.3.
+This is nemar-py 0.4.0.
 Preparing to download nm000123 from https://data.nemar.org/
 Retrieving 18 of 247 manifest files (16 concurrent downloads).
-All selected files already exist locally.
+
+S3:   0%|          | 0.00/3.71M [00:00&lt;?, ?B/s]
+S3:  27%|██▋       | 1.00M/3.71M [00:00&lt;00:01, 1.82MB/s]
+S3: 100%|██████████| 3.71M/3.71M [00:00&lt;00:00, 5.94MB/s]
+
+Overall:   0%|          | 0.00/7.63k [00:00&lt;?, ?B/s]
+Overall:   1%|          | 72.0/7.63k [00:00&lt;00:14, 524B/s]
+Overall:  60%|██████    | 4.60k/7.63k [00:00&lt;00:00, 9.05kB/s]
+Overall:  69%|██████▉   | 5.28k/7.63k [00:00&lt;00:00, 8.27kB/s]
 Finished downloading nm000123 v1.0.3.
-This is nemar-py 0.3.3.
+This is nemar-py 0.4.0.
 Preparing to download nm000123 from https://data.nemar.org/
 Retrieving 18 of 247 manifest files (16 concurrent downloads).
-All selected files already exist locally.
+
+S3:   0%|          | 0.00/3.91M [00:00&lt;?, ?B/s]
+S3:  26%|██▌       | 1.00M/3.91M [00:00&lt;00:01, 1.78MB/s]
+S3: 100%|██████████| 3.91M/3.91M [00:00&lt;00:00, 6.15MB/s]
+
+Overall:   0%|          | 0.00/7.63k [00:00&lt;?, ?B/s]
+Overall:   7%|▋         | 560/7.63k [00:00&lt;00:01, 3.96kB/s]
+Overall:  36%|███▋      | 2.78k/7.63k [00:00&lt;00:01, 4.84kB/s]
+Overall:  52%|█████▏    | 3.94k/7.63k [00:00&lt;00:00, 4.80kB/s]
+Overall:  69%|██████▉   | 5.28k/7.63k [00:01&lt;00:00, 5.48kB/s]
+Overall:  69%|██████▉   | 5.28k/7.63k [00:01&lt;00:00, 5.18kB/s]
 Finished downloading nm000123 v1.0.3.
-This is nemar-py 0.3.3.
+This is nemar-py 0.4.0.
 Preparing to download nm000123 from https://data.nemar.org/
 Retrieving 18 of 247 manifest files (16 concurrent downloads).
-All selected files already exist locally.
+
+S3:   0%|          | 0.00/4.29M [00:00&lt;?, ?B/s]
+S3:  23%|██▎       | 1.00M/4.29M [00:00&lt;00:01, 1.90MB/s]
+S3: 100%|██████████| 4.29M/4.29M [00:00&lt;00:00, 7.21MB/s]
+
+Overall:   0%|          | 0.00/7.65k [00:00&lt;?, ?B/s]
+Overall:   2%|▏         | 159/7.65k [00:00&lt;00:06, 1.11kB/s]
+Overall:  54%|█████▍    | 4.14k/7.65k [00:00&lt;00:00, 8.39kB/s]
+Overall:  69%|██████▉   | 5.30k/7.65k [00:01&lt;00:00, 5.03kB/s]
+Overall:  69%|██████▉   | 5.30k/7.65k [00:01&lt;00:00, 5.35kB/s]
 Finished downloading nm000123 v1.0.3.
-This is nemar-py 0.3.3.
+This is nemar-py 0.4.0.
 Preparing to download nm000123 from https://data.nemar.org/
 Retrieving 24 of 247 manifest files (16 concurrent downloads).
-All selected files already exist locally.
+
+S3:   0%|          | 0.00/6.17M [00:00&lt;?, ?B/s]
+S3:  16%|█▌        | 1.00M/6.17M [00:00&lt;00:02, 1.84MB/s]
+S3: 100%|██████████| 6.17M/6.17M [00:00&lt;00:00, 10.2MB/s]
+
+Overall:   0%|          | 0.00/11.3k [00:00&lt;?, ?B/s]
+Overall:   7%|▋         | 806/11.3k [00:00&lt;00:01, 5.63kB/s]
+Overall:  40%|███▉      | 4.51k/11.3k [00:00&lt;00:00, 7.00kB/s]
+Overall:  51%|█████▏    | 5.83k/11.3k [00:00&lt;00:00, 7.46kB/s]
+Overall:  69%|██████▉   | 7.84k/11.3k [00:00&lt;00:00, 8.83kB/s]
 Finished downloading nm000123 v1.0.3.
-This is nemar-py 0.3.3.
+This is nemar-py 0.4.0.
 Preparing to download nm000123 from https://data.nemar.org/
 Retrieving 18 of 247 manifest files (16 concurrent downloads).
-All selected files already exist locally.
+
+S3:   0%|          | 0.00/4.64M [00:00&lt;?, ?B/s]
+S3:  22%|██▏       | 1.00M/4.64M [00:00&lt;00:01, 1.95MB/s]
+S3: 100%|██████████| 4.64M/4.64M [00:00&lt;00:00, 7.84MB/s]
+
+Overall:   0%|          | 0.00/7.63k [00:00&lt;?, ?B/s]
+Overall:   7%|▋         | 563/7.63k [00:00&lt;00:01, 4.02kB/s]
+Overall:  52%|█████▏    | 3.96k/7.63k [00:00&lt;00:00, 6.89kB/s]
+Overall:  69%|██████▉   | 5.29k/7.63k [00:00&lt;00:00, 6.23kB/s]
+Overall:  69%|██████▉   | 5.29k/7.63k [00:00&lt;00:00, 6.24kB/s]
 Finished downloading nm000123 v1.0.3.
-This is nemar-py 0.3.3.
+This is nemar-py 0.4.0.
 Preparing to download nm000123 from https://data.nemar.org/
 Retrieving 18 of 247 manifest files (16 concurrent downloads).
-All selected files already exist locally.
+
+S3:   0%|          | 0.00/4.65M [00:00&lt;?, ?B/s]
+S3:  21%|██▏       | 1.00M/4.65M [00:00&lt;00:02, 1.85MB/s]
+S3: 100%|██████████| 4.65M/4.65M [00:00&lt;00:00, 8.97MB/s]
+S3: 100%|██████████| 4.65M/4.65M [00:00&lt;00:00, 7.18MB/s]
+
+Overall:   0%|          | 0.00/7.64k [00:00&lt;?, ?B/s]
+Overall:   1%|          | 72.0/7.64k [00:00&lt;00:15, 501B/s]
+Overall:  17%|█▋        | 1.32k/7.64k [00:00&lt;00:01, 4.35kB/s]
+Overall:  52%|█████▏    | 3.96k/7.64k [00:00&lt;00:00, 7.24kB/s]
+Overall:  69%|██████▉   | 5.29k/7.64k [00:01&lt;00:00, 5.20kB/s]
+Overall:  69%|██████▉   | 5.29k/7.64k [00:01&lt;00:00, 5.21kB/s]
 Finished downloading nm000123 v1.0.3.
-This is nemar-py 0.3.3.
+This is nemar-py 0.4.0.
 Preparing to download nm000123 from https://data.nemar.org/
 Retrieving 30 of 247 manifest files (16 concurrent downloads).
-All selected files already exist locally.
+
+S3:   0%|          | 0.00/10.5M [00:00&lt;?, ?B/s]
+S3:  10%|▉         | 1.00M/10.5M [00:00&lt;00:05, 1.95MB/s]
+S3:  74%|███████▍  | 7.72M/10.5M [00:00&lt;00:00, 16.0MB/s]
+S3: 100%|██████████| 10.5M/10.5M [00:00&lt;00:00, 16.4MB/s]
+
+Overall:   0%|          | 0.00/15.1k [00:00&lt;?, ?B/s]
+Overall:   4%|▎         | 560/15.1k [00:00&lt;00:03, 4.22kB/s]
+Overall:  31%|███       | 4.62k/15.1k [00:00&lt;00:00, 21.2kB/s]
+Overall:  48%|████▊     | 7.25k/15.1k [00:00&lt;00:00, 11.6kB/s]
+Overall:  58%|█████▊    | 8.79k/15.1k [00:00&lt;00:00, 7.87kB/s]
+Overall:  69%|██████▉   | 10.4k/15.1k [00:01&lt;00:00, 8.87kB/s]
+Overall:  69%|██████▉   | 10.4k/15.1k [00:01&lt;00:00, 9.58kB/s]
 Finished downloading nm000123 v1.0.3.
-This is nemar-py 0.3.3.
+This is nemar-py 0.4.0.
 Preparing to download nm000123 from https://data.nemar.org/
 Retrieving 18 of 247 manifest files (16 concurrent downloads).
-All selected files already exist locally.
+
+S3:   0%|          | 0.00/4.66M [00:00&lt;?, ?B/s]
+S3:  21%|██▏       | 1.00M/4.66M [00:00&lt;00:02, 1.84MB/s]
+S3: 100%|██████████| 4.66M/4.66M [00:00&lt;00:00, 7.75MB/s]
+
+Overall:   0%|          | 0.00/7.63k [00:00&lt;?, ?B/s]
+Overall:   7%|▋         | 563/7.63k [00:00&lt;00:01, 4.12kB/s]
+Overall:  52%|█████▏    | 3.96k/7.63k [00:00&lt;00:00, 6.40kB/s]
+Overall:  69%|██████▉   | 5.29k/7.63k [00:01&lt;00:00, 4.95kB/s]
+Overall:  69%|██████▉   | 5.29k/7.63k [00:01&lt;00:00, 5.16kB/s]
 Finished downloading nm000123 v1.0.3.
-This is nemar-py 0.3.3.
+This is nemar-py 0.4.0.
 Preparing to download nm000123 from https://data.nemar.org/
 Retrieving 36 of 247 manifest files (16 concurrent downloads).
-All selected files already exist locally.
+
+S3:   0%|          | 0.00/18.8M [00:00&lt;?, ?B/s]
+S3:   5%|▌         | 1.00M/18.8M [00:00&lt;00:10, 1.85MB/s]
+S3:  55%|█████▌    | 10.4M/18.8M [00:00&lt;00:00, 20.7MB/s]
+S3:  95%|█████████▌| 17.9M/18.8M [00:00&lt;00:00, 31.3MB/s]
+S3: 100%|██████████| 18.8M/18.8M [00:00&lt;00:00, 24.2MB/s]
+
+Overall:   0%|          | 0.00/18.8k [00:00&lt;?, ?B/s]
+Overall:   3%|▎         | 554/18.8k [00:00&lt;00:04, 4.28kB/s]
+Overall:  35%|███▍      | 6.50k/18.8k [00:00&lt;00:00, 28.3kB/s]
+Overall:  55%|█████▍    | 10.3k/18.8k [00:00&lt;00:00, 30.1kB/s]
+Overall:  69%|██████▉   | 13.1k/18.8k [00:00&lt;00:00, 15.6kB/s]
 Finished downloading nm000123 v1.0.3.
 </pre></div>
 </div>
@@ -879,62 +958,62 @@ stimulation frequency values of events.</p>
 </span><span class="p">)</span><span class="w">
 </span><a class="sphx-glr-backref-module-pandas sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://pandas.pydata.org/pandas-docs/stable/reference/api/pandas.DataFrame.html#pandas.DataFrame" title="pandas.DataFrame"><span class="n">results_fb</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-moabb-evaluations-base sphx-glr-backref-type-py-method reference internal" href="../../generated/moabb.evaluations.base.BaseEvaluation.html#moabb.evaluations.base.BaseEvaluation.process" title="moabb.evaluations.base.BaseEvaluation.process"><span class="n">evaluation_fb</span><span class="o">.</span><span class="n">process</span></a><span class="p">(</span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="dict"><span class="n">pipelines_fb</span></a><span class="p">)</span><span class="w">
 </span></pre></div></div>
-<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>This is nemar-py 0.3.3.
+<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>This is nemar-py 0.4.0.
 Preparing to download nm000123 from https://data.nemar.org/
 Retrieving 18 of 247 manifest files (16 concurrent downloads).
 All selected files already exist locally.
 Finished downloading nm000123 v1.0.3.
-This is nemar-py 0.3.3.
+This is nemar-py 0.4.0.
 Preparing to download nm000123 from https://data.nemar.org/
 Retrieving 18 of 247 manifest files (16 concurrent downloads).
 All selected files already exist locally.
 Finished downloading nm000123 v1.0.3.
-This is nemar-py 0.3.3.
+This is nemar-py 0.4.0.
 Preparing to download nm000123 from https://data.nemar.org/
 Retrieving 18 of 247 manifest files (16 concurrent downloads).
 All selected files already exist locally.
 Finished downloading nm000123 v1.0.3.
-This is nemar-py 0.3.3.
+This is nemar-py 0.4.0.
 Preparing to download nm000123 from https://data.nemar.org/
 Retrieving 18 of 247 manifest files (16 concurrent downloads).
 All selected files already exist locally.
 Finished downloading nm000123 v1.0.3.
-This is nemar-py 0.3.3.
+This is nemar-py 0.4.0.
 Preparing to download nm000123 from https://data.nemar.org/
 Retrieving 18 of 247 manifest files (16 concurrent downloads).
 All selected files already exist locally.
 Finished downloading nm000123 v1.0.3.
-This is nemar-py 0.3.3.
+This is nemar-py 0.4.0.
 Preparing to download nm000123 from https://data.nemar.org/
 Retrieving 18 of 247 manifest files (16 concurrent downloads).
 All selected files already exist locally.
 Finished downloading nm000123 v1.0.3.
-This is nemar-py 0.3.3.
+This is nemar-py 0.4.0.
 Preparing to download nm000123 from https://data.nemar.org/
 Retrieving 24 of 247 manifest files (16 concurrent downloads).
 All selected files already exist locally.
 Finished downloading nm000123 v1.0.3.
-This is nemar-py 0.3.3.
+This is nemar-py 0.4.0.
 Preparing to download nm000123 from https://data.nemar.org/
 Retrieving 18 of 247 manifest files (16 concurrent downloads).
 All selected files already exist locally.
 Finished downloading nm000123 v1.0.3.
-This is nemar-py 0.3.3.
+This is nemar-py 0.4.0.
 Preparing to download nm000123 from https://data.nemar.org/
 Retrieving 18 of 247 manifest files (16 concurrent downloads).
 All selected files already exist locally.
 Finished downloading nm000123 v1.0.3.
-This is nemar-py 0.3.3.
+This is nemar-py 0.4.0.
 Preparing to download nm000123 from https://data.nemar.org/
 Retrieving 30 of 247 manifest files (16 concurrent downloads).
 All selected files already exist locally.
 Finished downloading nm000123 v1.0.3.
-This is nemar-py 0.3.3.
+This is nemar-py 0.4.0.
 Preparing to download nm000123 from https://data.nemar.org/
 Retrieving 18 of 247 manifest files (16 concurrent downloads).
 All selected files already exist locally.
 Finished downloading nm000123 v1.0.3.
-This is nemar-py 0.3.3.
+This is nemar-py 0.4.0.
 Preparing to download nm000123 from https://data.nemar.org/
 Retrieving 36 of 247 manifest files (16 concurrent downloads).
 All selected files already exist locally.
@@ -947,62 +1026,62 @@ Finished downloading nm000123 v1.0.3.
 </span><span class="p">)</span><span class="w">
 </span><a class="sphx-glr-backref-module-pandas sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://pandas.pydata.org/pandas-docs/stable/reference/api/pandas.DataFrame.html#pandas.DataFrame" title="pandas.DataFrame"><span class="n">results_TRCA</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-moabb-evaluations-base sphx-glr-backref-type-py-method reference internal" href="../../generated/moabb.evaluations.base.BaseEvaluation.html#moabb.evaluations.base.BaseEvaluation.process" title="moabb.evaluations.base.BaseEvaluation.process"><span class="n">evaluation_TRCA</span><span class="o">.</span><span class="n">process</span></a><span class="p">(</span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="dict"><span class="n">pipelines_TRCA</span></a><span class="p">)</span><span class="w">
 </span></pre></div></div>
-<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>This is nemar-py 0.3.3.
+<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>This is nemar-py 0.4.0.
 Preparing to download nm000123 from https://data.nemar.org/
 Retrieving 18 of 247 manifest files (16 concurrent downloads).
 All selected files already exist locally.
 Finished downloading nm000123 v1.0.3.
-This is nemar-py 0.3.3.
+This is nemar-py 0.4.0.
 Preparing to download nm000123 from https://data.nemar.org/
 Retrieving 18 of 247 manifest files (16 concurrent downloads).
 All selected files already exist locally.
 Finished downloading nm000123 v1.0.3.
-This is nemar-py 0.3.3.
+This is nemar-py 0.4.0.
 Preparing to download nm000123 from https://data.nemar.org/
 Retrieving 18 of 247 manifest files (16 concurrent downloads).
 All selected files already exist locally.
 Finished downloading nm000123 v1.0.3.
-This is nemar-py 0.3.3.
+This is nemar-py 0.4.0.
 Preparing to download nm000123 from https://data.nemar.org/
 Retrieving 18 of 247 manifest files (16 concurrent downloads).
 All selected files already exist locally.
 Finished downloading nm000123 v1.0.3.
-This is nemar-py 0.3.3.
+This is nemar-py 0.4.0.
 Preparing to download nm000123 from https://data.nemar.org/
 Retrieving 18 of 247 manifest files (16 concurrent downloads).
 All selected files already exist locally.
 Finished downloading nm000123 v1.0.3.
-This is nemar-py 0.3.3.
+This is nemar-py 0.4.0.
 Preparing to download nm000123 from https://data.nemar.org/
 Retrieving 18 of 247 manifest files (16 concurrent downloads).
 All selected files already exist locally.
 Finished downloading nm000123 v1.0.3.
-This is nemar-py 0.3.3.
+This is nemar-py 0.4.0.
 Preparing to download nm000123 from https://data.nemar.org/
 Retrieving 24 of 247 manifest files (16 concurrent downloads).
 All selected files already exist locally.
 Finished downloading nm000123 v1.0.3.
-This is nemar-py 0.3.3.
+This is nemar-py 0.4.0.
 Preparing to download nm000123 from https://data.nemar.org/
 Retrieving 18 of 247 manifest files (16 concurrent downloads).
 All selected files already exist locally.
 Finished downloading nm000123 v1.0.3.
-This is nemar-py 0.3.3.
+This is nemar-py 0.4.0.
 Preparing to download nm000123 from https://data.nemar.org/
 Retrieving 18 of 247 manifest files (16 concurrent downloads).
 All selected files already exist locally.
 Finished downloading nm000123 v1.0.3.
-This is nemar-py 0.3.3.
+This is nemar-py 0.4.0.
 Preparing to download nm000123 from https://data.nemar.org/
 Retrieving 30 of 247 manifest files (16 concurrent downloads).
 All selected files already exist locally.
 Finished downloading nm000123 v1.0.3.
-This is nemar-py 0.3.3.
+This is nemar-py 0.4.0.
 Preparing to download nm000123 from https://data.nemar.org/
 Retrieving 18 of 247 manifest files (16 concurrent downloads).
 All selected files already exist locally.
 Finished downloading nm000123 v1.0.3.
-This is nemar-py 0.3.3.
+This is nemar-py 0.4.0.
 Preparing to download nm000123 from https://data.nemar.org/
 Retrieving 36 of 247 manifest files (16 concurrent downloads).
 All selected files already exist locally.
@@ -1015,62 +1094,62 @@ Finished downloading nm000123 v1.0.3.
 </span><span class="p">)</span><span class="w">
 </span><a class="sphx-glr-backref-module-pandas sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://pandas.pydata.org/pandas-docs/stable/reference/api/pandas.DataFrame.html#pandas.DataFrame" title="pandas.DataFrame"><span class="n">results_MSET_CCA</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-moabb-evaluations-base sphx-glr-backref-type-py-method reference internal" href="../../generated/moabb.evaluations.base.BaseEvaluation.html#moabb.evaluations.base.BaseEvaluation.process" title="moabb.evaluations.base.BaseEvaluation.process"><span class="n">evaluation_MSET_CCA</span><span class="o">.</span><span class="n">process</span></a><span class="p">(</span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="dict"><span class="n">pipelines_MSET_CCA</span></a><span class="p">)</span><span class="w">
 </span></pre></div></div>
-<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>This is nemar-py 0.3.3.
+<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>This is nemar-py 0.4.0.
 Preparing to download nm000123 from https://data.nemar.org/
 Retrieving 18 of 247 manifest files (16 concurrent downloads).
 All selected files already exist locally.
 Finished downloading nm000123 v1.0.3.
-This is nemar-py 0.3.3.
+This is nemar-py 0.4.0.
 Preparing to download nm000123 from https://data.nemar.org/
 Retrieving 18 of 247 manifest files (16 concurrent downloads).
 All selected files already exist locally.
 Finished downloading nm000123 v1.0.3.
-This is nemar-py 0.3.3.
+This is nemar-py 0.4.0.
 Preparing to download nm000123 from https://data.nemar.org/
 Retrieving 18 of 247 manifest files (16 concurrent downloads).
 All selected files already exist locally.
 Finished downloading nm000123 v1.0.3.
-This is nemar-py 0.3.3.
+This is nemar-py 0.4.0.
 Preparing to download nm000123 from https://data.nemar.org/
 Retrieving 18 of 247 manifest files (16 concurrent downloads).
 All selected files already exist locally.
 Finished downloading nm000123 v1.0.3.
-This is nemar-py 0.3.3.
+This is nemar-py 0.4.0.
 Preparing to download nm000123 from https://data.nemar.org/
 Retrieving 18 of 247 manifest files (16 concurrent downloads).
 All selected files already exist locally.
 Finished downloading nm000123 v1.0.3.
-This is nemar-py 0.3.3.
+This is nemar-py 0.4.0.
 Preparing to download nm000123 from https://data.nemar.org/
 Retrieving 18 of 247 manifest files (16 concurrent downloads).
 All selected files already exist locally.
 Finished downloading nm000123 v1.0.3.
-This is nemar-py 0.3.3.
+This is nemar-py 0.4.0.
 Preparing to download nm000123 from https://data.nemar.org/
 Retrieving 24 of 247 manifest files (16 concurrent downloads).
 All selected files already exist locally.
 Finished downloading nm000123 v1.0.3.
-This is nemar-py 0.3.3.
+This is nemar-py 0.4.0.
 Preparing to download nm000123 from https://data.nemar.org/
 Retrieving 18 of 247 manifest files (16 concurrent downloads).
 All selected files already exist locally.
 Finished downloading nm000123 v1.0.3.
-This is nemar-py 0.3.3.
+This is nemar-py 0.4.0.
 Preparing to download nm000123 from https://data.nemar.org/
 Retrieving 18 of 247 manifest files (16 concurrent downloads).
 All selected files already exist locally.
 Finished downloading nm000123 v1.0.3.
-This is nemar-py 0.3.3.
+This is nemar-py 0.4.0.
 Preparing to download nm000123 from https://data.nemar.org/
 Retrieving 30 of 247 manifest files (16 concurrent downloads).
 All selected files already exist locally.
 Finished downloading nm000123 v1.0.3.
-This is nemar-py 0.3.3.
+This is nemar-py 0.4.0.
 Preparing to download nm000123 from https://data.nemar.org/
 Retrieving 18 of 247 manifest files (16 concurrent downloads).
 All selected files already exist locally.
 Finished downloading nm000123 v1.0.3.
-This is nemar-py 0.3.3.
+This is nemar-py 0.4.0.
 Preparing to download nm000123 from https://data.nemar.org/
 Retrieving 36 of 247 manifest files (16 concurrent downloads).
 All selected files already exist locally.
@@ -1091,7 +1170,7 @@ of 33.3%.</p>
 </span><a class="sphx-glr-backref-module-matplotlib-figure sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://matplotlib.org/stable/api/_as_gen/matplotlib.figure.Figure.html#matplotlib.figure.Figure" title="matplotlib.figure.Figure"><span class="n">fig</span></a><span class="p">,</span> <a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="dict"><span class="n">_</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-moabb-analysis-plotting sphx-glr-backref-type-py-function reference internal" href="../../generated/moabb.analysis.plotting.score_plot.html#moabb.analysis.plotting.score_plot" title="moabb.analysis.plotting.score_plot"><span class="n">moabb_plt</span><span class="o">.</span><span class="n">score_plot</span></a><span class="p">(</span><a class="sphx-glr-backref-module-pandas sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://pandas.pydata.org/pandas-docs/stable/reference/api/pandas.DataFrame.html#pandas.DataFrame" title="pandas.DataFrame"><span class="n">results</span></a><span class="p">,</span> <span class="n">chance_level</span><span class="o">=</span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="dict"><span class="n">chance_levels</span></a><span class="p">)</span><span class="w">
 </span><a class="sphx-glr-backref-module-matplotlib-pyplot sphx-glr-backref-type-py-function reference external" href="https://matplotlib.org/stable/api/_as_gen/matplotlib.pyplot.show.html#matplotlib.pyplot.show" title="matplotlib.pyplot.show"><span class="n">plt</span><span class="o">.</span><span class="n">show</span></a><span class="p">(</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
-<img src="../../_images/sphx_glr_plot_cross_subject_ssvep_001.png" srcset="../../_images/sphx_glr_plot_cross_subject_ssvep_001.png" alt="plot cross subject ssvep" class = "sphx-glr-single-img"/><p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (1 minutes 10.010 seconds)</p>
+<img src="../../_images/sphx_glr_plot_cross_subject_ssvep_001.png" srcset="../../_images/sphx_glr_plot_cross_subject_ssvep_001.png" alt="plot cross subject ssvep" class = "sphx-glr-single-img"/><p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (1 minutes 41.290 seconds)</p>
 <div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-auto-examples-paradigm-examples-plot-cross-subject-ssvep-py">
 <div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
 <p><a class="reference download internal" download="" href="../../_downloads/a4e70780cba83241d5102b821a19c363/plot_cross_subject_ssvep.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">plot_cross_subject_ssvep.ipynb</span></code></a></p>
