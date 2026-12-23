@@ -605,6 +605,7 @@
 <ul class="simple">
 <li><p>Fix adding results to an existing file when the extra columns have changed: values were stored by position, so they could land under another column’s name; they are now matched by name (<a class="reference external" href="https://github.com/NeuroTechX/moabb/issues/1371">#1371</a> by <a class="reference external" href="https://github.com/bkowshik">Bhargav Kowshik</a>).</p></li>
 <li><p>Fix <code class="docutils literal notranslate"><span class="pre">moabb.analysis.plotting.codecarbon_plot</span></code> leaving the accuracy vs emissions subplot empty when <code class="docutils literal notranslate"><span class="pre">include_power_vs_score=True</span></code> is passed without <code class="docutils literal notranslate"><span class="pre">include_efficiency</span></code> (<a class="reference external" href="https://github.com/NeuroTechX/moabb/issues/1449">#1449</a>).</p></li>
+<li><p>Fix the per-subject figure of <code class="docutils literal notranslate"><span class="pre">moabb.analysis.neural_signatures.generate_neural_signature</span></code> being empty for cognitive datasets: it looked up PSD data while cognitive signatures store ERD/ERS time-frequency data, as motor imagery does (<a class="reference external" href="https://github.com/NeuroTechX/moabb/issues/1451">#1451</a>).</p></li>
 </ul>
 </section>
 </section>
