@@ -229,6 +229,18 @@ def test_plot_critical_difference_rejects_mixed_learning_curve_sizes():
         plot_critical_difference(data)
 
 
+def test_plot_critical_difference_compares_one_requested_learning_curve_size():
+    # D0 has fewer trials, so the requested 64 is clipped to 32 there.
+    data = _make_df(pipelines=("P0", "P1", "P2"))
+    data["data_size"] = np.where(data["dataset"] == "D0", 32, 64)
+    data["data_size_value"] = 64
+    plt.close(plot_critical_difference(data))
+
+    data["data_size_value"] = data["data_size"]
+    with pytest.raises(ValueError, match="single data_size_value"):
+        plot_critical_difference(data)
+
+
 def test_plot_critical_difference_requires_three_pipelines():
     data = _make_df(pipelines=("P0", "P1"))
     with pytest.raises(ValueError, match="At least three pipelines"):
@@ -365,3 +377,30 @@ def test_dataset_bubble_plot_is_reproducible():
     plt.close(fig2)
 
     np.testing.assert_array_equal(image1, image2)
+
+
+@pytest.mark.parametrize("include_efficiency", [False, True])
+def test_codecarbon_plot_draws_requested_scatter(include_efficiency):
+    from moabb.analysis.plotting import codecarbon_plot
+
+    data = pd.DataFrame(
+        {
+            "dataset": ["D", "D"],
+            "pipeline": ["A", "B"],
+            "subject": [1, 1],
+            "score": [0.8, 0.6],
+            "carbon_emission": [0.01, 0.02],
+        }
+    )
+    fig = codecarbon_plot(
+        data, include_efficiency=include_efficiency, include_power_vs_score=True
+    )
+    try:
+        assert len(fig.axes) == 2 + include_efficiency
+        if include_efficiency:
+            assert len(fig.axes[1].patches) == 2
+            assert not fig.axes[1].collections
+        offsets = np.vstack([c.get_offsets() for c in fig.axes[-1].collections])
+        np.testing.assert_allclose(offsets, [[0.01, 0.8], [0.02, 0.6]])
+    finally:
+        plt.close(fig)

@@ -1,5 +1,6 @@
 import unittest
 
+import mne
 import numpy as np
 import pytest
 from pyriemann.estimation import Covariances
@@ -386,7 +387,8 @@ def test_tdca_within_class_scatter(ssvep_epochs_data, monkeypatch):
     model = SSVEP_TDCA(n_fbands=1, n_delay=3)
     monkeypatch.setattr(classification, "filterbank", lambda X, *args: X)
     trials = model._augment_data(epochs.get_data(copy=False))
-    expected = 1e-6 * np.eye(trials.shape[1])
+    reg = 1e-6 * np.einsum("tcs,tcs->", trials, trials) / trials.shape[1]
+    expected = reg * np.eye(trials.shape[1])
     for label in np.unique(labels):
         group = trials[labels == label]
         centered = group - group.mean(axis=0)
@@ -395,11 +397,44 @@ def test_tdca_within_class_scatter(ssvep_epochs_data, monkeypatch):
     eig = linalg.eig
 
     def check_scatter(between, within, **kwargs):
-        np.testing.assert_allclose(within, expected, rtol=1e-10, atol=1e-15)
+        np.testing.assert_allclose(within, expected, rtol=1e-10, atol=1e-10 * reg)
         return eig(between, within, **kwargs)
 
     monkeypatch.setattr(classification.linalg, "eig", check_scatter)
     model.fit(epochs, labels)
+
+
+def _correlated_noise_ssvep(n_trials, scale, seed):
+    """Three-class SSVEP trials under strong noise shared by the channels."""
+    freqs, sfreq, n_channels, n_times = ("9", "11", "13"), 128.0, 6, 128
+    rng = np.random.RandomState(0)
+    noise_mixing, pattern = 8 * rng.randn(n_channels, 2), rng.randn(n_channels, 1)
+    rng = np.random.RandomState(seed)
+    y = np.array([freqs[i % len(freqs)] for i in range(n_trials)])
+    phases = 2 * np.pi * np.outer(y.astype(float), np.arange(n_times) / sfreq)
+    X = noise_mixing @ rng.randn(n_trials, 2, n_times)
+    X += 2 * rng.randn(n_trials, n_channels, n_times) + pattern * np.sin(phases)[:, None]
+    event_id = {freq: code for code, freq in enumerate(freqs, start=1)}
+    events = np.zeros((n_trials, 3), dtype=int)
+    events[:, 0] = np.arange(n_trials) * n_times
+    events[:, 2] = [event_id[label] for label in y]
+    info = mne.create_info(n_channels, sfreq, "eeg")
+    return mne.EpochsArray(
+        X * scale, info, events=events, event_id=event_id, verbose="error"
+    ), y
+
+
+@pytest.mark.parametrize("n_train", [18, 3])
+def test_tdca_does_not_depend_on_units(n_train):
+    probas = []
+    for scale in (1e-6, 1.0):  # microvolts stored in volts, as MNE does, or not
+        X_train, y_train = _correlated_noise_ssvep(n_train, scale, seed=1)
+        X_test, y_test = _correlated_noise_ssvep(60, scale, seed=2)
+        clf = SSVEP_TDCA(n_fbands=2, n_delay=3).fit(X_train, y_train)
+        probas.append(clf.predict_proba(X_test))
+        if n_train > 3:
+            assert np.mean(np.asarray(clf.predict(X_test)) == y_test) > 0.9
+    np.testing.assert_allclose(probas[0], probas[1], atol=1e-6)
 
 
 class TestSSVEP_TDCA(unittest.TestCase):

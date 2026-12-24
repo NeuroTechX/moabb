@@ -663,9 +663,8 @@ class BaseEvaluation(ABC):
         self.emissions = Emissions(codecarbon_config=codecarbon_config)
         self.n_jobs_data = n_jobs_data
 
-        self.additional_columns = additional_columns
-        if additional_columns is None:
-            self.additional_columns = []
+        # Copy, because columns are added below and the list belongs to the caller.
+        self.additional_columns = list(additional_columns or [])
 
         if self.cv_class is not None and hasattr(self.cv_class, "metadata_columns"):
             for col in self.cv_class.metadata_columns:
@@ -709,7 +708,7 @@ class BaseEvaluation(ABC):
         for dataset in datasets:
             if not (isinstance(dataset, BaseDataset)):
                 raise (ValueError("datasets must only contains dataset instance"))
-        rm, reasons = [], []
+        kept, reasons = [], []
         report = log.warning if user_selected else log.info
         for dataset in datasets:
             valid_for_paradigm = self.paradigm.is_valid(dataset)
@@ -722,13 +721,13 @@ class BaseEvaluation(ABC):
                 reason = self._get_incompatibility_reason(dataset)
                 reasons.append(f"{dataset} not compatible with {eval_type}: {reason}")
             else:
+                kept.append(dataset)
                 continue
             report(f"{reasons[-1]}. Removing this dataset from the list.")
-            rm.append(dataset)
 
-        [datasets.remove(r) for r in rm]
-        if len(datasets) > 0:
-            self.datasets = datasets
+        # A new list, so that the caller can pass theirs to another evaluation.
+        if len(kept) > 0:
+            self.datasets = kept
         else:
             # The per-dataset reasons may have been logged at INFO only.
             raise Exception(
