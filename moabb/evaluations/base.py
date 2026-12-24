@@ -379,17 +379,30 @@ def _evaluate_fold(
     if tracker is not None:
         task_name = str(uuid4())
         tracker.start_task(task_name)
+    fit_failed = False
     t_start = perf_counter()
-    if fit_params:
-        with config_context(enable_metadata_routing=True):
-            cvclf.fit(X[train_idx], y_train, **fit_params)
-    else:
-        cvclf.fit(X[train_idx], y_train)
+    try:
+        if fit_params:
+            with config_context(enable_metadata_routing=True):
+                cvclf.fit(X[train_idx], y_train, **fit_params)
+        else:
+            cvclf.fit(X[train_idx], y_train)
+    except Exception:
+        if error_score == "raise":
+            raise
+        log.warning(
+            "Fitting %s failed, its score is set to %s",
+            pipeline_name,
+            error_score,
+            exc_info=True,
+        )
+        fit_failed = True
     duration = perf_counter() - t_start
     if tracker is not None:
         emissions_data = tracker.stop_task()
         emissions = emissions_data.emissions if emissions_data else math.nan
-    _ensure_fitted(cvclf)
+    if not fit_failed:
+        _ensure_fitted(cvclf)
 
     if tracker is not None:
         tracker.stop()
@@ -403,7 +416,7 @@ def _evaluate_fold(
         if score_per_subject and score_subjects is not None
         else [subject]
     )
-    if hdf5_path is not None and config["save_model"]:
+    if hdf5_path is not None and config["save_model"] and not fit_failed:
         for save_subject in result_subjects:
             model_save_path = _create_save_path(
                 hdf5_path=hdf5_path,
@@ -462,19 +475,22 @@ def _evaluate_fold(
 
     results = []
     for group_idx, group_y, group_subject, group_session in score_groups:
-        is_error = False
+        is_error = fit_failed
         try:
-            if trialwise:
+            if fit_failed:
+                pass
+            elif trialwise:
                 score = _score_trialwise(cvclf, X[group_idx], group_y, scoring)
             else:
                 score = scorer(cvclf, X[group_idx], group_y)
         except ValueError as err:
             if error_score == "raise":
                 raise err
+            is_error = True
+        if is_error:
             # a multi-metric scorer reports one score per metric
             metrics = getattr(scorer, "_scorers", None) or ("score",)
             score = dict.fromkeys(metrics, error_score)
-            is_error = True
 
         res = {
             "time": duration,
