@@ -737,43 +737,43 @@ obtaining a pandas dataframe containing the results of the evaluation.</p>
 </span><span class="p">)</span><span class="w">
 </span><a class="sphx-glr-backref-module-pandas sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://pandas.pydata.org/pandas-docs/stable/reference/api/pandas.DataFrame.html#pandas.DataFrame" title="pandas.DataFrame"><span class="n">results</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-moabb-evaluations-base sphx-glr-backref-type-py-method reference internal" href="../../generated/moabb.evaluations.base.BaseEvaluation.html#moabb.evaluations.base.BaseEvaluation.process" title="moabb.evaluations.base.BaseEvaluation.process"><span class="n">evaluation</span><span class="o">.</span><span class="n">process</span></a><span class="p">(</span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="dict"><span class="n">pipelines</span></a><span class="p">)</span><span class="w">
 </span></pre></div></div>
-<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>[codecarbon WARNING @ 19:25:28] Multiple instances of codecarbon are allowed to run at the same time.
-2026-12-24 19:25:39,381 INFO MainThread moabb.evaluations.base csp+lda | BNCI2014-001 | 3 | 1test: Score 0.996
-2026-12-24 19:25:39,382 INFO MainThread moabb.evaluations.base csp+lda | BNCI2014-001 | 3 | 0train: Score 0.994
-2026-12-24 19:25:39,763 INFO MainThread moabb.evaluations.base tgsp+svm | BNCI2014-001 | 3 | 1test: Score 0.998
-2026-12-24 19:25:39,763 INFO MainThread moabb.evaluations.base tgsp+svm | BNCI2014-001 | 3 | 0train: Score 0.992
-2026-12-24 19:25:40,173 INFO MainThread moabb.evaluations.base MDM | BNCI2014-001 | 3 | 1test: Score 0.991
-2026-12-24 19:25:40,173 INFO MainThread moabb.evaluations.base MDM | BNCI2014-001 | 3 | 0train: Score 0.985
-2026-12-24 19:25:50,082 INFO MainThread moabb.evaluations.base csp+lda | BNCI2014-001 | 2 | 1test: Score 0.673
-2026-12-24 19:25:50,082 INFO MainThread moabb.evaluations.base csp+lda | BNCI2014-001 | 2 | 0train: Score 0.660
-2026-12-24 19:25:50,451 INFO MainThread moabb.evaluations.base tgsp+svm | BNCI2014-001 | 2 | 1test: Score 0.700
-2026-12-24 19:25:50,451 INFO MainThread moabb.evaluations.base tgsp+svm | BNCI2014-001 | 2 | 0train: Score 0.714
-2026-12-24 19:25:50,816 INFO MainThread moabb.evaluations.base MDM | BNCI2014-001 | 2 | 1test: Score 0.539
-2026-12-24 19:25:50,816 INFO MainThread moabb.evaluations.base MDM | BNCI2014-001 | 2 | 0train: Score 0.598
-2026-12-24 19:25:58,048 INFO MainThread moabb.evaluations.base csp+lda | BNCI2014-001 | 1 | 1test: Score 0.928
-2026-12-24 19:25:58,048 INFO MainThread moabb.evaluations.base csp+lda | BNCI2014-001 | 1 | 0train: Score 0.932
-2026-12-24 19:25:58,289 INFO MainThread moabb.evaluations.base tgsp+svm | BNCI2014-001 | 1 | 1test: Score 0.967
-2026-12-24 19:25:58,289 INFO MainThread moabb.evaluations.base tgsp+svm | BNCI2014-001 | 1 | 0train: Score 0.950
-2026-12-24 19:25:58,539 INFO MainThread moabb.evaluations.base MDM | BNCI2014-001 | 1 | 1test: Score 0.947
-2026-12-24 19:25:58,539 INFO MainThread moabb.evaluations.base MDM | BNCI2014-001 | 1 | 0train: Score 0.933
-2026-12-24 19:26:05,860 INFO MainThread moabb.evaluations.base tgsp+svm | Zhou2016 | 3 | 0: Score 0.994
-2026-12-24 19:26:05,860 INFO MainThread moabb.evaluations.base tgsp+svm | Zhou2016 | 3 | 1: Score 0.984
-2026-12-24 19:26:05,860 INFO MainThread moabb.evaluations.base tgsp+svm | Zhou2016 | 3 | 2: Score 0.994
-2026-12-24 19:26:06,020 INFO MainThread moabb.evaluations.base MDM | Zhou2016 | 3 | 0: Score 0.980
-2026-12-24 19:26:06,020 INFO MainThread moabb.evaluations.base MDM | Zhou2016 | 3 | 1: Score 0.840
-2026-12-24 19:26:06,020 INFO MainThread moabb.evaluations.base MDM | Zhou2016 | 3 | 2: Score 0.954
-2026-12-24 19:26:10,985 INFO MainThread moabb.evaluations.base tgsp+svm | Zhou2016 | 1 | 1: Score 0.920
-2026-12-24 19:26:10,985 INFO MainThread moabb.evaluations.base tgsp+svm | Zhou2016 | 1 | 2: Score 0.964
-2026-12-24 19:26:10,985 INFO MainThread moabb.evaluations.base tgsp+svm | Zhou2016 | 1 | 0: Score 0.911
-2026-12-24 19:26:11,164 INFO MainThread moabb.evaluations.base MDM | Zhou2016 | 1 | 1: Score 0.878
-2026-12-24 19:26:11,164 INFO MainThread moabb.evaluations.base MDM | Zhou2016 | 1 | 2: Score 0.952
-2026-12-24 19:26:11,164 INFO MainThread moabb.evaluations.base MDM | Zhou2016 | 1 | 0: Score 0.842
-2026-12-24 19:26:15,910 INFO MainThread moabb.evaluations.base tgsp+svm | Zhou2016 | 2 | 1: Score 0.842
-2026-12-24 19:26:15,910 INFO MainThread moabb.evaluations.base tgsp+svm | Zhou2016 | 2 | 2: Score 0.886
-2026-12-24 19:26:15,910 INFO MainThread moabb.evaluations.base tgsp+svm | Zhou2016 | 2 | 0: Score 0.890
-2026-12-24 19:26:16,079 INFO MainThread moabb.evaluations.base MDM | Zhou2016 | 2 | 1: Score 0.723
-2026-12-24 19:26:16,079 INFO MainThread moabb.evaluations.base MDM | Zhou2016 | 2 | 2: Score 0.914
-2026-12-24 19:26:16,079 INFO MainThread moabb.evaluations.base MDM | Zhou2016 | 2 | 0: Score 0.900
+<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>[codecarbon WARNING @ 22:02:10] Multiple instances of codecarbon are allowed to run at the same time.
+2026-12-24 22:02:17,324 INFO MainThread moabb.evaluations.base csp+lda | BNCI2014-001 | 3 | 1test: Score 0.995
+2026-12-24 22:02:17,324 INFO MainThread moabb.evaluations.base csp+lda | BNCI2014-001 | 3 | 0train: Score 0.993
+2026-12-24 22:02:17,541 INFO MainThread moabb.evaluations.base tgsp+svm | BNCI2014-001 | 3 | 1test: Score 0.998
+2026-12-24 22:02:17,541 INFO MainThread moabb.evaluations.base tgsp+svm | BNCI2014-001 | 3 | 0train: Score 0.989
+2026-12-24 22:02:17,779 INFO MainThread moabb.evaluations.base MDM | BNCI2014-001 | 3 | 1test: Score 0.990
+2026-12-24 22:02:17,779 INFO MainThread moabb.evaluations.base MDM | BNCI2014-001 | 3 | 0train: Score 0.979
+2026-12-24 22:02:23,340 INFO MainThread moabb.evaluations.base csp+lda | BNCI2014-001 | 2 | 1test: Score 0.650
+2026-12-24 22:02:23,340 INFO MainThread moabb.evaluations.base csp+lda | BNCI2014-001 | 2 | 0train: Score 0.600
+2026-12-24 22:02:23,509 INFO MainThread moabb.evaluations.base tgsp+svm | BNCI2014-001 | 2 | 1test: Score 0.667
+2026-12-24 22:02:23,509 INFO MainThread moabb.evaluations.base tgsp+svm | BNCI2014-001 | 2 | 0train: Score 0.709
+2026-12-24 22:02:23,675 INFO MainThread moabb.evaluations.base MDM | BNCI2014-001 | 2 | 1test: Score 0.536
+2026-12-24 22:02:23,675 INFO MainThread moabb.evaluations.base MDM | BNCI2014-001 | 2 | 0train: Score 0.571
+2026-12-24 22:02:28,237 INFO MainThread moabb.evaluations.base csp+lda | BNCI2014-001 | 1 | 1test: Score 0.927
+2026-12-24 22:02:28,237 INFO MainThread moabb.evaluations.base csp+lda | BNCI2014-001 | 1 | 0train: Score 0.896
+2026-12-24 22:02:28,404 INFO MainThread moabb.evaluations.base tgsp+svm | BNCI2014-001 | 1 | 1test: Score 0.947
+2026-12-24 22:02:28,404 INFO MainThread moabb.evaluations.base tgsp+svm | BNCI2014-001 | 1 | 0train: Score 0.924
+2026-12-24 22:02:28,574 INFO MainThread moabb.evaluations.base MDM | BNCI2014-001 | 1 | 1test: Score 0.930
+2026-12-24 22:02:28,574 INFO MainThread moabb.evaluations.base MDM | BNCI2014-001 | 1 | 0train: Score 0.929
+2026-12-24 22:02:33,588 INFO MainThread moabb.evaluations.base tgsp+svm | Zhou2016 | 1 | 1: Score 0.920
+2026-12-24 22:02:33,588 INFO MainThread moabb.evaluations.base tgsp+svm | Zhou2016 | 1 | 0: Score 0.905
+2026-12-24 22:02:33,588 INFO MainThread moabb.evaluations.base tgsp+svm | Zhou2016 | 1 | 2: Score 0.958
+2026-12-24 22:02:33,713 INFO MainThread moabb.evaluations.base MDM | Zhou2016 | 1 | 1: Score 0.902
+2026-12-24 22:02:33,713 INFO MainThread moabb.evaluations.base MDM | Zhou2016 | 1 | 0: Score 0.853
+2026-12-24 22:02:33,713 INFO MainThread moabb.evaluations.base MDM | Zhou2016 | 1 | 2: Score 0.960
+2026-12-24 22:02:37,284 INFO MainThread moabb.evaluations.base tgsp+svm | Zhou2016 | 2 | 2: Score 0.886
+2026-12-24 22:02:37,284 INFO MainThread moabb.evaluations.base tgsp+svm | Zhou2016 | 2 | 1: Score 0.780
+2026-12-24 22:02:37,284 INFO MainThread moabb.evaluations.base tgsp+svm | Zhou2016 | 2 | 0: Score 0.882
+2026-12-24 22:02:37,399 INFO MainThread moabb.evaluations.base MDM | Zhou2016 | 2 | 2: Score 0.916
+2026-12-24 22:02:37,400 INFO MainThread moabb.evaluations.base MDM | Zhou2016 | 2 | 1: Score 0.714
+2026-12-24 22:02:37,400 INFO MainThread moabb.evaluations.base MDM | Zhou2016 | 2 | 0: Score 0.904
+2026-12-24 22:02:40,871 INFO MainThread moabb.evaluations.base tgsp+svm | Zhou2016 | 3 | 1: Score 0.992
+2026-12-24 22:02:40,871 INFO MainThread moabb.evaluations.base tgsp+svm | Zhou2016 | 3 | 0: Score 0.990
+2026-12-24 22:02:40,871 INFO MainThread moabb.evaluations.base tgsp+svm | Zhou2016 | 3 | 2: Score 0.996
+2026-12-24 22:02:40,986 INFO MainThread moabb.evaluations.base MDM | Zhou2016 | 3 | 1: Score 0.908
+2026-12-24 22:02:40,986 INFO MainThread moabb.evaluations.base MDM | Zhou2016 | 3 | 0: Score 0.948
+2026-12-24 22:02:40,986 INFO MainThread moabb.evaluations.base MDM | Zhou2016 | 3 | 2: Score 0.942
 </pre></div>
 </div>
 <p>As <cite>overwrite</cite> is set to False, the results from the previous tutorial are reused and
@@ -799,11 +799,11 @@ for each subject of each dataset.</p>
 </span><span class="p">)</span><span class="w">
 </span><a class="sphx-glr-backref-module-matplotlib-pyplot sphx-glr-backref-type-py-function reference external" href="https://matplotlib.org/stable/api/_as_gen/matplotlib.pyplot.show.html#matplotlib.pyplot.show" title="matplotlib.pyplot.show"><span class="n">plt</span><span class="o">.</span><span class="n">show</span></a><span class="p">(</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
-<img src="../../_images/sphx_glr_tutorial_3_benchmarking_multiple_pipelines_001.png" srcset="../../_images/sphx_glr_tutorial_3_benchmarking_multiple_pipelines_001.png" alt="dataset = BNCI2014-001, dataset = Zhou2016" class = "sphx-glr-single-img"/><div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>2026-12-24 19:26:16,160 INFO MainThread matplotlib.category Using categorical units to plot a list of strings that are all parsable as floats or dates. If these strings should be plotted as numbers, cast to the appropriate data type before plotting.
-2026-12-24 19:26:16,165 INFO MainThread matplotlib.category Using categorical units to plot a list of strings that are all parsable as floats or dates. If these strings should be plotted as numbers, cast to the appropriate data type before plotting.
+<img src="../../_images/sphx_glr_tutorial_3_benchmarking_multiple_pipelines_001.png" srcset="../../_images/sphx_glr_tutorial_3_benchmarking_multiple_pipelines_001.png" alt="dataset = BNCI2014-001, dataset = Zhou2016" class = "sphx-glr-single-img"/><div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>2026-12-24 22:02:41,032 INFO MainThread matplotlib.category Using categorical units to plot a list of strings that are all parsable as floats or dates. If these strings should be plotted as numbers, cast to the appropriate data type before plotting.
+2026-12-24 22:02:41,035 INFO MainThread matplotlib.category Using categorical units to plot a list of strings that are all parsable as floats or dates. If these strings should be plotted as numbers, cast to the appropriate data type before plotting.
 </pre></div>
 </div>
-<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (1 minutes 1.855 seconds)</p>
+<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 39.340 seconds)</p>
 <div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-auto-examples-tutorials-tutorial-3-benchmarking-multiple-pipelines-py">
 <div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
 <p><a class="reference download internal" download="" href="../../_downloads/b1ef6679c42641a93a2c91dca426f94f/tutorial_3_benchmarking_multiple_pipelines.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">tutorial_3_benchmarking_multiple_pipelines.ipynb</span></code></a></p>
