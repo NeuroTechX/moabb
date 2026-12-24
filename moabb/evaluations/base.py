@@ -1390,10 +1390,9 @@ class BaseEvaluation(ABC):
             for col in all_score_cols:
                 vals = []
                 for r in rows:
-                    v = r.get(col)
-                    if v is None or (isinstance(v, float) and math.isnan(v)):
-                        v = r.get("score")
-                    fv = _to_float(v)
+                    # Only error folds fall back to ``score`` (= ``error_score``).
+                    # A NaN metric is undefined on that fold, not equal to ``score``.
+                    fv = _to_float(r.get("score" if r.get("is_error") else col))
                     if not math.isnan(fv):
                         vals.append(fv)
                 template[col] = sum(vals) / len(vals) if vals else np.nan
