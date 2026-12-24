@@ -34,6 +34,7 @@ Bugs
 - Fix the fold average of :class:`moabb.evaluations.WithinSessionEvaluation` and :class:`moabb.evaluations.WithinSubjectEvaluation` replacing a metric that is ``NaN`` on a fold (e.g. ROC AUC on a single-class test fold) with the first metric's score when the paradigm has several scorers; the fold is now left out of that metric's average (:gh:`1460` by `Ranjan Sharma`_).
 - Fix ``moabb.analysis.plotting.codecarbon_plot`` leaving the accuracy vs emissions subplot empty when ``include_power_vs_score=True`` is passed without ``include_efficiency`` (:gh:`1449`).
 - Fix the per-subject figure of ``moabb.analysis.neural_signatures.generate_neural_signature`` being empty for cognitive datasets: it looked up PSD data while cognitive signatures store ERD/ERS time-frequency data, as motor imagery does (:gh:`1451`).
+- Fix ``moabb.analysis.plotting.dataset_bubble_plot`` raising ``IndexError`` when ``alphas`` has fewer than five values: the bubbles clamp the session count to the length of ``alphas``, the session legend now does the same (:gh:`1461`).
 
 Code health
 ~~~~~~~~~~~
