@@ -17,11 +17,6 @@ _LAZY_IMPORTS = {
     "BNCI2014_004": ".bnci_2014",
     "BNCI2014_008": ".bnci_2014",
     "BNCI2014_009": ".bnci_2014",
-    "BNCI2014001": ".bnci_2014",
-    "BNCI2014002": ".bnci_2014",
-    "BNCI2014004": ".bnci_2014",
-    "BNCI2014008": ".bnci_2014",
-    "BNCI2014009": ".bnci_2014",
     "BNCI2015_001": ".bnci_2015",
     "BNCI2015_003": ".bnci_2015",
     "BNCI2015_004": ".bnci_2015",
@@ -33,9 +28,6 @@ _LAZY_IMPORTS = {
     "BNCI2015_010": ".bnci_2015",
     "BNCI2015_012": ".bnci_2015",
     "BNCI2015_013": ".bnci_2015",
-    "BNCI2015001": ".bnci_2015",
-    "BNCI2015003": ".bnci_2015",
-    "BNCI2015004": ".bnci_2015",
     # Newer datasets (2016-2025)
     "BNCI2016_002": ".bnci_2016_002",
     "BNCI2019_001": ".bnci_2019",
@@ -78,15 +70,6 @@ __all__ = [
     "BNCI2024_001",
     "BNCI2025_001",
     "BNCI2025_002",
-    # Deprecated aliases
-    "BNCI2014001",
-    "BNCI2014002",
-    "BNCI2014004",
-    "BNCI2014008",
-    "BNCI2014009",
-    "BNCI2015001",
-    "BNCI2015003",
-    "BNCI2015004",
 ]
 
 
