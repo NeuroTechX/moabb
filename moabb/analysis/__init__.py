@@ -50,7 +50,7 @@ def analyze(results, out_path, name="analysis", plot=False):
 
     stats = compute_dataset_statistics(results)
     stats.to_csv(os.path.join(analysis_path, "stats.csv"))
-    if plot:
+    if plot and not stats.empty:
         from moabb.analysis import plotting as plt
         from moabb.analysis.meta_analysis import find_significant_differences
 

@@ -524,6 +524,10 @@ def compute_effect(df, order=None):
 def compute_dataset_statistics(df, perm_cutoff=20):
     """Compute meta-analysis statistics from results dataframe.
 
+    Missing scores, e.g. of a pipeline that failed, are left out with a warning:
+    on each dataset, first the pipelines without any score, then the subjects that
+    the other pipelines did not all score.
+
     Parameters
     ----------
     df: :class:`pandas.DataFrame`
@@ -546,8 +550,19 @@ def compute_dataset_statistics(df, perm_cutoff=20):
     nsub_col = []
 
     for d, group in df.groupby("dataset", sort=False, observed=True):
-        score_data = group.pivot(index="subject", values="score", columns="pipeline")
+        all_scores = group.pivot(index="subject", values="score", columns="pipeline")
+        score_data = all_scores.dropna(axis="columns", how="all").dropna()
         algs = score_data.columns.tolist()
+        if score_data.shape != all_scores.shape:
+            log.warning(
+                "Missing scores on %s: statistics on %d of %d subjects for %s",
+                d,
+                len(score_data),
+                len(all_scores),
+                algs,
+            )
+        if score_data.empty:
+            continue
         if score_data.shape[0] < perm_cutoff:
             p = compute_pvals_perm(score_data, algs)
         else:

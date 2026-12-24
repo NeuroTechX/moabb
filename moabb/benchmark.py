@@ -43,6 +43,7 @@ def benchmark(  # noqa: C901
     cache_config=None,
     optuna=False,
     codecarbon_config=None,
+    error_score="raise",
 ):
     """Run benchmarks for selected pipelines and datasets.
 
@@ -150,6 +151,14 @@ def benchmark(  # noqa: C901
         - tracking_mode (str): 'machine' or 'process'
         - experiment_name (str): Name of the experiment
         See CodeCarbon documentation for all available options.
+
+    error_score : "raise" or float
+        What to do when a pipeline fails in ``fit``: stop the benchmark
+        (``"raise"``, the default), or log the error, give the fold this score,
+        e.g. ``numpy.nan``, and go on. A rerun keeps that score, unless
+        ``overwrite`` is true.
+
+        .. versionadded:: 1.9
 
     Returns
     -------
@@ -299,6 +308,7 @@ def benchmark(  # noqa: C901
                     cache_config=cache_config,
                     optuna=optuna,
                     codecarbon_config=codecarbon_config,
+                    error_score=error_score,
                 )
                 frame = context.process(pipelines=group, param_grid=param_grid)
                 frame["paradigm"] = paradigm
