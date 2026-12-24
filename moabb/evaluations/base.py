@@ -391,8 +391,11 @@ def _evaluate_fold(
         if error_score == "raise":
             raise
         log.warning(
-            "Fitting %s failed, its score is set to %s",
+            "Fitting %s failed on %s, subject %s, session %s, its score is set to %s",
             pipeline_name,
+            dataset.code,
+            np.unique(metadata["subject"].to_numpy()[test_idx]),
+            np.unique(metadata["session"].to_numpy()[test_idx]),
             error_score,
             exc_info=True,
         )
@@ -1496,6 +1499,8 @@ class BaseEvaluation(ABC):
         subject is kept. With ``n_jobs > 1`` this is best effort: joblib can
         raise the worker error before the main process has consumed results
         that other workers already finished, and those are then lost.
+        A fold that got ``error_score`` counts as finished, so computing it
+        again needs ``overwrite=True`` or another ``suffix``.
 
         The returned rows belong to the requested datasets and subjects.
         Cross-subject cache rows identify the held-out subject. Use a distinct
