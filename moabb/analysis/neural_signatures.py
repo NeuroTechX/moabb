@@ -1825,16 +1825,19 @@ def _make_per_subject_figure(
 
         color = _PLOT_PALETTE[i % len(_PLOT_PALETTE)]
 
-        data_key = {"imagery": "tfr", "p300": "evokeds", "cvep": "evokeds"}.get(
-            paradigm_name, "psd"
-        )
+        data_key = {
+            "imagery": "tfr",
+            "cognitive": "tfr",
+            "p300": "evokeds",
+            "cvep": "evokeds",
+        }.get(paradigm_name, "psd")
         event_names = [
             e for e in sig.data.get("event_names", []) if e in sig.data.get(data_key, {})
         ]
         if not event_names:
             continue
 
-        if paradigm_name == "imagery":
+        if paradigm_name in ("imagery", "cognitive"):
             freqs = sig.data["freqs"]
             mu_mask = (freqs >= 8) & (freqs <= 13)
             tfr = sig.data["tfr"][event_names[0]]
@@ -1863,7 +1866,7 @@ def _make_per_subject_figure(
     )
     fig.update_layout(hovermode="x unified")
 
-    if paradigm_name == "imagery":
+    if paradigm_name in ("imagery", "cognitive"):
         fig.update_layout(
             xaxis_title="Time (s)", yaxis_title="Mu-band (8\u201313 Hz) Power"
         )

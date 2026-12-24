@@ -379,7 +379,15 @@ class Results:
                             ) from None
 
                 id_ds[old_len:new_len, :] = ids_batch
-                data_ds[old_len:new_len, :] = data_batch[:, :n_existing]
+                # An existing file may lack new columns or order them differently,
+                # so match columns by name, not by position.
+                columns = col_names + self.additional_columns
+                rows = np.full((n_new, n_existing), np.nan, dtype="f4")
+                for j, col in enumerate(dset.attrs["columns"]):
+                    col = col.decode() if isinstance(col, bytes) else str(col)
+                    if col in columns:
+                        rows[:, j] = data_batch[:, columns.index(col)]
+                data_ds[old_len:new_len, :] = rows
                 if has_cc_task:
                     cc_ds[old_len:new_len] = cc_names_batch
 
