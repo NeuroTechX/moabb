@@ -583,6 +583,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../how_to_benchmark/plot_cross_subject_transfer_rpa.html">Cross-subject transfer with Riemannian alignment</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../how_to_benchmark/plot_cross_subject_transfer_sp_mdm.html">Trialwise cross-subject subject-prototype classification</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../how_to_benchmark/plot_cross_system_transfer_maskedmean.html">Cross-system transfer with minimum distance to masked mean</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../how_to_benchmark/plot_failing_pipeline.html">When a pipeline fails</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../how_to_benchmark/plot_within_session_splitter.html">Tutorial: Within-Session Splitting on Real MI Dataset</a></li>
 </ul>
 </details></li>
@@ -767,11 +768,11 @@ each subject / session of the dataset, and for each pipeline.</p>
 </span><span class="nb">print</span><span class="p">(</span><a class="sphx-glr-backref-module-pandas sphx-glr-backref-type-py-method reference external" href="https://pandas.pydata.org/pandas-docs/stable/reference/api/pandas.DataFrame.head.html#pandas.DataFrame.head" title="pandas.DataFrame.head"><span class="n">results</span><span class="o">.</span><span class="n">head</span></a><span class="p">(</span><span class="p">)</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
 <div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>     score      time  ... pipeline                  codecarbon_task_name
-0  0.85113  0.194198  ...  CSP+LDA  d645f41a-72f0-4166-9bd8-2ffe795616dd
-1  0.93640  0.210862  ...  CSP+LDA  c63de106-4d8d-46c5-ba32-b849517de322
-2  0.93960  0.224935  ...  CSP+LDA  a952a4bf-e14b-400d-b5dc-fb5c4b3b1969
-3  0.90800  0.257597  ...  CSP+LDA  89a1f1ab-131f-4cd8-8840-523fb248c461
-4  0.77037  0.204972  ...  CSP+LDA  f18a4451-0c90-482b-9dac-8244be32844d
+0  0.85113  0.239350  ...  CSP+LDA  43787438-83ec-4b2a-bacb-3535adb5ebad
+1  0.93640  0.317744  ...  CSP+LDA  235aba86-f906-4ba9-84ef-306392688171
+2  0.93960  0.372259  ...  CSP+LDA  bc30fab5-d0cb-4de8-bc77-43d10b1770d5
+3  0.90800  0.309599  ...  CSP+LDA  4c3dbfa3-834c-42a2-871e-d08d5f9e9094
+4  0.77037  0.349595  ...  CSP+LDA  2218c8a7-091a-4a62-af1d-6e42b6930323
 
 [5 rows x 13 columns]
 </pre></div>
@@ -791,7 +792,7 @@ each subject / session of the dataset, and for each pipeline.</p>
 </span><span class="p">)</span><span class="w">
 </span><a class="sphx-glr-backref-module-matplotlib-pyplot sphx-glr-backref-type-py-function reference external" href="https://matplotlib.org/stable/api/_as_gen/matplotlib.pyplot.show.html#matplotlib.pyplot.show" title="matplotlib.pyplot.show"><span class="n">plt</span><span class="o">.</span><span class="n">show</span></a><span class="p">(</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
-<img src="../../_images/sphx_glr_plot_cross_session_multiple_datasets_001.png" srcset="../../_images/sphx_glr_plot_cross_session_multiple_datasets_001.png" alt="dataset = Zhou2016, dataset = BNCI2014-001" class = "sphx-glr-single-img"/><p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 8.170 seconds)</p>
+<img src="../../_images/sphx_glr_plot_cross_session_multiple_datasets_001.png" srcset="../../_images/sphx_glr_plot_cross_session_multiple_datasets_001.png" alt="dataset = Zhou2016, dataset = BNCI2014-001" class = "sphx-glr-single-img"/><p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 10.936 seconds)</p>
 <div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-auto-examples-paradigm-examples-plot-cross-session-multiple-datasets-py">
 <div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
 <p><a class="reference download internal" download="" href="../../_downloads/a236a554370961344b575283a1efbb02/plot_cross_session_multiple_datasets.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">plot_cross_session_multiple_datasets.ipynb</span></code></a></p>

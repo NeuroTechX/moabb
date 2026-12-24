@@ -583,6 +583,7 @@
 <li class="toctree-l2"><a class="reference internal" href="plot_cross_subject_transfer_rpa.html">Cross-subject transfer with Riemannian alignment</a></li>
 <li class="toctree-l2"><a class="reference internal" href="plot_cross_subject_transfer_sp_mdm.html">Trialwise cross-subject subject-prototype classification</a></li>
 <li class="toctree-l2"><a class="reference internal" href="plot_cross_system_transfer_maskedmean.html">Cross-system transfer with minimum distance to masked mean</a></li>
+<li class="toctree-l2"><a class="reference internal" href="plot_failing_pipeline.html">When a pipeline fails</a></li>
 <li class="toctree-l2"><a class="reference internal" href="plot_within_session_splitter.html">Tutorial: Within-Session Splitting on Real MI Dataset</a></li>
 </ul>
 </details></li>
@@ -851,9 +852,34 @@ error-level logging to minimize overhead.</p>
 </span></pre></div></div>
 <div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>The paradigms being run are dict_keys(['LeftRightImagery'])
 Datasets considered for LeftRightImagery paradigm ['Zhou2016']
+[codecarbon WARNING @ 19:30:26] Multiple instances of codecarbon are allowed to run at the same time.
+2026-12-24 19:30:32,975 INFO MainThread moabb.evaluations.base CSP + SVM | Zhou2016 | 2 | 0: Score 0.916
+2026-12-24 19:30:32,975 INFO MainThread moabb.evaluations.base CSP + SVM | Zhou2016 | 2 | 1: Score 0.753
+2026-12-24 19:30:32,975 INFO MainThread moabb.evaluations.base CSP + SVM | Zhou2016 | 2 | 2: Score 0.906
+2026-12-24 19:30:33,500 INFO MainThread moabb.evaluations.base Tangent Space LR | Zhou2016 | 2 | 0: Score 0.910
+2026-12-24 19:30:33,500 INFO MainThread moabb.evaluations.base Tangent Space LR | Zhou2016 | 2 | 1: Score 0.765
+2026-12-24 19:30:33,500 INFO MainThread moabb.evaluations.base Tangent Space LR | Zhou2016 | 2 | 2: Score 0.904
+2026-12-24 19:30:38,028 INFO MainThread moabb.evaluations.base CSP + SVM | Zhou2016 | 4 | 1: Score 0.972
+2026-12-24 19:30:38,028 INFO MainThread moabb.evaluations.base CSP + SVM | Zhou2016 | 4 | 2: Score 0.968
+2026-12-24 19:30:38,028 INFO MainThread moabb.evaluations.base CSP + SVM | Zhou2016 | 4 | 0: Score 0.993
+2026-12-24 19:30:38,246 INFO MainThread moabb.evaluations.base Tangent Space LR | Zhou2016 | 4 | 1: Score 0.972
+2026-12-24 19:30:38,246 INFO MainThread moabb.evaluations.base Tangent Space LR | Zhou2016 | 4 | 2: Score 0.978
+2026-12-24 19:30:38,246 INFO MainThread moabb.evaluations.base Tangent Space LR | Zhou2016 | 4 | 0: Score 0.995
+2026-12-24 19:30:43,544 INFO MainThread moabb.evaluations.base CSP + SVM | Zhou2016 | 1 | 0: Score 0.860
+2026-12-24 19:30:43,544 INFO MainThread moabb.evaluations.base CSP + SVM | Zhou2016 | 1 | 1: Score 0.924
+2026-12-24 19:30:43,544 INFO MainThread moabb.evaluations.base CSP + SVM | Zhou2016 | 1 | 2: Score 0.954
+2026-12-24 19:30:44,129 INFO MainThread moabb.evaluations.base Tangent Space LR | Zhou2016 | 1 | 0: Score 0.909
+2026-12-24 19:30:44,129 INFO MainThread moabb.evaluations.base Tangent Space LR | Zhou2016 | 1 | 1: Score 0.926
+2026-12-24 19:30:44,129 INFO MainThread moabb.evaluations.base Tangent Space LR | Zhou2016 | 1 | 2: Score 0.964
+2026-12-24 19:30:48,895 INFO MainThread moabb.evaluations.base CSP + SVM | Zhou2016 | 3 | 1: Score 0.980
+2026-12-24 19:30:48,895 INFO MainThread moabb.evaluations.base CSP + SVM | Zhou2016 | 3 | 0: Score 0.972
+2026-12-24 19:30:48,895 INFO MainThread moabb.evaluations.base CSP + SVM | Zhou2016 | 3 | 2: Score 0.990
+2026-12-24 19:30:48,953 INFO MainThread moabb.evaluations.base Tangent Space LR | Zhou2016 | 3 | 1: Score 0.990
+2026-12-24 19:30:48,953 INFO MainThread moabb.evaluations.base Tangent Space LR | Zhou2016 | 3 | 0: Score 0.994
+2026-12-24 19:30:48,953 INFO MainThread moabb.evaluations.base Tangent Space LR | Zhou2016 | 3 | 2: Score 0.992
     dataset     evaluation          pipeline  avg score  carbon emission
-0  Zhou2016  WithinSession         CSP + SVM   0.932315         0.080631
-1  Zhou2016  WithinSession  Tangent Space LR   0.941601         0.103249
+0  Zhou2016  WithinSession         CSP + SVM   0.932315         0.515972
+1  Zhou2016  WithinSession  Tangent Space LR   0.941601         0.665483
 </pre></div>
 </div>
 <p>Benchmark prints a summary of the results. Detailed results are saved in a
@@ -865,7 +891,10 @@ are saved in the <code class="docutils literal notranslate"><span class="pre">be
 </span><a class="sphx-glr-backref-module-moabb-analysis-plotting sphx-glr-backref-type-py-function reference internal" href="../../generated/moabb.analysis.plotting.score_plot.html#moabb.analysis.plotting.score_plot" title="moabb.analysis.plotting.score_plot"><span class="n">score_plot</span></a><span class="p">(</span><a class="sphx-glr-backref-module-pandas sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://pandas.pydata.org/pandas-docs/stable/reference/api/pandas.DataFrame.html#pandas.DataFrame" title="pandas.DataFrame"><span class="n">results</span></a><span class="p">,</span> <span class="n">chance_level</span><span class="o">=</span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="dict"><span class="n">chance_levels</span></a><span class="p">)</span><span class="w">
 </span><a class="sphx-glr-backref-module-matplotlib-pyplot sphx-glr-backref-type-py-function reference external" href="https://matplotlib.org/stable/api/_as_gen/matplotlib.pyplot.show.html#matplotlib.pyplot.show" title="matplotlib.pyplot.show"><span class="n">plt</span><span class="o">.</span><span class="n">show</span></a><span class="p">(</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
-<img src="../../_images/sphx_glr_plot_benchmark_001.png" srcset="../../_images/sphx_glr_plot_benchmark_001.png" alt="plot benchmark" class = "sphx-glr-single-img"/><p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 14.001 seconds)</p>
+<img src="../../_images/sphx_glr_plot_benchmark_001.png" srcset="../../_images/sphx_glr_plot_benchmark_001.png" alt="plot benchmark" class = "sphx-glr-single-img"/><div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>2026-12-24 19:30:48,993 WARNING MainThread moabb.analysis.plotting Dataset names are too similar, turning off name shortening
+</pre></div>
+</div>
+<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 30.780 seconds)</p>
 <div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-auto-examples-how-to-benchmark-plot-benchmark-py">
 <div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
 <p><a class="reference download internal" download="" href="../../_downloads/dd1d96e7a121ed07731e7e4772c2d143/plot_benchmark.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">plot_benchmark.ipynb</span></code></a></p>
