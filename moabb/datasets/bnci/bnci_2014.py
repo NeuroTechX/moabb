@@ -18,7 +18,6 @@ from moabb.datasets.metadata.schema import (
     SignalProcessingMetadata,
     Tags,
 )
-from moabb.utils import depreciated_alias
 
 from .base import (
     BNCI_ARTIFACT_HANDLING,
@@ -244,7 +243,6 @@ def _load_data_009_2014(
     return sessions
 
 
-@depreciated_alias("BNCI2014001", "1.1")
 class BNCI2014_001(MNEBNCI):
     """BNCI 2014-001 Motor Imagery dataset.
 
@@ -554,7 +552,6 @@ class BNCI2014_001(MNEBNCI):
         )
 
 
-@depreciated_alias("BNCI2014002", "1.1")
 class BNCI2014_002(MNEBNCI):
     """BNCI 2014-002 Motor Imagery dataset.
 
@@ -757,7 +754,6 @@ class BNCI2014_002(MNEBNCI):
         )
 
 
-@depreciated_alias("BNCI2014004", "1.1")
 class BNCI2014_004(MNEBNCI):
     """BNCI 2014-004 Motor Imagery dataset.
 
@@ -996,7 +992,6 @@ class BNCI2014_004(MNEBNCI):
         )
 
 
-@depreciated_alias("BNCI2014008", "1.1")
 class BNCI2014_008(MNEBNCI):
     """BNCI 2014-008 P300 dataset (ALS patients).
 
@@ -1182,7 +1177,6 @@ class BNCI2014_008(MNEBNCI):
         )
 
 
-@depreciated_alias("BNCI2014009", "1.1")
 class BNCI2014_009(MNEBNCI):
     """BNCI 2014-009 P300 dataset.
 

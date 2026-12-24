@@ -41,6 +41,10 @@ Code health
 ~~~~~~~~~~~
 - Fix ``test_within_session_evaluation_save_model`` looking in the within-session folder for every evaluation, so it could not notice model saving breaking for the within-subject, cross-session and cross-subject ones (:gh:`1454` by `Bhargav Kowshik`_).
 
+API changes
+~~~~~~~~~~~
+- Remove the dataset names deprecated since 1.0 and due for removal in 1.1: ``BNCI2014001``, ``BNCI2014002``, ``BNCI2014004``, ``BNCI2014008``, ``BNCI2014009``, ``BNCI2015001``, ``BNCI2015003`` and ``BNCI2015004``. Use the names with an underscore, such as :class:`moabb.datasets.BNCI2014_001` (:gh:`1466` by `Atomic00725`_).
+
 Version 1.8.1 (2026-12-20)
 --------------------------
 
@@ -1445,3 +1449,4 @@ API changes
 .. _Egbertjing: https://github.com/Egbertjing
 .. _Sinhal Joshi: https://github.com/Zephyr4772
 .. _Ranjan Sharma: https://github.com/Konseptt
+.. _Atomic00725: https://github.com/Atomic00725

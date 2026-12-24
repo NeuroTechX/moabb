@@ -22,7 +22,6 @@ from moabb.datasets.metadata.schema import (
     SignalProcessingMetadata,
     Tags,
 )
-from moabb.utils import depreciated_alias
 
 from .base import (
     BBCI_URL,
@@ -553,7 +552,6 @@ def _load_data_013_2015(
     return raws, event_id
 
 
-@depreciated_alias("BNCI2015001", "1.1")
 class BNCI2015_001(MNEBNCI):
     """BNCI 2015-001 Motor Imagery dataset.
 
@@ -731,7 +729,6 @@ class BNCI2015_001(MNEBNCI):
         )
 
 
-@depreciated_alias("BNCI2015003", "1.1")
 class BNCI2015_003(MNEBNCI):
     """BNCI 2015-003 P300 dataset.
 
@@ -871,7 +868,6 @@ class BNCI2015_003(MNEBNCI):
         )
 
 
-@depreciated_alias("BNCI2015004", "1.1")
 class BNCI2015_004(MNEBNCI):
     """BNCI 2015-004 Mental tasks dataset.
 
