@@ -569,3 +569,54 @@ def test_ssvep_trca_family_predict_proba_contract_and_refit(clf_cls, ssvep_epoch
     keep = y != y[-1]
     clf.fit(X[keep], y[keep])
     assert clf.predict_proba(X[keep]).shape[1] == 2
+
+
+def _epochs_with(epochs, transform):
+    data = transform(epochs.get_data())
+    info = mne.create_info(data.shape[1], epochs.info["sfreq"], "eeg")
+    return mne.EpochsArray(
+        data, info, events=epochs.events, event_id=epochs.event_id, tmin=0
+    )
+
+
+def _average_reference(data):
+    return data - data.mean(axis=1, keepdims=True)
+
+
+@pytest.mark.parametrize(
+    "clf_cls,redundant,reduced",
+    [
+        (SSVEP_TRCA, _average_reference, lambda x: _average_reference(x)[:, :-1]),
+        (SSVEP_TRCA_R, _average_reference, lambda x: _average_reference(x)[:, :-1]),
+        # SSCOR scales each channel, so only a copy leaves its problem unchanged
+        (SSVEP_SSCOR, lambda x: np.concatenate([x, x[:, :2]], axis=1), lambda x: x),
+    ],
+)
+def test_ssvep_trca_family_ignores_redundant_channels(
+    clf_cls, redundant, reduced, ssvep_epochs_data
+):
+    """Channels that depend linearly on the others must not change the scores."""
+    X, y, _ = ssvep_epochs_data
+    probas = []
+    for transform in (redundant, reduced):
+        X_t = _epochs_with(X, transform)
+        clf = clf_cls(n_fbands=2, is_ensemble=False).fit(X_t[::2], y[::2])
+        probas.append(clf.predict_proba(X_t[1::2]))
+    np.testing.assert_allclose(probas[0], probas[1], atol=1e-6)
+
+
+@pytest.mark.parametrize("clf_cls", [SSVEP_TRCA, SSVEP_TRCA_R, SSVEP_SSCOR])
+def test_ssvep_trca_family_ignores_flat_channel(clf_cls, ssvep_epochs_data):
+    X, y, _ = ssvep_epochs_data
+    X = _epochs_with(X, lambda data: np.pad(data, ((0, 0), (0, 1), (0, 0))))
+    clf = clf_cls(n_fbands=2).fit(X, y)
+    np.testing.assert_allclose(clf.weights_[..., -1], 0, atol=1e-8)
+
+
+@pytest.mark.parametrize("is_ensemble", [True, False])
+@pytest.mark.parametrize("clf_cls", [SSVEP_TRCA, SSVEP_TRCA_R, SSVEP_SSCOR])
+def test_ssvep_trca_family_single_channel(clf_cls, is_ensemble, ssvep_epochs_data):
+    X, y, _ = ssvep_epochs_data
+    X = _epochs_with(X, lambda data: data[:, :1])
+    clf = clf_cls(n_fbands=2, is_ensemble=is_ensemble).fit(X, y)
+    assert np.isfinite(clf.predict_proba(X)).all()
