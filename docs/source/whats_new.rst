@@ -26,6 +26,7 @@ Enhancements
 
 Bugs
 ~~~~
+- Fix :class:`moabb.evaluations.CrossSessionEvaluation` and :class:`moabb.evaluations.CrossSubjectEvaluation` leaving the ``score_<metric>`` columns at ``NaN`` when a fold cannot be scored and the paradigm has several scorers: ``error_score`` is now assigned to every metric, as it already was to ``score`` and as the within-session and within-subject evaluations do (:gh:`1459` by `Egbertjing`_).
 - Fix :class:`moabb.pipelines.classification.SSVEP_TDCA` ignoring the noise covariance of real EEG: the regularization of the within-class scatter was the fixed value ``1e-6``, but the evaluations pass epochs in volts, where the whole scatter can be smaller. It is now relative to the power of the trials, so predictions no longer depend on the unit. Accuracy on 1 s trials of :class:`moabb.datasets.Nakanishi2015` changes from 0.29 to 0.86 for subject 2: delete cached TDCA results and re-run (:gh:`1456` by `Sinhal Joshi`_).
 - Fix adding results to an existing file when the extra columns have changed: values were stored by position, so they could land under another column's name; they are now matched by name (:gh:`1371` by `Bhargav Kowshik`_).
 - Fix evaluations removing incompatible datasets from the ``datasets`` list passed by the caller, so that a second evaluation given the same list skipped them, and adding their own columns to the caller's ``additional_columns`` list (:gh:`1457` by `Aditya Kumar`_).
@@ -1437,4 +1438,5 @@ API changes
 .. _Morgan Hough: https://github.com/m9h
 .. _Aditya Kumar: https://github.com/Aditya-galaxy
 .. _Apoorv Saraogee: https://github.com/asaraog
+.. _Egbertjing: https://github.com/Egbertjing
 .. _Sinhal Joshi: https://github.com/Zephyr4772
