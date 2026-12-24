@@ -16,9 +16,6 @@ def analyze(results, out_path, name="analysis", plot=False):
     results and a dataframe of the exact data used to generate those results,
     as well as introspection to return information on the computer
 
-    A pipeline with missing scores on a dataset, e.g. because it failed there, is
-    left out of the statistics of that dataset.
-
     Parameters
     ----------
     out_path: location to store analysis folder
@@ -51,12 +48,7 @@ def analyze(results, out_path, name="analysis", plot=False):
 
     results.to_csv(os.path.join(analysis_path, "data.csv"))
 
-    complete = results.groupby(["dataset", "pipeline"], observed=True).filter(
-        lambda scores: scores["score"].notna().all()
-    )
-    if len(complete) < len(results):
-        log.warning("The statistics leave out the pipelines with missing scores")
-    stats = compute_dataset_statistics(complete)
+    stats = compute_dataset_statistics(results)
     stats.to_csv(os.path.join(analysis_path, "stats.csv"))
     if plot and not stats.empty:
         from moabb.analysis import plotting as plt

@@ -379,6 +379,27 @@ class TestStats:
         assert np.isfinite(dfP.to_numpy(dtype=float)[offdiag]).all(), dfP
         assert np.isfinite(dfT.to_numpy(dtype=float)[offdiag]).all(), dfT
 
+    def test_dataset_statistics_leave_out_pipelines_with_missing_scores(self, caplog):
+        complete = pd.concat(
+            [
+                _results_df([0.9, 0.5, 0.7], pipeline="a"),
+                _results_df([0.6, 0.4, 0.8], pipeline="b"),
+            ]
+        )
+        failed = _results_df([0.8, np.nan, 0.9], pipeline="failed")
+        expected = ma.compute_dataset_statistics(complete)
+        pd.testing.assert_frame_equal(
+            ma.compute_dataset_statistics(pd.concat([complete, failed])), expected
+        )
+        assert "['failed'] on d1" in caplog.text
+        assert ma.compute_dataset_statistics(failed).empty
+
+        # A subject keeps the mean of the sessions that have a score.
+        second_session = complete.assign(session="1", score=np.nan)
+        pd.testing.assert_frame_equal(
+            ma.compute_dataset_statistics(pd.concat([complete, second_session])), expected
+        )
+
 
 class TestCorrectedTtest:
     """Tests for the Nadeau & Bengio corrected resampled t-test."""

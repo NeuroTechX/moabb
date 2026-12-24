@@ -153,10 +153,10 @@ def benchmark(  # noqa: C901
         See CodeCarbon documentation for all available options.
 
     error_score : "raise" or float
-        What to do when a pipeline fails: stop the benchmark (``"raise"``, the
-        default), or log the error, give the failed fold this score, e.g.
-        ``numpy.nan``, and go on. A rerun keeps that score, unless ``overwrite``
-        is true.
+        What to do when a pipeline fails in ``fit``: stop the benchmark
+        (``"raise"``, the default), or log the error, give the fold this score,
+        e.g. ``numpy.nan``, and go on. A rerun keeps that score, unless
+        ``overwrite`` is true.
 
         .. versionadded:: 1.9
 
