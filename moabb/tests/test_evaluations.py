@@ -2672,6 +2672,17 @@ class UnscorableClassifier(sklearn.base.ClassifierMixin, sklearn.base.BaseEstima
         raise ValueError("no prediction available")
 
 
+class UnfittableClassifier(sklearn.base.ClassifierMixin, sklearn.base.BaseEstimator):
+    """Classifier that raises when fitted."""
+
+    def fit(self, X, y):
+        raise RuntimeError("cannot be fitted")
+
+    def predict(self, X):
+        return np.zeros(len(X))
+
+
+@pytest.mark.parametrize("classifier", [UnscorableClassifier, UnfittableClassifier])
 @pytest.mark.parametrize(
     "evaluation_class",
     [
@@ -2681,19 +2692,35 @@ class UnscorableClassifier(sklearn.base.ClassifierMixin, sklearn.base.BaseEstima
         ev.CrossSubjectEvaluation,
     ],
 )
-def test_error_score_is_assigned_to_every_metric(tmp_path, evaluation_class):
-    """A fold that cannot be scored gets ``error_score`` for each metric."""
+def test_error_score_is_assigned_to_every_metric(
+    tmp_path, evaluation_class, classifier, caplog
+):
+    """A fold that cannot be fitted or scored gets ``error_score`` for each metric."""
     evaluation = evaluation_class(
         paradigm=FakeImageryParadigm(scorer=["accuracy", "balanced_accuracy"]),
         datasets=[dataset],
         hdf5_path=tmp_path,
         error_score=0.0,
+        save_model=True,
     )
-    results = evaluation.process({"unscorable": make_pipeline(UnscorableClassifier())})
+    results = evaluation.process({"failing": make_pipeline(classifier())})
 
     assert len(results) == 4
     for column in ("score", "score_accuracy", "score_balanced_accuracy"):
         np.testing.assert_array_equal(results[column], 0.0)
+    # a failed fit is logged, and its model is not saved
+    fitted = classifier is UnscorableClassifier
+    assert any(tmp_path.rglob("fitted_model_*.pkl")) == fitted
+    assert ("cannot be fitted" in caplog.text) != fitted
+
+
+def test_fit_error_is_raised_by_default(tmp_path):
+    """Without ``error_score``, an error during fitting stops the evaluation."""
+    evaluation = ev.WithinSessionEvaluation(
+        paradigm=FakeImageryParadigm(), datasets=[dataset], hdf5_path=tmp_path
+    )
+    with pytest.raises(RuntimeError, match="cannot be fitted"):
+        evaluation.process({"failing": make_pipeline(UnfittableClassifier())})
 
 
 class TestAggregateFoldResults:
