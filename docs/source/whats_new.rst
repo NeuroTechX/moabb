@@ -26,7 +26,7 @@ Enhancements
 
 Bugs
 ~~~~
-- Fix ``error_score`` being ignored when a pipeline fails during fitting: the error always stopped the whole evaluation, now the fold gets ``error_score`` and the error is logged, as documented (:gh:`NNNN` by `Ranjan Sharma`_).
+- Fix ``error_score`` being ignored when a pipeline fails during fitting: the error always stopped the whole evaluation, now the fold gets ``error_score`` and the error is logged, as documented (:gh:`1463` by `Ranjan Sharma`_).
 - Fix :class:`moabb.evaluations.CrossSessionEvaluation` and :class:`moabb.evaluations.CrossSubjectEvaluation` leaving the ``score_<metric>`` columns at ``NaN`` when a fold cannot be scored and the paradigm has several scorers: ``error_score`` is now assigned to every metric, as it already was to ``score`` and as the within-session and within-subject evaluations do (:gh:`1459` by `Egbertjing`_).
 - Fix :class:`moabb.pipelines.classification.SSVEP_TDCA` ignoring the noise covariance of real EEG: the regularization of the within-class scatter was the fixed value ``1e-6``, but the evaluations pass epochs in volts, where the whole scatter can be smaller. It is now relative to the power of the trials, so predictions no longer depend on the unit. Accuracy on 1 s trials of :class:`moabb.datasets.Nakanishi2015` changes from 0.29 to 0.86 for subject 2: delete cached TDCA results and re-run (:gh:`1456` by `Sinhal Joshi`_).
 - Fix adding results to an existing file when the extra columns have changed: values were stored by position, so they could land under another column's name; they are now matched by name (:gh:`1371` by `Bhargav Kowshik`_).
