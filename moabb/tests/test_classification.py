@@ -605,10 +605,28 @@ def test_ssvep_trca_family_ignores_redundant_channels(
     np.testing.assert_allclose(probas[0], probas[1], atol=1e-6)
 
 
+def test_reproducibility_filters_known_ratios():
+    from moabb.pipelines.classification import _reproducibility_filters
+
+    rng = np.random.default_rng(0)
+    A = rng.standard_normal((5, 5))
+    A = A + A.T
+    # 5 sources in volts seen by 10 channels, so 5 directions are empty
+    B = 1e-5 * rng.standard_normal((10, 5)) * np.logspace(0, -4, 5)
+    B[0] *= 1e6  # one channel is not in volts
+    S, Q = B @ A @ B.T, B @ B.T  # the ratios are the eigenvalues of A
+    W = _reproducibility_filters(S, Q)
+    ratios = np.diag(W.T @ S @ W) / np.diag(W.T @ Q @ W)
+    np.testing.assert_allclose(ratios, np.linalg.eigvalsh(A)[::-1], rtol=1e-3)
+    np.testing.assert_allclose(np.linalg.norm(W, axis=0), 1)
+
+
+@pytest.mark.parametrize("value", [0, 0.1])
 @pytest.mark.parametrize("clf_cls", [SSVEP_TRCA, SSVEP_TRCA_R, SSVEP_SSCOR])
-def test_ssvep_trca_family_ignores_flat_channel(clf_cls, ssvep_epochs_data):
+def test_ssvep_trca_family_ignores_flat_channel(clf_cls, value, ssvep_epochs_data):
     X, y, _ = ssvep_epochs_data
-    X = _epochs_with(X, lambda data: np.pad(data, ((0, 0), (0, 1), (0, 0))))
+    pad = ((0, 0), (0, 1), (0, 0))
+    X = _epochs_with(X, lambda data: np.pad(data, pad, constant_values=value))
     clf = clf_cls(n_fbands=2).fit(X, y)
     np.testing.assert_allclose(clf.weights_[..., -1], 0, atol=1e-8)
 

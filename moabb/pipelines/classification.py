@@ -235,12 +235,14 @@ def _reproducibility_filters(S, Q):
     W : numpy.ndarray
         Filters of unit norm, of shape ``(n_channels, rank of Q)``.
     """
-    variances, axes = linalg.eigh(Q)
+    scale = np.sqrt(np.diag(Q))  # channels can have different units
+    scale[scale <= 1e-9 * scale.max()] = np.inf  # flat channels
+    variances, axes = linalg.eigh(Q / np.outer(scale, scale))
     if variances[-1] <= 0:  # no signal at all, every filter is equally good
         return axes
     # a direction with 1e-6 of the largest amplitude is rounding noise
     keep = variances >= 1e-12 * variances[-1]
-    whitening = axes[:, keep] / np.sqrt(variances[keep])
+    whitening = axes[:, keep] / np.sqrt(variances[keep]) / scale[:, None]
     _, W = linalg.eigh(whitening.T @ S @ whitening)
     W = whitening @ W[:, ::-1]
     return W / np.linalg.norm(W, axis=0)
@@ -2147,7 +2149,7 @@ class SSVEP_SSCOR(ClassifierMixin, BaseEstimator):
         w_best : ndarray
             Best spatial filter, of shape ``(n_channels,)``.
         W : ndarray
-            All spatial filters, of shape ``(n_channels, n_channels)``.
+            All spatial filters, of shape ``(n_channels, rank of Q)``.
         """
         if data.ndim == 2:
             data = data[np.newaxis, ...]
@@ -2157,7 +2159,7 @@ class SSVEP_SSCOR(ClassifierMixin, BaseEstimator):
         # Normalize each trial: mean-center and unit-variance per channel
         data_norm = data - np.mean(data, axis=-1, keepdims=True)
         norms = np.linalg.norm(data_norm, axis=-1, keepdims=True)
-        norms[norms == 0] = 1.0
+        norms[norms <= 1e-9 * norms.max(axis=1, keepdims=True)] = 1.0  # flat
         data_norm = data_norm / norms
 
         # S matrix: sum of cross-trial correlation matrices
