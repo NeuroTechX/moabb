@@ -109,6 +109,16 @@ class TestMotorImagery(unittest.TestCase):
         ep2, _, _ = paradigm.get_data(datasetB, subjects=[1], return_epochs=True)
         assert ep1.info["ch_names"] == ep2.info["ch_names"]
 
+    def test_MotorImagery_is_valid_without_n_classes(self):
+        paradigm = MotorImagery(events=["left_hand", "right_hand"])
+        for events, valid in [
+            (["left_hand", "right_hand"], True),
+            (["right_hand", "feet"], True),
+            (["feet", "tongue"], False),
+        ]:
+            dataset = FakeDataset(paradigm="imagery", event_list=events)
+            assert paradigm.is_valid(dataset) is valid
+
     def test_motor_imagery_events_without_n_classes(self):
         dataset = FakeDataset(
             paradigm="imagery", event_list=["left_hand", "right_hand", "feet"]

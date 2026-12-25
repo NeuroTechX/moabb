@@ -344,6 +344,8 @@ class MotorImagery(BaseMotorImagery):
             overlap = len(set(self.events) & set(dataset.event_id.keys()))
             if self._n_classes_given and not overlap >= self.n_classes:
                 ret = False
+            elif not self._n_classes_given and overlap == 0:
+                ret = False
         return ret
 
     def used_events(self, dataset):
