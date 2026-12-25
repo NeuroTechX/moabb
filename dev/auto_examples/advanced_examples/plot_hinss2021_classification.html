@@ -801,19 +801,21 @@ select electrodes based on the covariance information</p>
 </span><span class="w">
 </span><a class="sphx-glr-backref-module-pandas sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://pandas.pydata.org/pandas-docs/stable/reference/api/pandas.DataFrame.html#pandas.DataFrame" title="pandas.DataFrame"><span class="n">results</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-moabb-evaluations-base sphx-glr-backref-type-py-method reference internal" href="../../generated/moabb.evaluations.base.BaseEvaluation.html#moabb.evaluations.base.BaseEvaluation.process" title="moabb.evaluations.base.BaseEvaluation.process"><span class="n">evaluation</span><span class="o">.</span><span class="n">process</span></a><span class="p">(</span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="dict"><span class="n">pipelines</span></a><span class="p">)</span><span class="w">
 </span></pre></div></div>
-<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>[codecarbon WARNING @ 22:07:14] Multiple instances of codecarbon are allowed to run at the same time.
-2026-12-24 22:07:18,131 INFO MainThread moabb.evaluations.base Xdawn+Cov+TS+LDA | Hinss2021 | 1 | 1: Score 0.565
-2026-12-24 22:07:18,131 INFO MainThread moabb.evaluations.base Xdawn+Cov+TS+LDA | Hinss2021 | 1 | 2: Score 0.590
-2026-12-24 22:07:19,796 INFO MainThread moabb.evaluations.base Cov+ElSel+TS+LDA | Hinss2021 | 1 | 1: Score 0.678
-2026-12-24 22:07:19,796 INFO MainThread moabb.evaluations.base Cov+ElSel+TS+LDA | Hinss2021 | 1 | 2: Score 0.765
-2026-12-24 22:07:20,211 INFO MainThread moabb.evaluations.base ElSel+Cov+TS+LDA | Hinss2021 | 1 | 1: Score 0.793
-2026-12-24 22:07:20,211 INFO MainThread moabb.evaluations.base ElSel+Cov+TS+LDA | Hinss2021 | 1 | 2: Score 0.718
-2026-12-24 22:07:22,990 INFO MainThread moabb.evaluations.base Xdawn+Cov+TS+LDA | Hinss2021 | 2 | 1: Score 0.815
-2026-12-24 22:07:22,990 INFO MainThread moabb.evaluations.base Xdawn+Cov+TS+LDA | Hinss2021 | 2 | 2: Score 0.697
-2026-12-24 22:07:24,702 INFO MainThread moabb.evaluations.base Cov+ElSel+TS+LDA | Hinss2021 | 2 | 1: Score 0.950
-2026-12-24 22:07:24,702 INFO MainThread moabb.evaluations.base Cov+ElSel+TS+LDA | Hinss2021 | 2 | 2: Score 0.967
-2026-12-24 22:07:25,135 INFO MainThread moabb.evaluations.base ElSel+Cov+TS+LDA | Hinss2021 | 2 | 1: Score 0.701
-2026-12-24 22:07:25,135 INFO MainThread moabb.evaluations.base ElSel+Cov+TS+LDA | Hinss2021 | 2 | 2: Score 0.799
+<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>This is nemar-py 0.4.0.
+Preparing to download nm000343 from https://data.nemar.org/
+Retrieving 21 of 492 manifest files (16 concurrent downloads).
+
+S3:   0%|          | 0.00/193M [00:00&lt;?, ?B/s]
+S3:   1%|          | 1.00M/193M [00:00&lt;01:10, 2.84MB/s]
+S3:  26%|██▌       | 50.3M/193M [00:00&lt;00:01, 146MB/s]
+S3:  61%|██████▏   | 118M/193M [00:00&lt;00:00, 300MB/s]
+S3:  85%|████████▍ | 163M/193M [00:00&lt;00:00, 253MB/s]
+S3: 100%|██████████| 193M/193M [00:01&lt;00:00, 167MB/s]
+
+Overall:   0%|          | 0.00/7.26k [00:00&lt;?, ?B/s]
+Overall:  27%|██▋       | 2.00k/7.26k [00:00&lt;00:00, 19.6kB/s]
+Overall:  45%|████▌     | 3.28k/7.26k [00:00&lt;00:00, 31.4kB/s]
+Finished downloading nm000343 v1.1.0.
 </pre></div>
 </div>
 <p>Here, with the ElSel+Cov+TS+LDA pipeline, we reduce the computation time
@@ -824,9 +826,9 @@ in approximately 8 times to the Cov+ElSel+TS+LDA pipeline.</p>
 <div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>Averaging the session performance:
                      score      time
 pipeline
-Cov+ElSel+TS+LDA  0.840030  1.483909
-ElSel+Cov+TS+LDA  0.752849  0.236937
-Xdawn+Cov+TS+LDA  0.666693  0.132106
+Cov+ElSel+TS+LDA  0.840030  1.110754
+ElSel+Cov+TS+LDA  0.752849  0.157278
+Xdawn+Cov+TS+LDA  0.666693  0.141390
 </pre></div>
 </div>
 </section>
@@ -862,7 +864,7 @@ Xdawn+Cov+TS+LDA  0.666693  0.132106
 <li><p>Electrode selection strategy based on covariance matrices demonstrates less variability and typically yields better performance.</p></li>
 <li><p>However, this strategy is more time-consuming compared to the simpler electrode selection based on time epoch data.</p></li>
 </ul>
-<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 19.704 seconds)</p>
+<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 12.796 seconds)</p>
 <div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-auto-examples-advanced-examples-plot-hinss2021-classification-py">
 <div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
 <p><a class="reference download internal" download="" href="../../_downloads/5abf5216139378fc86b18e340a1f77b5/plot_hinss2021_classification.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">plot_hinss2021_classification.ipynb</span></code></a></p>
