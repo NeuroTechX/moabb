@@ -744,6 +744,81 @@ separate, because Euclidean Alignment is defined <strong>per recording</strong>.
 </span>    <a class="sphx-glr-backref-module-numpy sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="numpy.ndarray"><span class="n">X</span></a><span class="p">,</span> <a class="sphx-glr-backref-module-numpy sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="numpy.ndarray"><span class="n">labels</span></a><span class="p">,</span> <a class="sphx-glr-backref-module-numpy sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="numpy.ndarray"><span class="n">_</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-moabb-paradigms-base sphx-glr-backref-type-py-method reference internal" href="../../generated/moabb.paradigms.base.BaseProcessing.html#moabb.paradigms.base.BaseProcessing.get_data" title="moabb.paradigms.base.BaseProcessing.get_data"><span class="n">paradigm</span><span class="o">.</span><span class="n">get_data</span></a><span class="p">(</span><a class="sphx-glr-backref-module-moabb-datasets sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../generated/moabb.datasets.BNCI2014_001.html#moabb.datasets.BNCI2014_001" title="moabb.datasets.BNCI2014_001"><span class="n">dataset</span></a><span class="p">,</span> <span class="p">[</span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="int"><span class="n">subject</span></a><span class="p">]</span><span class="p">)</span><span class="w">
 </span>    <a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="dict"><span class="n">data</span></a><span class="p">[</span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="int"><span class="n">subject</span></a><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><a class="sphx-glr-backref-module-numpy sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="numpy.ndarray"><span class="n">X</span></a><span class="p">,</span> <a class="sphx-glr-backref-module-sklearn-preprocessing sphx-glr-backref-type-py-class reference external" href="https://scikit-learn.org/stable/modules/generated/sklearn.preprocessing.LabelEncoder.html#sklearn.preprocessing.LabelEncoder" title="sklearn.preprocessing.LabelEncoder"><span class="n">LabelEncoder</span></a><span class="p">(</span><span class="p">)</span><span class="o">.</span><span class="n">fit_transform</span><span class="p">(</span><a class="sphx-glr-backref-module-numpy sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="numpy.ndarray"><span class="n">labels</span></a><span class="p">)</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
+<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>This is nemar-py 0.4.0.
+Preparing to download nm000139 from https://data.nemar.org/
+Retrieving 6 of 769 manifest files (16 concurrent downloads).
+
+S3:   0%|          | 0.00/75.2M [00:00&lt;?, ?B/s]
+S3:   1%|▏         | 1.00M/75.2M [00:00&lt;00:48, 1.60MB/s]
+S3:   7%|▋         | 5.00M/75.2M [00:00&lt;00:08, 8.32MB/s]
+S3:  21%|██▏       | 16.0M/75.2M [00:00&lt;00:02, 29.1MB/s]
+S3:  33%|███▎      | 25.0M/75.2M [00:00&lt;00:01, 42.7MB/s]
+S3:  51%|█████     | 38.0M/75.2M [00:01&lt;00:00, 64.4MB/s]
+S3:  64%|██████▍   | 48.0M/75.2M [00:01&lt;00:00, 72.5MB/s]
+S3:  81%|████████  | 61.0M/75.2M [00:01&lt;00:00, 88.8MB/s]
+S3:  96%|█████████▌| 72.0M/75.2M [00:01&lt;00:00, 92.1MB/s]
+S3: 100%|██████████| 75.2M/75.2M [00:01&lt;00:00, 53.0MB/s]
+Finished downloading nm000139 v1.0.3.
+This is nemar-py 0.4.0.
+Preparing to download nm000139 from https://data.nemar.org/
+Retrieving 6 of 769 manifest files (16 concurrent downloads).
+
+S3:   0%|          | 0.00/82.8M [00:00&lt;?, ?B/s]
+S3:   1%|          | 1.00M/82.8M [00:00&lt;00:55, 1.56MB/s]
+S3:   6%|▌         | 5.00M/82.8M [00:00&lt;00:09, 8.18MB/s]
+S3:  22%|██▏       | 18.0M/82.8M [00:00&lt;00:02, 30.6MB/s]
+S3:  40%|███▉      | 33.0M/82.8M [00:01&lt;00:00, 52.3MB/s]
+S3:  58%|█████▊    | 48.0M/82.8M [00:01&lt;00:00, 74.2MB/s]
+S3:  71%|███████   | 59.0M/82.8M [00:01&lt;00:00, 82.2MB/s]
+S3:  87%|████████▋ | 72.0M/82.8M [00:01&lt;00:00, 86.1MB/s]
+S3: 100%|██████████| 82.8M/82.8M [00:01&lt;00:00, 57.5MB/s]
+Finished downloading nm000139 v1.0.3.
+This is nemar-py 0.4.0.
+Preparing to download nm000139 from https://data.nemar.org/
+Retrieving 6 of 769 manifest files (16 concurrent downloads).
+
+S3:   0%|          | 0.00/83.9M [00:00&lt;?, ?B/s]
+S3:   1%|          | 1.00M/83.9M [00:00&lt;00:52, 1.65MB/s]
+S3:   6%|▌         | 5.00M/83.9M [00:00&lt;00:09, 8.55MB/s]
+S3:  21%|██▏       | 18.0M/83.9M [00:00&lt;00:02, 31.6MB/s]
+S3:  39%|███▉      | 33.0M/83.9M [00:01&lt;00:00, 55.4MB/s]
+S3:  58%|█████▊    | 49.0M/83.9M [00:01&lt;00:00, 71.8MB/s]
+S3:  76%|███████▋  | 64.0M/83.9M [00:01&lt;00:00, 90.4MB/s]
+S3:  89%|████████▉ | 75.0M/83.9M [00:01&lt;00:00, 93.0MB/s]
+S3: 100%|██████████| 83.9M/83.9M [00:01&lt;00:00, 59.5MB/s]
+Finished downloading nm000139 v1.0.3.
+This is nemar-py 0.4.0.
+Preparing to download nm000139 from https://data.nemar.org/
+Retrieving 6 of 769 manifest files (16 concurrent downloads).
+
+S3:   0%|          | 0.00/81.1M [00:00&lt;?, ?B/s]
+S3:   1%|          | 1.00M/81.1M [00:00&lt;00:55, 1.51MB/s]
+S3:   6%|▌         | 5.00M/81.1M [00:00&lt;00:10, 7.95MB/s]
+S3:  21%|██        | 17.0M/81.1M [00:00&lt;00:02, 28.1MB/s]
+S3:  38%|███▊      | 31.0M/81.1M [00:01&lt;00:01, 48.1MB/s]
+S3:  53%|█████▎    | 43.0M/81.1M [00:01&lt;00:00, 63.8MB/s]
+S3:  68%|██████▊   | 55.0M/81.1M [00:01&lt;00:00, 73.0MB/s]
+S3:  84%|████████▍ | 68.0M/81.1M [00:01&lt;00:00, 87.5MB/s]
+S3:  97%|█████████▋| 78.8M/81.1M [00:01&lt;00:00, 91.5MB/s]
+S3: 100%|██████████| 81.1M/81.1M [00:01&lt;00:00, 54.1MB/s]
+Finished downloading nm000139 v1.0.3.
+This is nemar-py 0.4.0.
+Preparing to download nm000139 from https://data.nemar.org/
+Retrieving 6 of 769 manifest files (16 concurrent downloads).
+
+S3:   0%|          | 0.00/87.1M [00:00&lt;?, ?B/s]
+S3:   1%|          | 1.00M/87.1M [00:00&lt;00:55, 1.63MB/s]
+S3:   6%|▌         | 5.00M/87.1M [00:00&lt;00:10, 8.46MB/s]
+S3:  21%|██        | 18.0M/87.1M [00:00&lt;00:02, 31.4MB/s]
+S3:  39%|███▉      | 34.0M/87.1M [00:01&lt;00:01, 55.3MB/s]
+S3:  55%|█████▌    | 48.0M/87.1M [00:01&lt;00:00, 74.8MB/s]
+S3:  67%|██████▋   | 58.0M/87.1M [00:01&lt;00:00, 80.2MB/s]
+S3:  82%|████████▏ | 71.0M/87.1M [00:01&lt;00:00, 93.7MB/s]
+S3:  94%|█████████▍| 82.0M/87.1M [00:01&lt;00:00, 96.0MB/s]
+S3: 100%|██████████| 87.1M/87.1M [00:01&lt;00:00, 59.5MB/s]
+Finished downloading nm000139 v1.0.3.
+</pre></div>
+</div>
 </section>
 <section id="euclidean-alignment-reduces-the-between-subject-covariance-shift">
 <h2>Euclidean Alignment reduces the between-subject covariance shift<a class="headerlink" href="#euclidean-alignment-reduces-the-between-subject-covariance-shift" title="Link to this heading">#</a></h2>
@@ -904,7 +979,7 @@ learning for EEG decoding. <em>Journal of Neural Engineering</em>, 21(3),
 036038. <a class="reference external" href="https://doi.org/10.1088/1741-2552/ad4f18">https://doi.org/10.1088/1741-2552/ad4f18</a></p>
 </aside>
 </aside>
-<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (2 minutes 3.970 seconds)</p>
+<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (1 minutes 19.988 seconds)</p>
 <div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-auto-examples-advanced-examples-plot-euclidean-alignment-py">
 <div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
 <p><a class="reference download internal" download="" href="../../_downloads/62d1427c59b6e858abb862499636d357/plot_euclidean_alignment.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">plot_euclidean_alignment.ipynb</span></code></a></p>
