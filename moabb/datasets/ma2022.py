@@ -5,6 +5,8 @@ DOI: 10.1038/s41597-022-01647-1
 Data DOI: 10.6084/m9.figshare.19228725
 """
 
+import warnings
+
 import pandas as pd
 from mne.channels import get_builtin_montages, make_standard_montage
 
@@ -47,6 +49,33 @@ MA2022_CH_NAMES = [
 # Trial labels in the BIDS events sidecars (1 = left hand, 2 = right hand),
 # consistent with the ``task-motorimagery_events.json`` sidecar.
 MA2022_EVENTS = {"left_hand": 1, "right_hand": 2}
+
+# Session pairs of the published release that hold the same recording (gh-1473),
+# as (subject, session) with MOABB's zero-based session names. Every trial of
+# the 125 EDF files was compared with every other trial, on all channels:
+#   1/"3" = 2/"2"    only the first 50 trials, equal up to rounding
+#   8/"4" = 9/"1"    r >= 0.9997, but only 46 of 100 labels agree
+#   15/"4" = 17/"2"  97 of 98 trials bit-identical
+#   20/"1" = 20/"2"  bit-identical, but only 48 of 100 labels agree: the labels
+#                    of "1" can be decoded from the signal (balanced accuracy
+#                    0.93), those of "2" cannot (0.43)
+# and the other five pairs are bit-identical with the same labels.
+MA2022_DUPLICATED_SESSIONS = (
+    ((1, "3"), (2, "2")),
+    ((8, "4"), (9, "1")),
+    ((15, "1"), (15, "3")),
+    ((15, "4"), (17, "2")),
+    ((16, "0"), (17, "3")),
+    ((16, "1"), (18, "3")),
+    ((16, "2"), (18, "4")),
+    ((16, "3"), (19, "1")),
+    ((20, "1"), (20, "2")),
+)
+# Under two subject numbers, the files do not tell whose recording it is: both
+# sessions are left out. Within one subject, the first session is kept.
+_EXCLUDED_SESSIONS = {b for a, b in MA2022_DUPLICATED_SESSIONS} | {
+    a for a, b in MA2022_DUPLICATED_SESSIONS if a[0] != b[0]
+}
 
 # Per-subject demographics from the BIDS ``participants.tsv`` sidecar
 # (sex, age), indexed by 1-based subject number.
@@ -95,7 +124,8 @@ class Ma2022(BaseBIDSDataset):
     randomized order); the data paper's Table 2 reports "90 to 100" trials
     per session. The released files retain 74 to 100 trials per session
     after the source-side bad-segment rejection described in the data
-    paper, for 11,988 trials in total. Signals were recorded from 32
+    paper, for 11,988 trials in total (10,408 with the default selection, see
+    the warning below). Signals were recorded from 32
     EEG channels (10-10 according to the paper, called 10-20 in the source
     sidecar; unipolar reference on M1, ground on AFz) at 250 Hz. Only the
     4 s motor imagery window is stored (1000 samples per trial), so the
@@ -108,6 +138,25 @@ class Ma2022(BaseBIDSDataset):
        The released data is **preprocessed**: bad segments were removed,
        the baseline was corrected, and a 0.5-40 Hz FIR band-pass filter was
        applied by the authors before disclosure.
+
+    .. warning::
+
+       16 of the 125 released sessions are not loaded by default
+       (:gh:`1473`). Nine pairs of sessions hold the same recording, seven of
+       them under two different subject numbers, so loading all of them puts a
+       test subject's own EEG into the training set in cross-subject and
+       cross-session evaluation. In eight pairs the whole session is shared,
+       in subject 1 session ``"3"`` and subject 2 session ``"2"`` the first 50
+       trials. For the seven pairs under two subject numbers the files do not
+       tell whose recording it is, so both sessions are left out. Within
+       subjects 15 and 20 one copy is kept (session ``"1"``); in subject 20 the
+       labels of the two copies differ, and only those of session ``"1"`` can
+       be decoded from the signal. All 25 subjects remain, with 109 sessions
+       and 10,408 trials; subject 16 keeps one session and is skipped in
+       cross-session evaluation. Pass
+       ``include_duplicated_sessions=True`` to load all 125 sessions (a
+       warning is emitted). The pairs are listed in
+       ``moabb.datasets.ma2022.MA2022_DUPLICATED_SESSIONS``.
 
     This loader reads the authors' EDF release, hosted in BIDS form on
     NEMAR (``nm000288``). Each EDF contains the retained 4 s windows
@@ -135,7 +184,8 @@ class Ma2022(BaseBIDSDataset):
        NEMAR is the only download source for this EDF/BIDS loader, including
        when the provider is set to ``upstream``. Failures propagate: there is
        no fallback to the scientifically different MATLAB representation.
-       ``data_path`` returns the five EDF paths; sessions are numbered
+       ``data_path`` returns the five EDF paths, including those of sessions
+       that are not loaded by default; sessions are numbered
        ``"0"`` to ``"4"`` in MOABB. The code ``Ma-edf2022`` isolates downloads,
        caches and evaluation results from the former MATLAB loader.
 
@@ -153,6 +203,10 @@ class Ma2022(BaseBIDSDataset):
     Notes
     -----
     .. versionadded:: 1.8.0
+
+    .. versionchanged:: 1.9.0
+       Sessions that repeat the recording of another session are left out by
+       default.
     """
 
     nemar_id = "nm000288"
@@ -280,8 +334,10 @@ class Ma2022(BaseBIDSDataset):
             trials_context=(
                 "25 subjects x 5 sessions x up to 100 trials "
                 "(74-100 retained per session after bad-segment rejection) "
-                "= 11988 trials in total; the summary table reports the mean "
-                "239.76 retained trials per class per subject, not a balanced count"
+                "= 11988 trials in total; 16 sessions that repeat the recording "
+                "of another session are left out by default (MOABB gh-1473), which "
+                "leaves 109 sessions and 10408 trials; the summary table reports the "
+                "mean 208.16 trials per class per subject, not a balanced count"
             ),
         ),
         signal_processing=SignalProcessingMetadata(
@@ -315,7 +371,27 @@ class Ma2022(BaseBIDSDataset):
         tags=Tags(pathology=["healthy"], modality=["motor"], type=["imagery"]),
     )
 
-    def __init__(self, subjects=None, sessions=None, *, return_all_modalities=False):
+    def __init__(
+        self,
+        subjects=None,
+        sessions=None,
+        *,
+        return_all_modalities=False,
+        include_duplicated_sessions=False,
+    ):
+        self.include_duplicated_sessions = include_duplicated_sessions
+        if include_duplicated_sessions:
+            pairs = ", ".join(
+                f"{a[0]}/{a[1]} = {b[0]}/{b[1]}" for a, b in MA2022_DUPLICATED_SESSIONS
+            )
+            warnings.warn(
+                "Ma2022 holds the same recording in several sessions "
+                f"(subject/session: {pairs}; MOABB gh-1473). Scores of "
+                "cross-subject and cross-session evaluations on all sessions "
+                "are affected by data leakage.",
+                UserWarning,
+                stacklevel=2,
+            )
         # Each stored trial is exactly the 4 s motor-imagery window (1000
         # samples at 250 Hz, t = 0 to 3.996 s). Because mne.Epochs includes
         # the tmax sample, an interval of [0, 4] would request 1001 samples
@@ -334,6 +410,27 @@ class Ma2022(BaseBIDSDataset):
             selected_sessions=sessions,
             return_all_modalities=return_all_modalities,
         )
+        if self._selected_sessions and not include_duplicated_sessions:
+            asked = {
+                (i, str(j)) for i in self.subject_list for j in self._selected_sessions
+            }
+            if asked <= _EXCLUDED_SESSIONS:
+                raise ValueError(
+                    "Every requested Ma2022 session repeats the recording of "
+                    "another session and is left out by default (MOABB gh-1473). "
+                    "Pass include_duplicated_sessions=True to load it anyway."
+                )
+
+    def _get_selected_subject_data(self, subject, *args, **kwargs):
+        # Filter after the cache, which holds every session of the subject.
+        sessions = super()._get_selected_subject_data(subject, *args, **kwargs)
+        if self.include_duplicated_sessions:
+            return sessions
+        return {
+            session: runs
+            for session, runs in sessions.items()
+            if (subject, session) not in _EXCLUDED_SESSIONS
+        }
 
     def _prefetch_nemar_sourcedata(self, subjects, verbose=None):
         # Unlike mirrored upstream loaders, we consume the BIDS EDFs directly.

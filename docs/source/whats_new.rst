@@ -39,6 +39,7 @@ Bugs
 - Fix :class:`moabb.pipelines.classification.SSVEP_TRCA` (``method="original"``), :class:`moabb.pipelines.classification.SSVEP_TRCA_R` and :class:`moabb.pipelines.classification.SSVEP_SSCOR` choosing filters without signal when channels are linearly dependent: one flat channel brought the accuracy down to chance, and an average reference lowered that of the TRCA classifiers. They also work with a single channel now. Delete cached results computed on such data and re-run (:gh:`1467` by `Sinhal Joshi`_).
 - Fix :class:`moabb.paradigms.MotorImagery` accepting datasets that have none of the requested ``events`` when ``n_classes`` is not given: loading such a dataset failed and stopped the whole evaluation, now it is left out with a warning (:gh:`1470`).
 - Fix the ``-v``/``--verbose`` and ``-d``/``--debug`` flags of the ``moabb`` command having no effect: they now set the log level to ``INFO`` and ``DEBUG`` (:gh:`1471` by `Junye Fang`_).
+- Fix :class:`moabb.datasets.Ma2022` returning the same recording as several independent sessions. Nine session pairs of the published release are copies, seven of them under two different subject numbers, so the EEG of a test subject could be in the training set in cross-subject and cross-session evaluation: 8 pairs share the whole session (6 are bit-identical), one pair the first 50 trials, and in 2 pairs the labels agree only at chance level. Where the copies carry two subject numbers, both sessions are left out by default, because the files do not tell whose recording it is; within a subject one copy is kept. All 25 subjects remain, with 109 sessions and 10,408 trials. ``include_duplicated_sessions=True`` loads all 125 sessions with a warning. Scores computed on all sessions are not comparable with the new default: rerun them with ``overwrite=True`` (:gh:`1473` by `Cemil Aydın`_).
 
 Code health
 ~~~~~~~~~~~
@@ -1453,4 +1454,5 @@ API changes
 .. _Sinhal Joshi: https://github.com/Zephyr4772
 .. _Ranjan Sharma: https://github.com/Konseptt
 .. _Atomic00725: https://github.com/Atomic00725
+.. _Cemil Aydın: https://github.com/aydincemil35-cell
 .. _Junye Fang: https://github.com/fjy1009
