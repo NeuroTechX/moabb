@@ -6,7 +6,7 @@ Euclidean Alignment for cross-subject transfer
 EEG covariance statistics drift from subject to subject (and session to
 session): the same mental task produces differently-shaped data on each
 recording. That domain shift is the main reason a decoder trained on one set of
-subjects transfers poorly to a new one. **Euclidean Alignment** (EA) removes it
+subjects transfers poorly to a new one. **Euclidean Alignment** (EA) can reduce it
 with a single, label-free whitening step — cheap enough to put in front of any
 model, deep or classical [1]_.
 
@@ -70,10 +70,11 @@ dataset = BNCI2014_001()
 subjects = dataset.subject_list[:8]
 
 # Pull each subject's trials once; X is (n_trials, n_channels, n_times).
-data = {}
+trials, targets = {}, {}
 for subject in subjects:
     X, labels, _ = paradigm.get_data(dataset, [subject])
-    data[subject] = (X, LabelEncoder().fit_transform(labels))
+    trials[subject] = X
+    targets[subject] = LabelEncoder().fit_transform(labels)
 
 ###############################################################################
 # Euclidean Alignment reduces the between-subject covariance shift
@@ -100,13 +101,14 @@ def between_subject_dispersion(means):
     return float(np.mean(dists))
 
 
+aligned_trials = {}
 raw_means, aligned_means = [], []
 for subject in subjects:
-    X, _ = data[subject]
+    X = trials[subject]
     raw_means.append(mean_covariance(X))
-    # Per-subject (transductive) Euclidean Alignment: label-free, leakage-free.
-    X_aligned = EuclideanAlignment().fit_transform(X)
-    aligned_means.append(mean_covariance(X_aligned))
+    # Each subject supplies its own unlabeled trials, including the test subject.
+    aligned_trials[subject] = EuclideanAlignment().fit_transform(X)
+    aligned_means.append(mean_covariance(aligned_trials[subject]))
 
 dispersion = {
     "No alignment": between_subject_dispersion(raw_means),
@@ -125,32 +127,19 @@ plt.show()
 # Leave-one-subject-out decoding, with and without alignment
 # ----------------------------------------------------------
 #
-# Now the payoff. For each held-out subject we train a standard CSP+LDA pipeline
-# on the *other* subjects and test on the held-out one — the cross-subject
-# transfer setting. We run it twice: on the raw trials, and on trials that have
-# each been Euclidean-aligned per subject.
-#
-# CSP+LDA is a *Euclidean* classifier and is therefore sensitive to the
-# covariance shift EA removes. (Riemannian tangent-space pipelines already
-# recenter covariances internally, so they benefit less — EA is most valuable
-# for Euclidean and deep models, exactly the setting of [2]_.)
+# For each fold we train CSP+LDA on the other subjects and score the held-out
+# subject. We can reuse the aligned trials across folds because each whitener
+# depends only on that subject's trials and uses no labels.
 
 
-def decode_loso(aligned):
-    """Leave-one-subject-out ROC-AUC, optionally with per-subject EA."""
+def decode_loso(data):
+    """Leave-one-subject-out ROC-AUC for raw or aligned trials."""
     scores = []
     for test_subject in subjects:
         train_subjects = [s for s in subjects if s != test_subject]
-
-        def prep(subject):
-            X, y = data[subject]
-            if aligned:
-                X = EuclideanAlignment().fit_transform(X)
-            return X, y
-
-        X_train = np.concatenate([prep(s)[0] for s in train_subjects])
-        y_train = np.concatenate([prep(s)[1] for s in train_subjects])
-        X_test, y_test = prep(test_subject)
+        X_train = np.concatenate([data[s] for s in train_subjects])
+        y_train = np.concatenate([targets[s] for s in train_subjects])
+        X_test, y_test = data[test_subject], targets[test_subject]
 
         clf = make_pipeline(CSP(n_components=8), LDA())
         clf.fit(X_train, y_train)
@@ -159,8 +148,8 @@ def decode_loso(aligned):
     return np.array(scores)
 
 
-raw_scores = decode_loso(aligned=False)
-aligned_scores = decode_loso(aligned=True)
+raw_scores = decode_loso(trials)
+aligned_scores = decode_loso(aligned_trials)
 
 for subject, raw, aligned in zip(subjects, raw_scores, aligned_scores):
     print(f"subject {subject}: raw={raw:.3f}  aligned={aligned:.3f}")
@@ -189,29 +178,20 @@ fig.tight_layout()
 plt.show()
 
 ###############################################################################
-# Using it inside a MOABB evaluation
-# ----------------------------------
+# What changes inside a pipeline?
+# --------------------------------
 #
-# Above we used the **transductive** per-recording form (``fit_transform`` on
-# each subject). :class:`~moabb.datasets.preprocessing.EuclideanAlignment` is
-# also a regular scikit-learn transformer, so its **inductive**, leakage-free
-# form drops straight into a pipeline for any MOABB evaluation: ``fit`` learns
-# the reference whitener from the training trials only and ``transform`` reuses
-# it on the test trials. For example::
+# In :class:`~moabb.evaluations.CrossSubjectEvaluation`, a pipeline such as
+# ``make_pipeline(EuclideanAlignment(), CSP(n_components=8), LDA())`` fits one
+# whitener on the pooled training trials. It applies the same matrix to every
+# subject, including the held-out subject. This leaves differences between
+# subjects' mean covariances in place.
 #
-#     from moabb.evaluations import CrossSubjectEvaluation
-#
-#     pipelines = {
-#         "EA+CSP+LDA": make_pipeline(
-#             EuclideanAlignment(), CSP(n_components=8), LDA()
-#         )
-#     }
-#     evaluation = CrossSubjectEvaluation(paradigm=paradigm, datasets=[dataset])
-#     results = evaluation.process(pipelines)
-#
-# For the full deep-learning story — where EA shines most, improving target
-# accuracy by +4.33% and cutting training time by >70% — see Junqueira et al.
-# (2024) [2]_.
+# To align subjects separately, call ``fit_transform`` once per subject as
+# above. This comparison is **transductive** because the held-out subject's
+# entire unlabeled test set contributes to its whitener. For online prediction,
+# estimate the target whitener from a separate calibration block available
+# before prediction and use ``transform`` on subsequent trials.
 #
 # References
 # ----------

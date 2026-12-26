@@ -1274,13 +1274,13 @@ class EuclideanAlignment(TransformerMixin, BaseEstimator):
     the trials share an identity-like average covariance, so the domain shift
     that lived in the second-order statistics is gone.
 
-    The transformer is **inductive** by default: :meth:`fit` learns
-    :math:`\bar{C}^{-1/2}` from the *training* trials and :meth:`transform`
-    re-applies that same whitener to unseen trials, so no test information leaks
-    into the alignment (the leakage that the transductive, fit-on-everything
-    form silently introduces). Calling :meth:`fit_transform` on a single
-    recording recovers the usual transductive, per-recording EA people
-    hand-roll — same object, no second class.
+    Each :meth:`fit` learns one whitener from all supplied trials.
+    :meth:`transform` applies that same matrix to unseen trials. In a
+    :class:`~moabb.evaluations.CrossSubjectEvaluation` pipeline this pools
+    the training subjects and cannot align them individually. For per-subject
+    alignment, call :meth:`fit_transform` separately on each subject. Using
+    the held-out subject's unlabeled test trials to estimate its own whitener
+    makes the evaluation transductive.
 
     Unlike :class:`pyriemann.transfer.TLCenter` (with ``metric="euclid"``),
     which recenters covariance *matrices* for a Riemannian classifier, this
