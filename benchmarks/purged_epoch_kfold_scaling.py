@@ -1,7 +1,7 @@
 """CPU scaling benchmark for PurgedEpochKFold's exact interval-purge algorithm.
 
 Run from a MOABB checkout:
-    python benchmarks/purged_epoch_kfold_scaling.py
+    python -m benchmarks.purged_epoch_kfold_scaling
 
 The reference reproduces the previous per-recording/per-fold implementation.
 Both paths use the same exact half-open interval overlap predicate.
@@ -17,6 +17,19 @@ import time
 import numpy as np
 
 from moabb.evaluations.splitters import PurgedEpochKFold
+
+
+def _overlap_mask(train_start, train_stop, test_start, test_stop):
+    """Exact half-open intersection in O((N+M) log M), linear memory."""
+    if not len(train_start) or not len(test_start):
+        return np.zeros(len(train_start), dtype=bool)
+    order = np.argsort(test_start, kind="stable")
+    sorted_starts = test_start[order]
+    max_stop = np.maximum.accumulate(test_stop[order])
+    before = np.searchsorted(sorted_starts, train_stop, side="left")
+    overlaps = before > 0
+    overlaps[overlaps] = max_stop[before[overlaps] - 1] > train_start[overlaps]
+    return overlaps
 
 
 def reference_split(groups: np.ndarray, n_splits: int):
@@ -43,7 +56,7 @@ def reference_split(groups: np.ndarray, n_splits: int):
             )
             purged[
                 local_train[
-                    PurgedEpochKFold._overlap_mask(
+                    _overlap_mask(
                         starts[local_train],
                         stops[local_train],
                         starts[local_test],

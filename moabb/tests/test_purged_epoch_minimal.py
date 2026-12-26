@@ -38,10 +38,9 @@ def test_complete_chronological_partition_with_exact_purge():
 
 
 def test_half_open_touching_boundaries_are_not_purged():
-    actual = PurgedEpochKFold._overlap_mask(
-        np.array([0, 10, 20]), np.array([10, 20, 30]), np.array([10]), np.array([20])
-    )
-    assert actual.tolist() == [False, True, False]
+    groups = _groups([0, 10, 20], 10)
+    folds = list(PurgedEpochKFold(3).split(np.zeros(3), groups=groups))
+    np.testing.assert_array_equal(folds[1][0], [0, 2])
 
 
 def test_independent_recordings_can_reuse_sample_coordinates():
@@ -125,29 +124,12 @@ def test_missing_inputs_and_unsupported_class_partition_fail_closed():
         list(PurgedEpochKFold(5).split(np.zeros(10), labels, groups))
 
 
-def test_prefix_max_interval_search_equals_independent_dense_oracle():
-    rng = np.random.default_rng(20261025)
-    for _ in range(150):
-        train_start = rng.integers(-20, 90, size=35)
-        train_stop = train_start + rng.integers(1, 30, size=35)
-        test_start = rng.integers(-20, 90, size=25)
-        test_stop = test_start + rng.integers(1, 30, size=25)
-        observed = PurgedEpochKFold._overlap_mask(
-            train_start, train_stop, test_start, test_stop
-        )
-        expected = (
-            (train_start[:, None] < test_stop[None, :])
-            & (test_start[None, :] < train_stop[:, None])
-        ).any(axis=1)
-        np.testing.assert_array_equal(observed, expected)
-
-
 def test_large_cohort_has_no_quadratic_overlap_matrix():
     n = 30000
-    starts = np.arange(n, dtype=np.int64) * 4
-    actual = PurgedEpochKFold._overlap_mask(starts + 1, starts + 3, starts, starts + 2)
-    assert actual.shape == (n,)
-    assert actual.all()
+    groups = _groups(np.arange(n) * 4, 5)
+    train, test = next(PurgedEpochKFold(2).split(np.zeros(n), groups=groups))
+    np.testing.assert_array_equal(test, np.arange(n // 2))
+    np.testing.assert_array_equal(train, np.arange(n // 2 + 1, n))
 
 
 def test_docstring_preserves_filtering_limitation():

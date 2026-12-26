@@ -1561,19 +1561,6 @@ class PurgedEpochKFold(GroupsConsumerMixin, BaseCrossValidator):
             raise ValueError("Epoch interval stop exceeds int64 range.")
         return runs, starts, lengths
 
-    @staticmethod
-    def _overlap_mask(train_start, train_stop, test_start, test_stop):
-        """Exact half-open intersection in O((N+M) log M), linear memory."""
-        if not len(train_start) or not len(test_start):
-            return np.zeros(len(train_start), dtype=bool)
-        order = np.argsort(test_start, kind="stable")
-        sorted_starts = test_start[order]
-        max_stop = np.maximum.accumulate(test_stop[order])
-        before = np.searchsorted(sorted_starts, train_stop, side="left")
-        overlaps = before > 0
-        overlaps[overlaps] = max_stop[before[overlaps] - 1] > train_start[overlaps]
-        return overlaps
-
     def split(self, X, y=None, groups=None):
         n_samples = len(X)
         if n_samples < self.n_splits:
