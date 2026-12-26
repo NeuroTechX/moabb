@@ -1322,6 +1322,14 @@ class TestCompoundDataset:
             kind == "store" and val == inner._sourcedata_store() for kind, val in seen
         )
 
+        inner.nemar_use_bids = True
+        monkeypatch.setattr(
+            inner,
+            "_get_single_subject_data_from_nemar",
+            lambda s: {"0VR": orig_get(s)["0"]},
+        )
+        assert list(comp.get_data([1])[1]) == ["0VR"]
+
 
 class TestData:
     @pytest.fixture

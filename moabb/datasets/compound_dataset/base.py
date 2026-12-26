@@ -1,7 +1,7 @@
 """Build a custom dataset using subjects from other datasets."""
 
 from ...utils import get_download_provider
-from ..base import BaseDataset
+from ..base import BaseDataset, CacheConfig
 from ..download import active_sourcedata_store
 
 
@@ -154,12 +154,13 @@ class CompoundDataset(BaseDataset):
 
     def _get_single_subject_data(self, shopped_subject):
         """Return data for a single subject."""
+        from ..preprocessing import FixedPipeline
+
         dataset, subject, sessions, runs = self.subjects_list[shopped_subject - 1]
-        if get_download_provider() != "upstream":
-            dataset._prefetch_nemar_sourcedata([subject])
-        dataset._seed_loader_cache(subject)
-        with active_sourcedata_store(dataset._sourcedata_store()):
-            subject_data = dataset._get_single_subject_data(subject)
+        # Let the inner dataset choose its provider. The compound pipeline runs later.
+        subject_data = dataset._get_single_subject_data_using_cache(
+            subject, CacheConfig(), FixedPipeline([])
+        )
         if sessions is None:
             sessions_data = subject_data
         elif isinstance(sessions, list):
