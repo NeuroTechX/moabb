@@ -1150,6 +1150,15 @@ class TestFixedIntervalWindowsProcessing:
         assert len(X) == len(X0)
         np.testing.assert_allclose(X[0], eeg[:, :101])
 
+    def test_samples_properties_not_truncated(self):
+        paradigm = FixedIntervalWindowsProcessing(
+            length=2.3, stride=4.6, start_offset=5.1, stop_offset=9.7, resample=100
+        )
+        assert paradigm.length_samples == 230
+        assert paradigm.stride_samples == 460
+        assert paradigm.start_offset_samples == 510
+        assert paradigm.stop_offset_samples == 970
+
     def test_processing(self):
         processings = [
             FixedIntervalWindowsProcessing(length=0.51, stride=0.27, resample=99),
@@ -1192,8 +1201,8 @@ class TestFixedIntervalWindowsProcessing:
                     assert isinstance(raw, BaseRaw)
                 n_times = int(55.4 * 128)
                 n_epochs = ceil(
-                    (n_times - int(processing.length * 128))
-                    / int(processing.stride * 128)
+                    (n_times - round(processing.length * 128))
+                    / round(processing.stride * 128)
                 )  # no start/stop offset
                 assert n_epochs == len(epochs)
                 # should raise error

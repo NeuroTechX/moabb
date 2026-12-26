@@ -150,8 +150,9 @@ class Ma2022(BaseBIDSDataset):
        trials. For the seven pairs under two subject numbers the files do not
        tell whose recording it is, so both sessions are left out. Within
        subjects 15 and 20 one copy is kept (session ``"1"``); in subject 20 the
-       labels of the two copies differ, and only those of session ``"1"`` can
-       be decoded from the signal. All 25 subjects remain, with 109 sessions
+       labels differ. The labels in session ``"1"`` were more predictable in
+       the analysis in :gh:`1473`, but their correctness remains uncertain.
+       All 25 subjects remain, with 109 sessions
        and 10,408 trials; subject 16 keeps one session and is skipped in
        cross-session evaluation. Pass
        ``include_duplicated_sessions=True`` to load all 125 sessions (a
@@ -382,6 +383,8 @@ class Ma2022(BaseBIDSDataset):
         return_all_modalities=False,
         include_duplicated_sessions=False,
     ):
+        if not isinstance(include_duplicated_sessions, bool):
+            raise TypeError("include_duplicated_sessions must be a bool")
         self.include_duplicated_sessions = include_duplicated_sessions
         if include_duplicated_sessions:
             pairs = ", ".join(

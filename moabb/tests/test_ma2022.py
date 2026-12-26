@@ -83,6 +83,8 @@ def test_metadata():
     assert ds.code == "Ma-edf-clean2022"
     with pytest.warns(UserWarning, match="same recording"):
         assert Ma2022(include_duplicated_sessions=True).code == "Ma-edf2022"
+    with pytest.raises(TypeError, match="include_duplicated_sessions"):
+        Ma2022(include_duplicated_sessions="False")
     assert ds.nemar_id == "nm000288"
     assert ds.interval == [0, 3.996]
     assert ds.METADATA.file_format == "EDF"
