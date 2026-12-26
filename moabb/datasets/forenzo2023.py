@@ -63,10 +63,9 @@ _FILE_IDS = {
     25: 41613144,
 }
 
-# MI target codes from the paper.
-# 1D tasks: 1=left, 2=right (LR axis); 3=up, 4=down (UD axis)
-# 2D tasks: 1=left, 2=right, 3=up, 4=down
-_MI_EVENTS = {"left_hand": 1, "right_hand": 2}
+# KiltHub 23677098, targets for LR and UD runs respectively.
+_MI_EVENTS = {"left_hand": 2, "right_hand": 1}
+_UD_EVENTS = {"both_hand": 1, "rest": 2}
 
 _SFREQ = 1000.0
 
@@ -110,6 +109,7 @@ class Forenzo2023(BaseDataset):
     """
 
     nemar_id = "nm000209"
+    _nemar_dataset_code = "Forenzo2023"
     METADATA = DatasetMetadata(
         acquisition=AcquisitionMetadata(
             sampling_rate=1000.0,
@@ -222,13 +222,14 @@ class Forenzo2023(BaseDataset):
         *,
         return_all_modalities=False,
     ):
+        variant = "" if (task, axis) == ("MI", "LR") else f"-{task}-{axis}".lower()
         self.task = task
         self.axis = axis
         super().__init__(
             subjects=list(range(1, 26)),
             sessions_per_subject=5,
-            events=dict(_MI_EVENTS),
-            code="Forenzo2023",
+            events=dict(_UD_EVENTS if axis == "UD" else _MI_EVENTS),
+            code=self._nemar_dataset_code + variant,
             interval=[0, 4],
             paradigm="imagery",
             doi="10.1109/TBME.2023.3298957",
@@ -311,7 +312,8 @@ class Forenzo2023(BaseDataset):
             data = data[: len(ch_names), :]
 
         # Get targets and events
-        targets = np.asarray(d.get("targets", []))
+        targets = np.atleast_1d(d.get("targets", []))
+        targets = np.nan_to_num(targets, nan=0)
         events_struct = d.get("event", None)
 
         fs = float(d.get("fs", _SFREQ))
@@ -331,13 +333,13 @@ class Forenzo2023(BaseDataset):
                     latencies = [latencies]
                 for i, lat in enumerate(latencies):
                     latency = int(float(lat))  # already in samples
-                    target = int(targets[i]) if i < len(targets) else 1
+                    target = int(targets[i]) if i < len(targets) else 0
                     if 0 <= latency < data.shape[1]:
                         stim[0, latency] = target
             elif isinstance(events_struct, list):
                 for i, ev in enumerate(events_struct):
                     latency = int(float(ev.get("latency", 0)))
-                    target = int(targets[i]) if i < len(targets) else 1
+                    target = int(targets[i]) if i < len(targets) else 0
                     if 0 <= latency < data.shape[1]:
                         stim[0, latency] = target
 
@@ -360,7 +362,7 @@ class Forenzo2023(BaseDataset):
         if subject not in self.subject_list:
             raise ValueError("Invalid subject number")
 
-        sign = self.code
+        sign = self._nemar_dataset_code
         data_dir = Path(dl.get_dataset_path(sign, path)) / f"MNE-{sign.lower()}-data"
         subj_dir = data_dir / f"Subject{subject:02d}" / "publicData"
 
