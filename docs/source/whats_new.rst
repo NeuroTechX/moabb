@@ -24,6 +24,7 @@ Enhancements
 ~~~~~~~~~~~~
 - Add ``error_score`` to :func:`moabb.benchmark`: with a number such as ``numpy.nan``, a pipeline that fails in ``fit`` no longer stops the benchmark. :func:`moabb.analysis.meta_analysis.compute_dataset_statistics` leaves missing scores out, with a warning, instead of raising an error. See :ref:`the example <sphx_glr_auto_examples_how_to_benchmark_plot_failing_pipeline.py>` (:gh:`1465` by `Bruno Aristimunha`_).
 - Add ``on_few_trials="clip"`` to :class:`~moabb.evaluations.splitters.LearningCurveSplitter`: a ``per_class`` size above a session's smallest class is lowered to it instead of raising, and learning-curve results gain a ``data_size_value`` column with the requested size, which ``plot_critical_difference`` compares (:gh:`1371` by `Bhargav Kowshik`_).
+- Add ``Average`` and ``Mean rank`` columns to the tables of the benchmark results page (:doc:`paper_results`): the mean of a pipeline's scores over the datasets of the table, each dataset counting once, and its mean rank across them. The tables now open sorted by ``Average`` (:gh:`1481` by `Bhargav Kowshik`_).
 
 Bugs
 ~~~~
@@ -38,6 +39,7 @@ Bugs
 - Fix the per-subject figure of ``moabb.analysis.neural_signatures.generate_neural_signature`` being empty for cognitive datasets: it looked up PSD data while cognitive signatures store ERD/ERS time-frequency data, as motor imagery does (:gh:`1451`).
 - Fix ``moabb.analysis.plotting.dataset_bubble_plot`` raising ``IndexError`` when ``alphas`` has fewer than five values: the bubbles clamp the session count to the length of ``alphas``, the session legend now does the same (:gh:`1461`).
 - Fix :class:`moabb.pipelines.classification.SSVEP_TRCA` (``method="original"``), :class:`moabb.pipelines.classification.SSVEP_TRCA_R` and :class:`moabb.pipelines.classification.SSVEP_SSCOR` choosing filters without signal when channels are linearly dependent: one flat channel brought the accuracy down to chance, and an average reference lowered that of the TRCA classifiers. They also work with a single channel now. Delete cached results computed on such data and re-run (:gh:`1467` by `Sinhal Joshi`_).
+- Correct swapped hand labels and up/down targets in :class:`moabb.datasets.Forenzo2023`, ignore missing targets and separate task caches (:gh:`1475` by `Cemil Aydın`_).
 - Fix :class:`moabb.paradigms.MotorImagery` accepting datasets that have none of the requested ``events`` when ``n_classes`` is not given: loading such a dataset failed and stopped the whole evaluation, now it is left out with a warning (:gh:`1470`).
 - Fix the ``-v``/``--verbose`` and ``-d``/``--debug`` flags of the ``moabb`` command having no effect: they now set the log level to ``INFO`` and ``DEBUG`` (:gh:`1471` by `Junye Fang`_).
 - Fix fixed-interval windows losing a sample when ``length``, ``stride``, ``start_offset`` or ``stop_offset`` times the sampling rate falls just below a whole number in floating point (e.g. a stride of 2.3 s at 100 Hz): they are now rounded to the nearest sample (:gh:`1472`).

@@ -74,8 +74,16 @@ def main(source_dir: str, target_dir: str) -> None:
         df = pd.read_csv(file, index_col=False, header=0, skipinitialspace=True)
         df.columns = df.columns.map(wrap_dataset)
         df["Pipeline"] = df["Pipeline"].apply(wrap_pipeline)
+        scores = df.drop(columns="Pipeline").replace(r"±.*", "", regex=True)
+        scores = scores.apply(pd.to_numeric, errors="coerce").dropna()
+        # Average in hundredths so a tie such as 80.405 rounds up to 80.41.
+        average = ((scores * 100).round().mean(axis=1) + 0.5) // 1 / 100
+        df.insert(1, "Average", average)
+        df.insert(2, "Mean rank", scores.rank(ascending=False).mean(axis=1))
         html_table = df.to_html(
             index=False,
+            float_format="{:.2f}".format,
+            na_rep="",
             classes=["moabb-table", "sortable", "hover", "row-border", "order-column"],
             escape=False,
             table_id=file.stem,
