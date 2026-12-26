@@ -37,6 +37,7 @@ Bugs
 - Fix the per-subject figure of ``moabb.analysis.neural_signatures.generate_neural_signature`` being empty for cognitive datasets: it looked up PSD data while cognitive signatures store ERD/ERS time-frequency data, as motor imagery does (:gh:`1451`).
 - Fix ``moabb.analysis.plotting.dataset_bubble_plot`` raising ``IndexError`` when ``alphas`` has fewer than five values: the bubbles clamp the session count to the length of ``alphas``, the session legend now does the same (:gh:`1461`).
 - Fix :class:`moabb.pipelines.classification.SSVEP_TRCA` (``method="original"``), :class:`moabb.pipelines.classification.SSVEP_TRCA_R` and :class:`moabb.pipelines.classification.SSVEP_SSCOR` choosing filters without signal when channels are linearly dependent: one flat channel brought the accuracy down to chance, and an average reference lowered that of the TRCA classifiers. They also work with a single channel now. Delete cached results computed on such data and re-run (:gh:`1467` by `Sinhal Joshi`_).
+- Fix :class:`moabb.paradigms.MotorImagery` accepting datasets that have none of the requested ``events`` when ``n_classes`` is not given: loading such a dataset failed and stopped the whole evaluation, now it is left out with a warning (:gh:`1470`).
 
 Code health
 ~~~~~~~~~~~
