@@ -247,8 +247,6 @@ class Results:
             # self.mod_dir = osp.dirname(osp.abspath(inspect.getsourcefile(moabb)))
         else:
             self.mod_dir = osp.abspath(hdf5_path)
-        self._evaluation_key = ""
-        self._grid_keys = {}
         self.filepath = osp.join(
             self.mod_dir,
             "results",
@@ -267,14 +265,11 @@ class Results:
                         datetime.now().strftime("%Y-%m-%d, %H:%M")
                     )
 
-    def _score_prefix(self, name):
-        if not self._evaluation_key:
-            return ""
-        return self._evaluation_key + self._grid_keys.get(name, "none-")
+    _score_key = ""
 
     def _score_digests(self, pipelines, process_pipeline, names):
-        digests = _pipeline_digests(pipelines, process_pipeline, names)
-        return {name: self._score_prefix(name) + key for name, key in digests.items()}
+        keys = _pipeline_digests(pipelines, process_pipeline, names)
+        return {name: self._score_key + key for name, key in keys.items()}
 
     def add(self, results, pipelines, process_pipeline):  # noqa: C901
         """Add results."""
@@ -477,15 +472,8 @@ class Results:
             )
 
         with _open_lock_hdf5(self.filepath, "r") as f:
-            if digests is None and self._evaluation_key:
-                # An evaluation exports all its pipelines, excluding other settings
-                # and legacy groups whose evaluation settings are unknown.
-                digests = [
-                    key
-                    for key in f
-                    if key.startswith(self._evaluation_key)
-                    and key.startswith(self._score_prefix(f[key].attrs["name"]))
-                ]
+            if digests is None and self._score_key:
+                digests = [key for key in f if key.startswith(self._score_key)]
             dataset_code = (
                 pipelines.dataset_code
                 if isinstance(pipelines, _EvaluationPipelines)
@@ -650,19 +638,21 @@ class Results:
         import h5py
 
         with h5py.File(self.filepath, "r") as f:
-            digest = get_pipeline_digest(process_pipeline, pipeline)
-            # This older API receives the estimator without its pipeline name.
-            for name in (None, *self._grid_keys):
-                key = self._score_prefix(name) + digest
-                if (
-                    key not in f
-                    or self._score_prefix(f[key].attrs["name"]) + digest != key
-                ):
-                    continue
-                dset = f[key].get(dataset.code)
-                if dset is not None and str(subject).encode("utf-8") in dset["id"][:, 0]:
-                    return True
-            return False
+            # get the digest from repr
+            digest = self._score_key + get_pipeline_digest(process_pipeline, pipeline)
+
+            # check if digest present
+            if digest not in f.keys():
+                return False
+            else:
+                pipe_grp = f[digest]
+                # if present, check for dataset code
+                if dataset.code not in pipe_grp.keys():
+                    return False
+                else:
+                    # if dataset, check for subject
+                    dset = pipe_grp[dataset.code]
+                    return str(subject).encode("utf-8") in dset["id"][:, 0]
 
 
 def _score_rows_match(group, id_shape):

@@ -22,14 +22,14 @@ _DEVICES = (
     (r"brain ?amp", "Brain Products BrainAmp"),
     (r"actichamp", "Brain Products actiCHamp"),
     (r"liveamp", "Brain Products LiveAmp"),
-    (r"\bactive ?two\b", "BioSemi ActiveTwo"),
+    (r"activetwo", "BioSemi ActiveTwo"),
     (r"synamps", "Neuroscan SynAmps"),
     (r"net amps|\bges ?(?:300|400)\b", "EGI Geodesic Net Amps"),
     (r"\bepoc\b", "Emotiv EPOC"),
     (r"eego", "ANT Neuro eego"),
     (r"neusen", "Neuracle NeuSen"),
     (r"brk-nsw 2\.0\b", "Neuracle BRK-NSW 2.0"),
-    (r"\bsmarting\b", "mBrainTrain Smarting"),
+    (r"smarting", "mBrainTrain Smarting"),
     (r"nexus", "MindMedia NeXus"),
     (r"cyton", "OpenBCI Cyton"),
     (r"zhentec nt1\b", "ZhenTec NT1"),
@@ -58,10 +58,6 @@ _MANUFACTURERS = (
     (r"emotiv", "Emotiv"),
     (r"mbraintrain", "mBrainTrain"),
     (r"openbci", "OpenBCI"),
-    (
-        r"(?:wuhan greentech 32-channel ag/agcl cap, )?brickcom(?: wireless amplifier)?",
-        "Brickcom",
-    ),
 )
 
 

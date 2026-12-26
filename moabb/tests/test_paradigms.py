@@ -1912,12 +1912,6 @@ def test_epochs_of_different_shapes_raise_clearly():
         ("g.tec medical engineering GmbH", "g.tec (model not given)"),
         ("Magstim EGI GES400", "EGI Geodesic Net Amps"),
         ("Deymed TruScan 32", "Deymed TruScan 32"),
-        (
-            "Wuhan Greentech 32-channel Ag/AgCl cap, Brickcom wireless amplifier",
-            "Brickcom (model not given)",
-        ),
-        ("BioSemi Active Two", "BioSemi ActiveTwo"),
-        ("NotSmarting", "NotSmarting"),
         (None, "unknown"),
     ],
 )

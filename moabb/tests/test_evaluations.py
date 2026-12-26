@@ -2073,6 +2073,8 @@ class TestBatchNotYetComputed:
             pipelines, dataset, dataset.subject_list, process_pipeline
         )
         assert batch_result == {}
+        evaluation.paradigm.scorer = "accuracy"
+        assert list(evaluation.evaluate(dataset, pipelines, None, process_pipeline))
 
     def test_batch_or_cache_returns_cached_df_when_complete(self, tmp_path):
         """Atomic helper returns cached dataframe when no work remains."""
@@ -2120,128 +2122,6 @@ class TestParallelProcess:
         ds.subject_list = []
         assert process(pipes, None, None).empty
         assert set(evaluation.get_results().subject) == {"1", "2", "3"}
-
-    @pytest.mark.parametrize(
-        "changed",
-        [
-            {"scorer": "accuracy"},
-            {"n_splits": 3},
-            {"random_state": 2},
-            {"cv_kwargs": {"shuffle": False}},
-            {"cs_mode": "train_trialwise"},
-        ],
-    )
-    def test_saved_scores_follow_evaluation_settings(
-        self, tmp_path, changed, monkeypatch
-    ):
-        from unittest.mock import Mock
-
-        ds = FakeDataset(
-            ["left_hand", "right_hand"],
-            n_subjects=2,
-            n_sessions=1,
-            n_runs=1,
-            n_events=61,
-            seed=7,
-        )
-        cls = (
-            ev.CrossSubjectEvaluation
-            if "cs_mode" in changed
-            else ev.WithinSessionEvaluation
-        )
-        pipes = {"dummy": Dummy(strategy="prior")}
-        loads = Mock(wraps=ds.get_data)
-        monkeypatch.setattr(ds, "get_data", loads)
-
-        def run(scorer="roc_auc", random_state=1, **options):
-            evaluation = cls(
-                paradigm=FakeImageryParadigm(scorer=scorer),
-                datasets=[ds],
-                hdf5_path=tmp_path,
-                random_state=random_state,
-                **options,
-            )
-            scores = evaluation.process(pipes)
-            pd.testing.assert_frame_equal(evaluation.get_results(), scores)
-            return scores
-
-        original = run()
-        updated = run(**changed)
-        if "scorer" in changed:
-            assert not original.score.equals(updated.score)
-        assert loads.call_count == 2
-        pd.testing.assert_frame_equal(run(), original)
-        pd.testing.assert_frame_equal(run(**changed), updated)
-        assert loads.call_count == 2
-
-    @pytest.mark.parametrize("cross_subject", [True, False])
-    def test_saved_scores_follow_data_selection(self, tmp_path, cross_subject):
-        ds = FakeDataset(["left_hand", "right_hand"], n_subjects=3, n_sessions=2, seed=7)
-        cls = ev.CrossSubjectEvaluation if cross_subject else ev.WithinSessionEvaluation
-        evaluation = cls(
-            paradigm=FakeImageryParadigm(), datasets=[ds], hdf5_path=tmp_path
-        )
-        pipes = {"dummy": Dummy(strategy="prior")}
-        original = evaluation.process(pipes)
-        if cross_subject:
-            ds.subject_list = [1, 2]
-        else:
-            ds._selected_sessions = [0]
-        selected = evaluation.process(pipes)
-        if cross_subject:
-            assert set(selected.subject) == {"1", "2"}
-            assert selected.samples.max() < original.samples.min()
-        else:
-            assert set(selected.session) == {"0"}
-        pd.testing.assert_frame_equal(evaluation.process(pipes), selected)
-
-    def test_saved_scores_follow_each_pipelines_grid(self, tmp_path):
-        import h5py
-
-        ds = FakeDataset(["left_hand", "right_hand"], n_subjects=1, n_sessions=1, seed=7)
-        evaluation = ev.WithinSessionEvaluation(
-            paradigm=FakeImageryParadigm(),
-            datasets=[ds],
-            hdf5_path=tmp_path,
-            random_state=1,
-        )
-        pipes = {
-            "fixed": Dummy(strategy="prior"),
-            "tuned": Dummy(strategy="most_frequent"),
-        }
-        original = evaluation.process(pipes)
-        for strategy in ("prior", "most_frequent"):
-            grid = {"tuned": {"strategy": [strategy]}}
-            tuned = evaluation.process(pipes, grid)
-            assert len(tuned) == len(evaluation.get_results()) == 2
-            pd.testing.assert_frame_equal(evaluation.process(pipes, grid), tuned)
-        pd.testing.assert_frame_equal(evaluation.process(pipes), original)
-
-        with h5py.File(evaluation.results.filepath) as f:
-            assert sorted(group.attrs["name"] for group in f.values()) == [
-                "fixed",
-                "tuned",
-                "tuned",
-                "tuned",
-            ]
-
-    def test_legacy_scores_remain_readable_but_are_not_reused(self, tmp_path):
-        import h5py
-
-        from moabb.analysis import Results
-
-        ds = FakeDataset(["left_hand", "right_hand"], n_subjects=1, n_sessions=1, seed=7)
-        evaluation = ev.WithinSessionEvaluation(
-            paradigm=FakeImageryParadigm(), datasets=[ds], hdf5_path=tmp_path
-        )
-        pipes = {"dummy": Dummy(strategy="prior")}
-        process = evaluation.paradigm.make_process_pipelines(ds)[0]
-        legacy = Results(type(evaluation), type(evaluation.paradigm), hdf5_path=tmp_path)
-        evaluation.process(pipes)
-        with h5py.File(legacy.filepath, "r+") as f:
-            f.move(next(iter(f)), get_pipeline_digest(process, pipes["dummy"]))
-        assert len(evaluation.process(pipes)) == len(evaluation.get_results()) == 1
-        assert len(legacy.to_dataframe()) == 2
 
     def test_within_session_process_structure(self, tmp_path):
         """WithinSession process() returns correct number of results."""

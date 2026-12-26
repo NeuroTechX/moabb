@@ -405,26 +405,14 @@ def _summary_from_bids_paths(bids_root, ds, bids_paths):
         return None
 
     ch_tsv, eeg_json = _sidecar("channels", ".tsv"), _sidecar("eeg", ".json")
-
-    def is_auxiliary(name):
-        name = str(name).strip().upper()
-        return name in {"HEO", "VEO", "EKG", "TRIG", "TRIGGER"} or any(
-            kind in name for kind in ("EOG", "EMG", "ECG")
-        )
-
     n_chan = sfreq = untyped_count = None
     if ch_tsv is not None and Path(ch_tsv).exists():
         ch_df = pd.read_csv(ch_tsv, sep="\t")
-        types = ch_df.get("type", pd.Series("", index=ch_df.index))
-        types = types.fillna("").astype(str).str.strip().str.upper()
-        missing = types.isin(["", "N/A"])
-        if missing.any():
-            names = ch_df.get("name", pd.Series("", index=ch_df.index))
-            untyped_count = int(
-                (types.eq("EEG") | (missing & ~names.map(is_auxiliary))).sum()
-            )
-        else:
-            n_chan = int(types.eq("EEG").sum())
+        untyped_count = len(ch_df)
+        if "type" in ch_df.columns:
+            types = ch_df["type"].astype("string").str.strip().str.upper()
+            if types.notna().all() and not types.isin(["", "N/A"]).any():
+                n_chan = int(types.eq("EEG").sum())
     if eeg_json is not None and Path(eeg_json).exists():
         info_json = json.loads(Path(eeg_json).read_text(encoding="utf-8"))
         sfreq = info_json.get("SamplingFrequency")
@@ -442,7 +430,9 @@ def _summary_from_bids_paths(bids_root, ds, bids_paths):
             # shortcut: untyped raw headers require auxiliary name rules; prefer
             # authoritative channel types when the deposit gains a BIDS sidecar.
             n_chan = sum(
-                t == "eeg" and not is_auxiliary(ch)
+                t == "eeg"
+                and ch.strip().upper() not in {"HEO", "VEO", "EKG", "TRIG", "TRIGGER"}
+                and not any(k in ch.upper() for k in ("EOG", "EMG", "ECG"))
                 for ch, t in zip(raw.ch_names, raw.get_channel_types())
             )
     if n_chan is None:

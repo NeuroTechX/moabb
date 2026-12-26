@@ -1,13 +1,12 @@
-import hashlib
 import logging
 import math
 import sys
 from abc import ABC, abstractmethod
 from collections import defaultdict
 from copy import deepcopy
-from io import BytesIO
+from hashlib import sha256
 from itertools import chain
-from pickle import PicklingError
+from pickle import PicklingError, dumps
 from time import perf_counter
 from typing import Optional, Union
 from uuid import uuid4
@@ -38,7 +37,6 @@ from moabb.evaluations.utils import (
     _create_save_path,
     _create_scorer,
     _DictScorer,
-    _dump_model,
     _ensure_fitted,
     _get_nchan,
     _pipeline_requires_epochs,
@@ -772,50 +770,17 @@ class BaseEvaluation(ABC):
         self._set_score_context(None)
 
     def _set_score_context(self, param_grid):
-        """Snapshot score settings before fitting can mutate them."""
-
-        def key(*settings):
-            # Preserve scorer order (the first metric drives refitting), full
-            # arrays and local callables, which repr can truncate or conflate.
-            data = BytesIO()
-            try:
-                _dump_model(settings, data)
-            except (PicklingError, TypeError, AttributeError):
-                warn(
-                    "Cannot serialize evaluation settings. Saved scores will not be reused.",
-                    RuntimeWarning,
-                    stacklevel=3,
-                )
-                return uuid4().hex + "-"
-            return hashlib.sha256(data.getbuffer()).hexdigest() + "-"
-
-        self.results._evaluation_key = key(
-            self.paradigm.scoring,
-            getattr(self.paradigm, "filters", None),
-            # A held-out subject's score also depends on its training cohort.
-            [
-                (
-                    ds.code,
-                    ds._selected_sessions,
-                    ds.subject_list if self._needs_all_subjects else None,
-                )
-                for ds in self.datasets
-                if ds._selected_sessions is not None or self._needs_all_subjects
-            ],
-            self.random_state,
-            self.n_splits,
-            self.cv_class,
-            self.cv_kwargs,
-            self.groups,
-            getattr(self, "splitter", None),
-            getattr(self, "cs_mode", None),
-            self.mne_labels,
-            self.error_score,
-        )
-        self.results._grid_keys = {
-            name: key(grid, self.optuna, self.time_out if self.optuna else None)
-            for name, grid in (param_grid or {}).items()
-        }
+        cv = (self.n_splits, self.cv_class, self.cv_kwargs, self.groups)
+        protocol = (getattr(self, "splitter", None), getattr(self, "cs_mode", None))
+        sessions = [(d.code, d._selected_sessions) for d in self.datasets]
+        cohort = [d.subject_list for d in self.datasets if self._needs_all_subjects]
+        filters = getattr(self.paradigm, "filters", None)
+        config = self._build_eval_config(param_grid)
+        try:
+            settings = (config, cv, protocol, sessions, cohort, filters, param_grid or {})
+            self.results._score_key = sha256(dumps(settings)).hexdigest()
+        except (PicklingError, TypeError, AttributeError):
+            self.results._score_key = uuid4().hex  # Never reuse unidentifiable settings.
 
     def _resolve_cv(self, default_class, default_kwargs=None):
         """Resolve the cross-validation class and kwargs for a splitter."""
@@ -1555,14 +1520,8 @@ class BaseEvaluation(ABC):
         A fold that got ``error_score`` counts as finished, so computing it
         again needs ``overwrite=True`` or another ``suffix``.
 
-        Saved scores are specific to the scorer, cross-validation settings,
-        random seed, cross-subject protocol and each pipeline's search grid.
-        Older scores without these settings are kept but recomputed on first use.
-
         The returned rows belong to the requested datasets and subjects.
-        Changing selected sessions or the cross-subject training cohort also
-        invalidates saved scores. Use a separate ``suffix`` if the underlying
-        data or a custom scorer changes without changing its name.
+        Changing the training cohort or search grid recomputes scores.
         """
 
         # check pipelines
@@ -1574,7 +1533,6 @@ class BaseEvaluation(ABC):
                 raise (ValueError("pipelines must only contains Pipelines instance"))
 
         self._set_score_context(param_grid)
-
         # Try flattened parallel approach first
         if self._create_splitter() is not None:
             return self._process_parallel(pipelines, param_grid, postprocess_pipeline)
