@@ -247,6 +247,8 @@ class Results:
             # self.mod_dir = osp.dirname(osp.abspath(inspect.getsourcefile(moabb)))
         else:
             self.mod_dir = osp.abspath(hdf5_path)
+        self._evaluation_key = ""
+        self._grid_keys = {}
         self.filepath = osp.join(
             self.mod_dir,
             "results",
@@ -264,6 +266,15 @@ class Results:
                     f.attrs["create_time"] = np.bytes_(
                         datetime.now().strftime("%Y-%m-%d, %H:%M")
                     )
+
+    def _score_prefix(self, name):
+        if not self._evaluation_key:
+            return ""
+        return self._evaluation_key + self._grid_keys.get(name, "none-")
+
+    def _score_digests(self, pipelines, process_pipeline, names):
+        digests = _pipeline_digests(pipelines, process_pipeline, names)
+        return {name: self._score_prefix(name) + key for name, key in digests.items()}
 
     def add(self, results, pipelines, process_pipeline):  # noqa: C901
         """Add results."""
@@ -290,7 +301,7 @@ class Results:
         else:
             n_cols = 5
 
-        digests = _pipeline_digests(pipelines, process_pipeline, results)
+        digests = self._score_digests(pipelines, process_pipeline, results)
         add_cols_tuple = tuple(self.additional_columns)
         n_add_cols = len(add_cols_tuple)
 
@@ -459,13 +470,22 @@ class Results:
         # get the list of pipeline hash
         digests = None
         if pipelines is not None and process_pipeline is not None:
-            digests = _pipeline_digests(pipelines, process_pipeline, pipelines).values()
+            digests = self._score_digests(pipelines, process_pipeline, pipelines).values()
         elif pipelines is not None or process_pipeline is not None:
             raise ValueError(
                 "Either both of none of pipelines and process_pipeline must be specified."
             )
 
         with _open_lock_hdf5(self.filepath, "r") as f:
+            if digests is None and self._evaluation_key:
+                # An evaluation exports all its pipelines, excluding other settings
+                # and legacy groups whose evaluation settings are unknown.
+                digests = [
+                    key
+                    for key in f
+                    if key.startswith(self._evaluation_key)
+                    and key.startswith(self._score_prefix(f[key].attrs["name"]))
+                ]
             dataset_code = (
                 pipelines.dataset_code
                 if isinstance(pipelines, _EvaluationPipelines)
@@ -495,7 +515,7 @@ class Results:
     def _read_work_plan(
         self, pipelines, dataset, subjects, process_pipeline, *, load_scores
     ):
-        digests = _pipeline_digests(pipelines, process_pipeline, pipelines)
+        digests = self._score_digests(pipelines, process_pipeline, pipelines)
         dcode = dataset.code
         with _open_lock_hdf5(self.filepath, "r") as f:
             cached_ids = {} if load_scores else None
@@ -630,21 +650,19 @@ class Results:
         import h5py
 
         with h5py.File(self.filepath, "r") as f:
-            # get the digest from repr
             digest = get_pipeline_digest(process_pipeline, pipeline)
-
-            # check if digest present
-            if digest not in f.keys():
-                return False
-            else:
-                pipe_grp = f[digest]
-                # if present, check for dataset code
-                if dataset.code not in pipe_grp.keys():
-                    return False
-                else:
-                    # if dataset, check for subject
-                    dset = pipe_grp[dataset.code]
-                    return str(subject).encode("utf-8") in dset["id"][:, 0]
+            # This older API receives the estimator without its pipeline name.
+            for name in (None, *self._grid_keys):
+                key = self._score_prefix(name) + digest
+                if (
+                    key not in f
+                    or self._score_prefix(f[key].attrs["name"]) + digest != key
+                ):
+                    continue
+                dset = f[key].get(dataset.code)
+                if dset is not None and str(subject).encode("utf-8") in dset["id"][:, 0]:
+                    return True
+            return False
 
 
 def _score_rows_match(group, id_shape):
