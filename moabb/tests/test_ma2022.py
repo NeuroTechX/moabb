@@ -29,6 +29,8 @@ def bids_root(tmp_path):
         json.dumps(
             {
                 "TaskName": "motorimagery",
+                "RecordingType": "epoched",
+                "EpochLength": 4.0,
                 "SamplingFrequency": 250,
                 "PowerLineFrequency": 50,
                 "EEGReference": "M1",
@@ -70,7 +72,7 @@ def dataset(bids_root, monkeypatch):
 
 def test_metadata():
     ds = Ma2022()
-    assert ds.code == "Ma-edf2022"
+    assert ds.code == "Ma-edf-clean2022"
     assert ds.nemar_id == "nm000288"
     assert ds.interval == [0, 3.996]
     assert ds.METADATA.file_format == "EDF"
