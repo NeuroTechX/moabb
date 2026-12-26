@@ -52,3 +52,15 @@ def test_main_help_exits_cleanly(capsys):
         moabb.run.main(["--help"])
     assert exc.value.code == 0
     assert capsys.readouterr().out.startswith("usage: moabb")
+
+
+@pytest.mark.parametrize(
+    "argv,expected",
+    [([], []), (["-v"], ["INFO"]), (["-d"], ["DEBUG"]), (["-v", "-d"], ["DEBUG"])],
+)
+def test_main_sets_log_level(monkeypatch, argv, expected):
+    levels = []
+    monkeypatch.setattr(moabb.run, "benchmark", lambda **kw: None)
+    monkeypatch.setattr(moabb.run, "set_log_level", levels.append)
+    moabb.run.main(argv)
+    assert levels == expected
