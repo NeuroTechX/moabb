@@ -17,7 +17,7 @@ Follow [CONTRIBUTING.md](CONTRIBUTING.md). Target `develop`. Keep one purpose pe
 
 - Search `moabb/tests` first. Extend an existing case or parameterize shared
   setup with `FakeDataset` or a tiny offline fixture. Keep distinct failures.
-- Run `python -m pytest -v -rfEs NODEID` before and after a fix. Require the
+- Run `python -m pytest -vv -rfEs NODEID` before and after a fix. Require the
   intended assertion to fail, then pass. Check the selected IDs and skips.
 - Use independent expectations. Forenzo LR target 1 means right per [KiltHub](https://doi.org/10.1184/R1/23677098.v1).
   Two copies of the same mapping can agree while both hands are reversed.
@@ -29,9 +29,9 @@ Follow [CONTRIBUTING.md](CONTRIBUTING.md). Target `develop`. Keep one purpose pe
 
 | Change | Evidence and starting points in `moabb/tests/` |
 |---|---|
-| Dataset or provider | Check the codebook against real events, units, session IDs and trial counts. Exercise `get_data` offline and check provider fallback. See `test_datasets.py`, `test_download.py`, `test_summary_trials.py`. |
+| Dataset or provider | Verify real events against the codebook. Check units, exact subject/session pairs, trial counts and provider fallback through `get_data`. See `test_datasets.py`, `test_download.py`, `test_summary_trials.py`. |
 | Paradigm or splitter | Check labels and channel order in `test_paradigms.py`. Split on indices. Verify exact folds and held-out groups or time boundaries in `test_splits.py` or `test_purged_epoch_minimal.py`. |
-| Evaluation or cache | Change one setting. Compare reused scores with a fresh run in `test_evaluations.py` and `test_analysis.py`. Check old results remain readable. |
+| Evaluation or cache | Change one setting. With that setting and a fixed seed, compare scores in the reused directory and an empty directory. Verify old results remain readable. See `test_evaluations.py`, `test_analysis.py`. |
 | Estimator | Check a non-default value, invalid input and a known numerical result in `test_classification.py` or the relevant pipeline tests. |
 | Docs or examples | Inspect rendered output with `make -C docs html-noplot`. It skips gallery execution. Run the changed example separately. |
 
@@ -45,7 +45,8 @@ Update the dataset summary when counts change and `docs/source/whats_new.rst` fo
   `pre-commit run --from-ref origin/develop --to-ref HEAD`.
 - Report the reproducer, before/after results, commands, counts, skips and any
   unreviewed files. Recheck the combined tree after updating the branch.
-- Compare `git rev-parse HEAD` with `gh pr view NUMBER --json headRefOid,isDraft,reviewDecision,mergeStateStatus`.
-  Run `gh pr checks NUMBER --required`. Leave drafts to authors. Merge only the
-  reviewed, up-to-date commit after independent approval and passing required checks.
-  Pin the merge with `--match-head-commit SHA` and repeat the checks after a push.
+- Check `gh pr view NUMBER --json headRefOid,isDraft,reviewDecision,mergeStateStatus,reviews`.
+  Match `headRefOid` to `git rev-parse HEAD`. Approval can survive a push.
+  Review changes since the approving review’s `commit.oid`. Leave drafts to authors.
+- Require a current branch, independent approval and passing `gh pr checks NUMBER --required`.
+  Pin the merge with `--match-head-commit SHA`. Recheck after every push.
