@@ -40,6 +40,7 @@ Bugs
 - Fix :class:`moabb.datasets.Forenzo2023` returning ``left_hand`` and ``right_hand`` swapped: the files code a target on the right as 1 and one on the left as 2. With ``axis="UD"`` the classes are now ``both_hand`` (up) and ``rest`` (down), and trials without a target code are left out with a warning. Models trained on this and other datasets together need to be trained again (:gh:`1475` by `Cemil Aydın`_).
 - Fix :class:`moabb.paradigms.MotorImagery` accepting datasets that have none of the requested ``events`` when ``n_classes`` is not given: loading such a dataset failed and stopped the whole evaluation, now it is left out with a warning (:gh:`1470`).
 - Fix the ``-v``/``--verbose`` and ``-d``/``--debug`` flags of the ``moabb`` command having no effect: they now set the log level to ``INFO`` and ``DEBUG`` (:gh:`1471` by `Junye Fang`_).
+- Fix fixed-interval windows losing a sample when ``length``, ``stride``, ``start_offset`` or ``stop_offset`` times the sampling rate falls just below a whole number in floating point (e.g. a stride of 2.3 s at 100 Hz): they are now rounded to the nearest sample (:gh:`1472`).
 
 Code health
 ~~~~~~~~~~~
