@@ -18,8 +18,14 @@ N_SESSIONS = 5
 
 
 @pytest.fixture
-def bids_root(tmp_path):
-    """Five 12 s sessions for subject 3; F3 is flagged bad in session 2."""
+def subject():
+    return 3
+
+
+@pytest.fixture
+def bids_root(tmp_path, subject):
+    """Five 12 s sessions; F3 is flagged bad in session 2."""
+    participant = f"sub-{subject:03d}"
     root = tmp_path / "bids"
     root.mkdir()
     (root / "dataset_description.json").write_text(
@@ -37,12 +43,14 @@ def bids_root(tmp_path):
             }
         )
     )
-    (root / "participants.tsv").write_text("participant_id\tsex\tage\nsub-003\tF\t23\n")
+    (root / "participants.tsv").write_text(
+        f"participant_id\tsex\tage\n{participant}\tF\t23\n"
+    )
     signal = 20e-6 * np.sin(2 * np.pi * 10 * np.arange(3000) / 250)
     for session in range(1, N_SESSIONS + 1):
-        folder = root / "sub-003" / f"ses-{session:02d}" / "eeg"
+        folder = root / participant / f"ses-{session:02d}" / "eeg"
         folder.mkdir(parents=True)
-        stem = f"sub-003_ses-{session:02d}_task-motorimagery"
+        stem = f"{participant}_ses-{session:02d}_task-motorimagery"
         raw = mne.io.RawArray(
             np.tile(signal, (32, 1)),
             mne.create_info(MA2022_CH_NAMES, 250, "eeg"),
@@ -64,8 +72,8 @@ def bids_root(tmp_path):
 
 
 @pytest.fixture
-def dataset(bids_root, monkeypatch):
-    ds = Ma2022(subjects=[3])
+def dataset(bids_root, monkeypatch, subject):
+    ds = Ma2022(subjects=[subject])
     monkeypatch.setattr(ds, "_download_nemar", lambda *a, **k: str(bids_root))
     return ds
 
@@ -137,3 +145,10 @@ def test_paradigm(dataset):
     assert X.shape == (3 * N_SESSIONS, len(channels), 1000)
     assert_array_equal(y, ["right_hand", "left_hand", "right_hand"] * N_SESSIONS)
     assert metadata["session"].nunique() == N_SESSIONS
+
+
+@pytest.mark.parametrize(
+    "subject, kept", [(1, ["0", "1", "2", "4"]), (16, ["4"]), (20, ["0", "1", "3", "4"])]
+)
+def test_overlapping_sessions(dataset, subject, kept):
+    assert list(dataset.get_data([subject])[subject]) == kept
