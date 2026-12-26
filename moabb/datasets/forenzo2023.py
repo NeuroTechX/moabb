@@ -7,7 +7,6 @@ Data DOI: 10.1184/R1/23677098
 
 import logging
 import re
-from dataclasses import replace
 from pathlib import Path
 
 import mne
@@ -64,15 +63,9 @@ _FILE_IDS = {
     25: 41613144,
 }
 
-# Target codes from the dataset description (KiltHub, 10.1184/R1/23677098.v1).
-# LR: 1=right, 2=left; UD: 1=up, 2=down; 2D: 1=right, 2=left, 3=up, 4=down
+# KiltHub 23677098, targets for LR and UD runs respectively.
 _MI_EVENTS = {"left_hand": 2, "right_hand": 1}
-# Imagery of both hands moves the cursor up, rest moves it down.
-_EVENTS = {
-    "LR": _MI_EVENTS,
-    "UD": {"both_hand": 1, "rest": 2},
-    "2D": {**_MI_EVENTS, "both_hand": 3, "rest": 4},
-}
+_UD_EVENTS = {"both_hand": 1, "rest": 2}
 
 _SFREQ = 1000.0
 
@@ -103,20 +96,9 @@ class Forenzo2023(BaseDataset):
     ----------
     task : str
         Which task to load: ``"MI"`` (default), ``"OSA"``, ``"MIOSA"``,
-        ``"MIOSA1"``, or ``"MIOSA2"``. OSA runs contain no imagery: there the
-        class names only stand for the direction of the target. This also
-        applies to the attention axis of mixed tasks (vertical for MIOSA1,
-        horizontal for MIOSA2).
+        ``"MIOSA1"``, or ``"MIOSA2"``.
     axis : str
-        Which control axis: ``"LR"`` (default), ``"UD"``, or ``"2D"``. Vertical
-        targets use ``both_hand`` (up) and ``rest`` (down), following the
-        vertical classifier in Table I of [1]_. The 2D runs use all four targets.
-
-    Notes
-    -----
-    .. versionchanged:: 1.9.0
-       ``left_hand`` and ``right_hand`` were swapped: the files code a target
-       on the right as 1 and a target on the left as 2 (:gh:`1475`).
+        Which control axis: ``"LR"`` (default) or ``"UD"``.
 
     References
     ----------
@@ -240,19 +222,14 @@ class Forenzo2023(BaseDataset):
         *,
         return_all_modalities=False,
     ):
-        if task not in ("MI", "OSA", "MIOSA", "MIOSA1", "MIOSA2"):
-            raise ValueError(f"Unknown Forenzo2023 task: {task!r}")
-        if axis not in _EVENTS:
-            raise ValueError(f"Unknown Forenzo2023 axis: {axis!r}")
+        variant = "" if (task, axis) == ("MI", "LR") else f"-{task}-{axis}".lower()
         self.task = task
         self.axis = axis
         super().__init__(
             subjects=list(range(1, 26)),
             sessions_per_subject=5,
-            events=dict(_EVENTS[axis]),
-            code="Forenzo2023"
-            if (task, axis) == ("MI", "LR")
-            else f"Forenzo2023-{task.lower()}-{axis.lower()}",
+            events=dict(_UD_EVENTS if axis == "UD" else _MI_EVENTS),
+            code=self._nemar_dataset_code + variant,
             interval=[0, 4],
             paradigm="imagery",
             doi="10.1109/TBME.2023.3298957",
@@ -260,21 +237,6 @@ class Forenzo2023(BaseDataset):
             selected_sessions=sessions,
             return_all_modalities=return_all_modalities,
         )
-
-        if axis != "LR":
-            labels = list(self.event_id)
-            self.metadata = replace(
-                self.metadata,
-                experiment=replace(
-                    self.metadata.experiment,
-                    events=dict(self.event_id),
-                    class_labels=labels,
-                    n_classes=len(labels),
-                ),
-                paradigm_specific=replace(
-                    self.metadata.paradigm_specific, imagery_tasks=labels
-                ),
-            )
 
     def _get_single_subject_data(self, subject):
         """Return data for a single subject."""
@@ -349,23 +311,10 @@ class Forenzo2023(BaseDataset):
         if data.shape[0] > len(ch_names):
             data = data[: len(ch_names), :]
 
-        # Every event is the start of a trial, ``targets`` has one code per trial.
+        # Get targets and events
         targets = np.atleast_1d(d.get("targets", []))
+        targets = np.nan_to_num(targets, nan=0)
         events_struct = d.get("event", None)
-        latencies = []
-        if isinstance(events_struct, dict) and "latency" in events_struct:
-            # pymatreader returns MATLAB struct arrays as a single dict
-            # with parallel lists: {"type": [...], "latency": [...], ...}
-            latencies = np.atleast_1d(events_struct["latency"])
-        elif isinstance(events_struct, list):
-            latencies = [ev.get("latency", np.nan) for ev in events_struct]
-        if len(latencies) != len(targets):
-            log.warning(
-                "%s has %d trials and %d target codes; trials without a code are left out.",
-                Path(mat_path).name,
-                len(latencies),
-                len(targets),
-            )
 
         fs = float(d.get("fs", _SFREQ))
 
@@ -375,18 +324,24 @@ class Forenzo2023(BaseDataset):
 
         # Build stim channel from events
         stim = np.zeros((1, data.shape[1]))
-        for lat, target in zip(latencies, targets):
-            if target not in self.event_id.values():
-                log.warning(
-                    "Skipping invalid target code %r in %s", target, Path(mat_path).name
-                )
-                continue
-            if not 0 <= float(lat) < data.shape[1]:
-                log.warning(
-                    "Skipping invalid trial latency %r in %s", lat, Path(mat_path).name
-                )
-                continue
-            stim[0, int(float(lat))] = int(target)
+        if events_struct is not None:
+            # pymatreader returns MATLAB struct arrays as a single dict
+            # with parallel lists: {"type": [...], "latency": [...], ...}
+            if isinstance(events_struct, dict) and "latency" in events_struct:
+                latencies = events_struct["latency"]
+                if not isinstance(latencies, (list, np.ndarray)):
+                    latencies = [latencies]
+                for i, lat in enumerate(latencies):
+                    latency = int(float(lat))  # already in samples
+                    target = int(targets[i]) if i < len(targets) else 0
+                    if 0 <= latency < data.shape[1]:
+                        stim[0, latency] = target
+            elif isinstance(events_struct, list):
+                for i, ev in enumerate(events_struct):
+                    latency = int(float(ev.get("latency", 0)))
+                    target = int(targets[i]) if i < len(targets) else 0
+                    if 0 <= latency < data.shape[1]:
+                        stim[0, latency] = target
 
         # Scale to volts
         if np.abs(data).max() > 1e-3:
