@@ -94,6 +94,8 @@ This study conducts an extensive Brain-computer interfaces (BCI) reproducibility
 aiming to assess existing solutions and establish open and reproducible benchmarks for effective comparison within the field. Please note that the results are obtained using `Within-Session evaluation <https://moabb.neurotechx.com/docs/generated/moabb.evaluations.WithinSessionEvaluation.html>`_.
 The score depends on the number of classes in the scenario: two-class scenarios are scored with ROC-AUC and scenarios with more than two classes with accuracy, as :class:`~moabb.paradigms.MotorImagery` selects the metric. The results below are reported as the mean and standard deviation of that score over all sessions and subjects. Note that Within-Session evaluation averages the cross-validation folds within each session before returning a score, so the standard deviation is computed across (subject, session) pairs rather than across individual folds.
 
+Tables open sorted by **Average**, the unweighted mean of the displayed dataset scores. Rounding can shift it by 0.01 from the paper. **Mean rank** averages each pipeline’s rank within each dataset (1 is best, ties share a rank), as in :func:`~moabb.analysis.plotting.plot_critical_difference`. Prefer ranks when chance levels differ. Pipelines with missing scores are excluded from both summaries. For significance tests, see :func:`~moabb.analysis.meta_analysis.find_significant_differences`.
+
 If you use the same evaluation procedure, you should expect similar results if you use the same pipelines and datasets, with some minor variations due to the randomness of the cross-validation procedure.
 
 **You can copy and use the table in your work**, but please :doc:`cite the paper <cite>` if you do so.
