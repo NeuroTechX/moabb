@@ -40,6 +40,7 @@ Bugs
 - Fix :class:`moabb.paradigms.MotorImagery` accepting datasets that have none of the requested ``events`` when ``n_classes`` is not given: loading such a dataset failed and stopped the whole evaluation, now it is left out with a warning (:gh:`1470`).
 - Fix the ``-v``/``--verbose`` and ``-d``/``--debug`` flags of the ``moabb`` command having no effect: they now set the log level to ``INFO`` and ``DEBUG`` (:gh:`1471` by `Junye Fang`_).
 - Fix fixed-interval windows losing a sample when ``length``, ``stride``, ``start_offset`` or ``stop_offset`` times the sampling rate falls just below a whole number in floating point (e.g. a stride of 2.3 s at 100 Hz): they are now rounded to the nearest sample (:gh:`1472`).
+- Fix :class:`moabb.datasets.Ma2022` returning overlapping recordings as independent sessions. The default excludes both sessions when the subject is uncertain and keeps one copy within a subject. It retains 25 subjects, 109 sessions and 10,408 trials. The new dataset code ``Ma-edf-clean2022`` separates these scores from the full release. All 125 EDFs remain available via ``data_path`` (:gh:`1473` by `Cemil Aydın`_).
 
 Code health
 ~~~~~~~~~~~
@@ -1454,4 +1455,5 @@ API changes
 .. _Sinhal Joshi: https://github.com/Zephyr4772
 .. _Ranjan Sharma: https://github.com/Konseptt
 .. _Atomic00725: https://github.com/Atomic00725
+.. _Cemil Aydın: https://github.com/aydincemil35-cell
 .. _Junye Fang: https://github.com/fjy1009
