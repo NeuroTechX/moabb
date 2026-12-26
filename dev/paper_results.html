@@ -667,6 +667,7 @@
 <p>This study conducts an extensive Brain-computer interfaces (BCI) reproducibility analysis on open electroencephalography datasets,
 aiming to assess existing solutions and establish open and reproducible benchmarks for effective comparison within the field. Please note that the results are obtained using <a class="reference external" href="https://moabb.neurotechx.com/docs/generated/moabb.evaluations.WithinSessionEvaluation.html">Within-Session evaluation</a>.
 The score depends on the number of classes in the scenario: two-class scenarios are scored with ROC-AUC and scenarios with more than two classes with accuracy, as <a class="reference internal" href="generated/moabb.paradigms.MotorImagery.html#moabb.paradigms.MotorImagery" title="moabb.paradigms.MotorImagery"><code class="xref py py-class docutils literal notranslate"><span class="pre">MotorImagery</span></code></a> selects the metric. The results below are reported as the mean and standard deviation of that score over all sessions and subjects. Note that Within-Session evaluation averages the cross-validation folds within each session before returning a score, so the standard deviation is computed across (subject, session) pairs rather than across individual folds.</p>
+<p>Tables open sorted by <strong>Average</strong>, the unweighted mean of the displayed dataset scores. Rounding can shift it by 0.01 from the paper. <strong>Mean rank</strong> averages each pipeline’s rank within each dataset (1 is best, ties share a rank), as in <a class="reference internal" href="generated/moabb.analysis.plotting.plot_critical_difference.html#moabb.analysis.plotting.plot_critical_difference" title="moabb.analysis.plotting.plot_critical_difference"><code class="xref py py-func docutils literal notranslate"><span class="pre">plot_critical_difference()</span></code></a>. Prefer ranks when chance levels differ. Pipelines with missing scores are excluded from both summaries. For significance tests, see <a class="reference internal" href="generated/moabb.analysis.meta_analysis.find_significant_differences.html#moabb.analysis.meta_analysis.find_significant_differences" title="moabb.analysis.meta_analysis.find_significant_differences"><code class="xref py py-func docutils literal notranslate"><span class="pre">find_significant_differences()</span></code></a>.</p>
 <p>If you use the same evaluation procedure, you should expect similar results if you use the same pipelines and datasets, with some minor variations due to the randomness of the cross-validation procedure.</p>
 <p><strong>You can copy and use the table in your work</strong>, but please <a class="reference internal" href="cite.html"><span class="doc">cite the paper</span></a> if you do so.</p>
 <section id="motor-imagery">
@@ -687,6 +688,8 @@ Each imagery task is associated with a different class, and each task has its di
   <thead>
     <tr style="text-align: right;">
       <th>Pipeline</th>
+      <th>Average</th>
+      <th>Mean rank</th>
       <th><a class="reference internal" href="generated/moabb.datasets.BNCI2014_001.html#moabb.datasets.BNCI2014_001" title="moabb.datasets.BNCI2014_001"><code class="xref py py-class docutils literal notranslate"><span class="pre">BNCI2014_001</span></code></a></th>
       <th><a class="reference internal" href="generated/moabb.datasets.BNCI2014_004.html#moabb.datasets.BNCI2014_004" title="moabb.datasets.BNCI2014_004"><code class="xref py py-class docutils literal notranslate"><span class="pre">BNCI2014_004</span></code></a></th>
       <th><a class="reference internal" href="generated/moabb.datasets.Cho2017.html#moabb.datasets.Cho2017" title="moabb.datasets.Cho2017"><code class="xref py py-class docutils literal notranslate"><span class="pre">Cho2017</span></code></a></th>
@@ -702,6 +705,8 @@ Each imagery task is associated with a different class, and each task has its di
   <tbody>
     <tr>
       <td><a href="https://github.com/NeuroTechX/moabb/blob/develop/pipelines/AUG_TANG_SVM_grid.yml">ACM+TS+SVM</a></td>
+      <td>81.57</td>
+      <td>4.10</td>
       <td>91.71±10.30</td>
       <td>82.67±15.33</td>
       <td>73.56±14.54</td>
@@ -715,6 +720,8 @@ Each imagery task is associated with a different class, and each task has its di
     </tr>
     <tr>
       <td><a href="https://github.com/NeuroTechX/moabb/blob/develop/pipelines/CSP.yml">CSP+LDA</a></td>
+      <td>77.63</td>
+      <td>7.90</td>
       <td>82.34±17.26</td>
       <td>80.10±14.93</td>
       <td>71.38±14.54</td>
@@ -728,6 +735,8 @@ Each imagery task is associated with a different class, and each task has its di
     </tr>
     <tr>
       <td><a href="https://github.com/NeuroTechX/moabb/blob/develop/pipelines/CSP_SVM_grid.yml">CSP+SVM</a></td>
+      <td>77.72</td>
+      <td>8.30</td>
       <td>83.07±16.53</td>
       <td>79.27±15.68</td>
       <td>71.92±14.25</td>
@@ -741,6 +750,8 @@ Each imagery task is associated with a different class, and each task has its di
     </tr>
     <tr>
       <td><a href="https://github.com/NeuroTechX/moabb/blob/develop/pipelines/regCSP%2BshLDA.yml">DLCSPauto+shLDA</a></td>
+      <td>77.20</td>
+      <td>9.30</td>
       <td>82.75±16.69</td>
       <td>79.87±15.11</td>
       <td>71.16±14.53</td>
@@ -754,6 +765,8 @@ Each imagery task is associated with a different class, and each task has its di
     </tr>
     <tr>
       <td><a href="https://github.com/NeuroTechX/moabb/blob/v1.1.2/pipelines/Keras_DeepConvNet.yml">DeepConvNet</a></td>
+      <td>74.40</td>
+      <td>11.05</td>
       <td>82.07±15.52</td>
       <td>72.36±18.53</td>
       <td>71.67±12.91</td>
@@ -767,6 +780,8 @@ Each imagery task is associated with a different class, and each task has its di
     </tr>
     <tr>
       <td><a href="https://github.com/NeuroTechX/moabb/blob/v1.1.2/pipelines/Keras_EEGITNet.yml">EEGITNet</a></td>
+      <td>63.72</td>
+      <td>17.40</td>
       <td>75.27±16.37</td>
       <td>65.10±15.32</td>
       <td>57.20±12.21</td>
@@ -780,6 +795,8 @@ Each imagery task is associated with a different class, and each task has its di
     </tr>
     <tr>
       <td><a href="https://github.com/NeuroTechX/moabb/blob/v1.1.2/pipelines/Keras_EEGNeX.yml">EEGNeX</a></td>
+      <td>58.65</td>
+      <td>18.80</td>
       <td>66.28±13.22</td>
       <td>66.53±17.10</td>
       <td>53.28±10.60</td>
@@ -793,6 +810,8 @@ Each imagery task is associated with a different class, and each task has its di
     </tr>
     <tr>
       <td><a href="https://github.com/NeuroTechX/moabb/blob/v1.1.2/pipelines/Keras_EEGNet_8_2.yml">EEGNet_8_2</a></td>
+      <td>72.12</td>
+      <td>12.40</td>
       <td>77.15±19.33</td>
       <td>69.50±19.50</td>
       <td>66.79±16.34</td>
@@ -806,6 +825,8 @@ Each imagery task is associated with a different class, and each task has its di
     </tr>
     <tr>
       <td><a href="https://github.com/NeuroTechX/moabb/blob/v1.1.2/pipelines/Keras_EEGITNet.yml">EEGTCNet</a></td>
+      <td>64.78</td>
+      <td>16.90</td>
       <td>67.46±20.81</td>
       <td>69.70±19.55</td>
       <td>58.34±12.63</td>
@@ -819,6 +840,8 @@ Each imagery task is associated with a different class, and each task has its di
     </tr>
     <tr>
       <td><a href="https://github.com/NeuroTechX/moabb/blob/develop/pipelines/FBCSP.py">FilterBank+SVM</a></td>
+      <td>76.24</td>
+      <td>9.60</td>
       <td>84.44±16.00</td>
       <td>80.39±16.05</td>
       <td>67.91±15.63</td>
@@ -832,6 +855,8 @@ Each imagery task is associated with a different class, and each task has its di
     </tr>
     <tr>
       <td><a href="https://github.com/NeuroTechX/moabb/blob/develop/pipelines/FgMDM.yml">FgMDM</a></td>
+      <td>80.41</td>
+      <td>5.70</td>
       <td>86.53±12.14</td>
       <td>79.28±15.25</td>
       <td>72.90±12.70</td>
@@ -845,6 +870,8 @@ Each imagery task is associated with a different class, and each task has its di
     </tr>
     <tr>
       <td><a href="https://github.com/NeuroTechX/moabb/blob/develop/pipelines/LogVar.yml">LogVariance+LDA</a></td>
+      <td>73.06</td>
+      <td>13.20</td>
       <td>77.96±15.09</td>
       <td>78.51±15.25</td>
       <td>64.49±10.08</td>
@@ -858,6 +885,8 @@ Each imagery task is associated with a different class, and each task has its di
     </tr>
     <tr>
       <td><a href="https://github.com/NeuroTechX/moabb/blob/develop/pipelines/LogVar_grid.yml">LogVariance+SVM</a></td>
+      <td>74.17</td>
+      <td>12.40</td>
       <td>75.86±16.45</td>
       <td>78.30±15.18</td>
       <td>65.46±11.71</td>
@@ -871,6 +900,8 @@ Each imagery task is associated with a different class, and each task has its di
     </tr>
     <tr>
       <td><a href="https://github.com/NeuroTechX/moabb/blob/develop/pipelines/MDM.yml">MDM</a></td>
+      <td>68.60</td>
+      <td>15.20</td>
       <td>81.69±14.94</td>
       <td>77.66±15.78</td>
       <td>63.39±13.69</td>
@@ -884,6 +915,8 @@ Each imagery task is associated with a different class, and each task has its di
     </tr>
     <tr>
       <td><a href="https://github.com/NeuroTechX/moabb/blob/v1.1.2/pipelines/Keras_ShallowConvNet.yml">ShallowConvNet</a></td>
+      <td>78.03</td>
+      <td>7.85</td>
       <td>86.17±13.74</td>
       <td>72.36±18.05</td>
       <td>73.84±14.95</td>
@@ -897,6 +930,8 @@ Each imagery task is associated with a different class, and each task has its di
     </tr>
     <tr>
       <td><a href="https://github.com/NeuroTechX/moabb/blob/develop/pipelines/WTRCSP.py">TRCSP+LDA</a></td>
+      <td>77.26</td>
+      <td>8.90</td>
       <td>79.84±16.28</td>
       <td>79.78±15.22</td>
       <td>71.85±13.84</td>
@@ -910,6 +945,8 @@ Each imagery task is associated with a different class, and each task has its di
     </tr>
     <tr>
       <td><a href="https://github.com/NeuroTechX/moabb/blob/develop/pipelines/EN_grid.yml">TS+EL</a></td>
+      <td>82.13</td>
+      <td>3.20</td>
       <td>86.44±13.20</td>
       <td>79.75±15.44</td>
       <td>76.23±14.21</td>
@@ -923,6 +960,8 @@ Each imagery task is associated with a different class, and each task has its di
     </tr>
     <tr>
       <td><a href="https://github.com/NeuroTechX/moabb/blob/develop/pipelines/TSLR.yml">TS+LR</a></td>
+      <td>81.48</td>
+      <td>3.60</td>
       <td>87.41±12.58</td>
       <td>80.09±15.01</td>
       <td>75.01±13.71</td>
@@ -936,6 +975,8 @@ Each imagery task is associated with a different class, and each task has its di
     </tr>
     <tr>
       <td><a href="https://github.com/NeuroTechX/moabb/blob/develop/pipelines/TSSVM_grid.yml">TS+SVM</a></td>
+      <td>81.35</td>
+      <td>4.20</td>
       <td>86.48±13.58</td>
       <td>79.41±15.26</td>
       <td>74.62±14.19</td>
@@ -956,6 +997,8 @@ Each imagery task is associated with a different class, and each task has its di
   <thead>
     <tr style="text-align: right;">
       <th>Pipeline</th>
+      <th>Average</th>
+      <th>Mean rank</th>
       <th><a class="reference internal" href="generated/moabb.datasets.AlexMI.html#moabb.datasets.AlexMI" title="moabb.datasets.AlexMI"><code class="xref py py-class docutils literal notranslate"><span class="pre">AlexMI</span></code></a></th>
       <th><a class="reference internal" href="generated/moabb.datasets.BNCI2014_001.html#moabb.datasets.BNCI2014_001" title="moabb.datasets.BNCI2014_001"><code class="xref py py-class docutils literal notranslate"><span class="pre">BNCI2014_001</span></code></a></th>
       <th><a class="reference internal" href="generated/moabb.datasets.BNCI2014_002.html#moabb.datasets.BNCI2014_002" title="moabb.datasets.BNCI2014_002"><code class="xref py py-class docutils literal notranslate"><span class="pre">BNCI2014_002</span></code></a></th>
@@ -970,6 +1013,8 @@ Each imagery task is associated with a different class, and each task has its di
   <tbody>
     <tr>
       <td><a href="https://github.com/NeuroTechX/moabb/blob/develop/pipelines/AUG_TANG_SVM_grid.yml">ACM+TS+SVM</a></td>
+      <td>90.06</td>
+      <td>1.33</td>
       <td>86.56±12.26</td>
       <td>97.32±3.35</td>
       <td>88.60±10.71</td>
@@ -982,6 +1027,8 @@ Each imagery task is associated with a different class, and each task has its di
     </tr>
     <tr>
       <td><a href="https://github.com/NeuroTechX/moabb/blob/develop/pipelines/CSP.yml">CSP+LDA</a></td>
+      <td>84.38</td>
+      <td>8.89</td>
       <td>77.19±17.58</td>
       <td>91.52±10.39</td>
       <td>80.98±14.79</td>
@@ -994,6 +1041,8 @@ Each imagery task is associated with a different class, and each task has its di
     </tr>
     <tr>
       <td><a href="https://github.com/NeuroTechX/moabb/blob/develop/pipelines/CSP_SVM_grid.yml">CSP+SVM</a></td>
+      <td>84.58</td>
+      <td>8.44</td>
       <td>78.59±20.14</td>
       <td>91.04±10.35</td>
       <td>81.21±15.30</td>
@@ -1006,6 +1055,8 @@ Each imagery task is associated with a different class, and each task has its di
     </tr>
     <tr>
       <td><a href="https://github.com/NeuroTechX/moabb/blob/develop/pipelines/regCSP%2BshLDA.yml">DLCSPauto+shLDA</a></td>
+      <td>84.18</td>
+      <td>9.72</td>
       <td>77.03±18.93</td>
       <td>91.54±10.37</td>
       <td>80.45±15.52</td>
@@ -1018,6 +1069,8 @@ Each imagery task is associated with a different class, and each task has its di
     </tr>
     <tr>
       <td><a href="https://github.com/NeuroTechX/moabb/blob/v1.1.2/pipelines/Keras_DeepConvNet.yml">DeepConvNet</a></td>
+      <td>80.61</td>
+      <td>10.33</td>
       <td>61.88±19.05</td>
       <td>88.27±12.19</td>
       <td>87.56±11.25</td>
@@ -1030,6 +1083,8 @@ Each imagery task is associated with a different class, and each task has its di
     </tr>
     <tr>
       <td><a href="https://github.com/NeuroTechX/moabb/blob/v1.1.2/pipelines/Keras_EEGITNet.yml">EEGITNet</a></td>
+      <td>67.93</td>
+      <td>14.67</td>
       <td>47.50±9.46</td>
       <td>75.98±13.09</td>
       <td>70.90±17.50</td>
@@ -1042,6 +1097,8 @@ Each imagery task is associated with a different class, and each task has its di
     </tr>
     <tr>
       <td><a href="https://github.com/NeuroTechX/moabb/blob/v1.1.2/pipelines/Keras_EEGNeX.yml">EEGNeX</a></td>
+      <td>64.25</td>
+      <td>15.06</td>
       <td>52.34±14.81</td>
       <td>64.36±13.49</td>
       <td>69.95±20.12</td>
@@ -1054,6 +1111,8 @@ Each imagery task is associated with a different class, and each task has its di
     </tr>
     <tr>
       <td><a href="https://github.com/NeuroTechX/moabb/blob/v1.1.2/pipelines/Keras_EEGNet_8_2.yml">EEGNet_8_2</a></td>
+      <td>80.48</td>
+      <td>10.39</td>
       <td>64.22±16.01</td>
       <td>88.55±14.92</td>
       <td>83.93±16.31</td>
@@ -1066,6 +1125,8 @@ Each imagery task is associated with a different class, and each task has its di
     </tr>
     <tr>
       <td><a href="https://github.com/NeuroTechX/moabb/blob/v1.1.2/pipelines/Keras_EEGITNet.yml">EEGTCNet</a></td>
+      <td>71.18</td>
+      <td>13.78</td>
       <td>61.09±22.06</td>
       <td>75.21±18.53</td>
       <td>73.92±19.02</td>
@@ -1078,6 +1139,8 @@ Each imagery task is associated with a different class, and each task has its di
     </tr>
     <tr>
       <td><a href="https://github.com/NeuroTechX/moabb/blob/develop/pipelines/FBCSP.py">FilterBank+SVM</a></td>
+      <td>84.79</td>
+      <td>8.11</td>
       <td>80.78±18.86</td>
       <td>93.55±6.29</td>
       <td>80.39±16.83</td>
@@ -1090,6 +1153,8 @@ Each imagery task is associated with a different class, and each task has its di
     </tr>
     <tr>
       <td><a href="https://github.com/NeuroTechX/moabb/blob/develop/pipelines/FgMDM.yml">FgMDM</a></td>
+      <td>86.60</td>
+      <td>6.22</td>
       <td>79.84±17.80</td>
       <td>93.52±8.18</td>
       <td>84.77±11.26</td>
@@ -1102,6 +1167,8 @@ Each imagery task is associated with a different class, and each task has its di
     </tr>
     <tr>
       <td><a href="https://github.com/NeuroTechX/moabb/blob/develop/pipelines/MDM.yml">MDM</a></td>
+      <td>77.70</td>
+      <td>12.78</td>
       <td>74.22±21.19</td>
       <td>89.13±10.38</td>
       <td>77.48±14.11</td>
@@ -1114,6 +1181,8 @@ Each imagery task is associated with a different class, and each task has its di
     </tr>
     <tr>
       <td><a href="https://github.com/NeuroTechX/moabb/blob/v1.1.2/pipelines/Keras_ShallowConvNet.yml">ShallowConvNet</a></td>
+      <td>83.56</td>
+      <td>5.94</td>
       <td>64.22±18.33</td>
       <td>93.00±8.05</td>
       <td>87.60±12.05</td>
@@ -1126,6 +1195,8 @@ Each imagery task is associated with a different class, and each task has its di
     </tr>
     <tr>
       <td><a href="https://github.com/NeuroTechX/moabb/blob/develop/pipelines/EN_grid.yml">TS+EL</a></td>
+      <td>88.14</td>
+      <td>3.50</td>
       <td>81.41±21.36</td>
       <td>94.45±6.74</td>
       <td>85.98±11.38</td>
@@ -1138,6 +1209,8 @@ Each imagery task is associated with a different class, and each task has its di
     </tr>
     <tr>
       <td><a href="https://github.com/NeuroTechX/moabb/blob/develop/pipelines/TSLR.yml">TS+LR</a></td>
+      <td>88.47</td>
+      <td>3.61</td>
       <td>83.75±17.47</td>
       <td>94.45±7.06</td>
       <td>85.86±11.01</td>
@@ -1150,6 +1223,8 @@ Each imagery task is associated with a different class, and each task has its di
     </tr>
     <tr>
       <td><a href="https://github.com/NeuroTechX/moabb/blob/develop/pipelines/TSSVM_grid.yml">TS+SVM</a></td>
+      <td>88.57</td>
+      <td>3.22</td>
       <td>82.66±18.16</td>
       <td>94.01±7.60</td>
       <td>86.19±11.50</td>
@@ -1169,6 +1244,8 @@ Each imagery task is associated with a different class, and each task has its di
   <thead>
     <tr style="text-align: right;">
       <th>Pipeline</th>
+      <th>Average</th>
+      <th>Mean rank</th>
       <th><a class="reference internal" href="generated/moabb.datasets.AlexMI.html#moabb.datasets.AlexMI" title="moabb.datasets.AlexMI"><code class="xref py py-class docutils literal notranslate"><span class="pre">AlexMI</span></code></a></th>
       <th><a class="reference internal" href="generated/moabb.datasets.BNCI2014_001.html#moabb.datasets.BNCI2014_001" title="moabb.datasets.BNCI2014_001"><code class="xref py py-class docutils literal notranslate"><span class="pre">BNCI2014_001</span></code></a></th>
       <th><a class="reference internal" href="generated/moabb.datasets.PhysionetMI.html#moabb.datasets.PhysionetMI" title="moabb.datasets.PhysionetMI"><code class="xref py py-class docutils literal notranslate"><span class="pre">PhysionetMI</span></code></a></th>
@@ -1180,6 +1257,8 @@ Each imagery task is associated with a different class, and each task has its di
   <tbody>
     <tr>
       <td><a href="https://github.com/NeuroTechX/moabb/blob/develop/pipelines/AUG_TANG_SVM_grid.yml">ACM+TS+SVM</a></td>
+      <td>72.38</td>
+      <td>2.50</td>
       <td>69.37±15.07</td>
       <td>77.82±12.23</td>
       <td>55.44±14.87</td>
@@ -1189,6 +1268,8 @@ Each imagery task is associated with a different class, and each task has its di
     </tr>
     <tr>
       <td><a href="https://github.com/NeuroTechX/moabb/blob/develop/pipelines/CSP.yml">CSP+LDA</a></td>
+      <td>61.69</td>
+      <td>8.83</td>
       <td>61.04±17.22</td>
       <td>65.99±15.47</td>
       <td>47.73±14.35</td>
@@ -1198,6 +1279,8 @@ Each imagery task is associated with a different class, and each task has its di
     </tr>
     <tr>
       <td><a href="https://github.com/NeuroTechX/moabb/blob/develop/pipelines/CSP_SVM_grid.yml">CSP+SVM</a></td>
+      <td>63.56</td>
+      <td>7.33</td>
       <td>62.92±16.89</td>
       <td>66.88±15.22</td>
       <td>48.52±14.62</td>
@@ -1207,6 +1290,8 @@ Each imagery task is associated with a different class, and each task has its di
     </tr>
     <tr>
       <td><a href="https://github.com/NeuroTechX/moabb/blob/develop/pipelines/regCSP%2BshLDA.yml">DLCSPauto+shLDA</a></td>
+      <td>61.25</td>
+      <td>9.50</td>
       <td>60.63±17.91</td>
       <td>66.31±15.36</td>
       <td>46.85±14.65</td>
@@ -1216,6 +1301,8 @@ Each imagery task is associated with a different class, and each task has its di
     </tr>
     <tr>
       <td><a href="https://github.com/NeuroTechX/moabb/blob/v1.1.2/pipelines/Keras_DeepConvNet.yml">DeepConvNet</a></td>
+      <td>39.55</td>
+      <td>14.42</td>
       <td>37.71±4.56</td>
       <td>35.29±8.26</td>
       <td>27.68±3.91</td>
@@ -1225,6 +1312,8 @@ Each imagery task is associated with a different class, and each task has its di
     </tr>
     <tr>
       <td><a href="https://github.com/NeuroTechX/moabb/blob/v1.1.2/pipelines/Keras_EEGITNet.yml">EEGITNet</a></td>
+      <td>40.77</td>
+      <td>14.50</td>
       <td>36.04±3.43</td>
       <td>35.55±6.35</td>
       <td>26.15±4.95</td>
@@ -1234,6 +1323,8 @@ Each imagery task is associated with a different class, and each task has its di
     </tr>
     <tr>
       <td><a href="https://github.com/NeuroTechX/moabb/blob/v1.1.2/pipelines/Keras_EEGNeX.yml">EEGNeX</a></td>
+      <td>44.04</td>
+      <td>13.42</td>
       <td>37.71±9.64</td>
       <td>45.62±15.29</td>
       <td>26.69±5.64</td>
@@ -1243,6 +1334,8 @@ Each imagery task is associated with a different class, and each task has its di
     </tr>
     <tr>
       <td><a href="https://github.com/NeuroTechX/moabb/blob/v1.1.2/pipelines/Keras_EEGNet_8_2.yml">EEGNet_8_2</a></td>
+      <td>54.86</td>
+      <td>10.00</td>
       <td>43.96±8.62</td>
       <td>60.46±20.20</td>
       <td>29.04±7.03</td>
@@ -1252,6 +1345,8 @@ Each imagery task is associated with a different class, and each task has its di
     </tr>
     <tr>
       <td><a href="https://github.com/NeuroTechX/moabb/blob/v1.1.2/pipelines/Keras_EEGITNet.yml">EEGTCNet</a></td>
+      <td>37.98</td>
+      <td>15.00</td>
       <td>34.17±1.86</td>
       <td>41.65±13.73</td>
       <td>25.79±3.85</td>
@@ -1261,6 +1356,8 @@ Each imagery task is associated with a different class, and each task has its di
     </tr>
     <tr>
       <td><a href="https://github.com/NeuroTechX/moabb/blob/develop/pipelines/FBCSP.py">FilterBank+SVM</a></td>
+      <td>63.36</td>
+      <td>8.17</td>
       <td>65.00±17.56</td>
       <td>66.53±12.05</td>
       <td>45.49±12.54</td>
@@ -1270,6 +1367,8 @@ Each imagery task is associated with a different class, and each task has its di
     </tr>
     <tr>
       <td><a href="https://github.com/NeuroTechX/moabb/blob/develop/pipelines/FgMDM.yml">FgMDM</a></td>
+      <td>68.97</td>
+      <td>5.67</td>
       <td>65.63±15.63</td>
       <td>70.14±15.13</td>
       <td>55.04±14.17</td>
@@ -1279,6 +1378,8 @@ Each imagery task is associated with a different class, and each task has its di
     </tr>
     <tr>
       <td><a href="https://github.com/NeuroTechX/moabb/blob/develop/pipelines/MDM.yml">MDM</a></td>
+      <td>54.45</td>
+      <td>11.83</td>
       <td>60.62±13.69</td>
       <td>61.60±14.20</td>
       <td>42.96±12.98</td>
@@ -1288,6 +1389,8 @@ Each imagery task is associated with a different class, and each task has its di
     </tr>
     <tr>
       <td><a href="https://github.com/NeuroTechX/moabb/blob/v1.1.2/pipelines/Keras_ShallowConvNet.yml">ShallowConvNet</a></td>
+      <td>63.91</td>
+      <td>5.67</td>
       <td>50.00±12.94</td>
       <td>72.47±16.50</td>
       <td>41.87±12.50</td>
@@ -1297,6 +1400,8 @@ Each imagery task is associated with a different class, and each task has its di
     </tr>
     <tr>
       <td><a href="https://github.com/NeuroTechX/moabb/blob/develop/pipelines/EN_grid.yml">TS+EL</a></td>
+      <td>72.67</td>
+      <td>2.00</td>
       <td>69.79±13.75</td>
       <td>72.38±14.85</td>
       <td>59.93±14.07</td>
@@ -1306,6 +1411,8 @@ Each imagery task is associated with a different class, and each task has its di
     </tr>
     <tr>
       <td><a href="https://github.com/NeuroTechX/moabb/blob/develop/pipelines/TSLR.yml">TS+LR</a></td>
+      <td>71.99</td>
+      <td>3.00</td>
       <td>69.17±14.79</td>
       <td>71.97±15.46</td>
       <td>58.55±14.06</td>
@@ -1315,6 +1422,8 @@ Each imagery task is associated with a different class, and each task has its di
     </tr>
     <tr>
       <td><a href="https://github.com/NeuroTechX/moabb/blob/develop/pipelines/TSSVM_grid.yml">TS+SVM</a></td>
+      <td>71.11</td>
+      <td>4.17</td>
       <td>67.92±12.74</td>
       <td>70.76±15.08</td>
       <td>58.46±15.15</td>
@@ -1333,6 +1442,8 @@ We use all the classes available in the dataset.</p>
   <thead>
     <tr style="text-align: right;">
       <th>Pipeline</th>
+      <th>Average</th>
+      <th>Mean rank</th>
       <th><a class="reference internal" href="generated/moabb.datasets.Kalunga2016.html#moabb.datasets.Kalunga2016" title="moabb.datasets.Kalunga2016"><code class="xref py py-class docutils literal notranslate"><span class="pre">Kalunga2016</span></code></a></th>
       <th><a class="reference internal" href="generated/moabb.datasets.Lee2019_SSVEP.html#moabb.datasets.Lee2019_SSVEP" title="moabb.datasets.Lee2019_SSVEP"><code class="xref py py-class docutils literal notranslate"><span class="pre">Lee2019_SSVEP</span></code></a></th>
       <th><a class="reference internal" href="generated/moabb.datasets.MAMEM1.html#moabb.datasets.MAMEM1" title="moabb.datasets.MAMEM1"><code class="xref py py-class docutils literal notranslate"><span class="pre">MAMEM1</span></code></a></th>
@@ -1345,6 +1456,8 @@ We use all the classes available in the dataset.</p>
   <tbody>
     <tr>
       <td><a href="https://github.com/NeuroTechX/moabb/blob/develop/pipelines/CCA-SSVEP.yml">SSVEP_CCA</a></td>
+      <td>16.64</td>
+      <td>5.29</td>
       <td>25.40±2.51</td>
       <td>23.86±3.72</td>
       <td>19.17±5.01</td>
@@ -1355,6 +1468,8 @@ We use all the classes available in the dataset.</p>
     </tr>
     <tr>
       <td><a href="https://github.com/NeuroTechX/moabb/blob/develop/pipelines/MsetCCA-SSVEP.yml">SSVEP_MsetCCA</a></td>
+      <td>18.44</td>
+      <td>5.14</td>
       <td>22.67±4.23</td>
       <td>25.10±3.81</td>
       <td>20.50±2.37</td>
@@ -1365,6 +1480,8 @@ We use all the classes available in the dataset.</p>
     </tr>
     <tr>
       <td><a href="https://github.com/NeuroTechX/moabb/blob/develop/pipelines/MDM-SSVEP.yml">SSVEP_MDM</a></td>
+      <td>52.09</td>
+      <td>3.14</td>
       <td>70.89±13.44</td>
       <td>75.38±18.38</td>
       <td>27.31±11.64</td>
@@ -1375,6 +1492,8 @@ We use all the classes available in the dataset.</p>
     </tr>
     <tr>
       <td><a href="https://github.com/NeuroTechX/moabb/blob/develop/pipelines/TSLR-SSVEP.yml">SSVEP_TS+LR</a></td>
+      <td>64.32</td>
+      <td>1.14</td>
       <td>70.86±11.64</td>
       <td>89.44±13.84</td>
       <td>53.71±24.25</td>
@@ -1385,6 +1504,8 @@ We use all the classes available in the dataset.</p>
     </tr>
     <tr>
       <td><a href="https://github.com/NeuroTechX/moabb/blob/develop/pipelines/TSSVM_grid.yml">SSVEP_TS+SVM</a></td>
+      <td>61.28</td>
+      <td>2.14</td>
       <td>68.95±13.73</td>
       <td>88.58±14.47</td>
       <td>50.58±23.34</td>
@@ -1395,6 +1516,8 @@ We use all the classes available in the dataset.</p>
     </tr>
     <tr>
       <td><a href="https://github.com/NeuroTechX/moabb/blob/develop/pipelines/TRCA-SSVEP.yml">SSVEP_TRCA</a></td>
+      <td>35.29</td>
+      <td>4.14</td>
       <td>24.84±7.24</td>
       <td>64.01±15.27</td>
       <td>24.24±6.65</td>
@@ -1413,6 +1536,8 @@ We use all the classes available in the dataset.</p>
   <thead>
     <tr style="text-align: right;">
       <th>Pipeline</th>
+      <th>Average</th>
+      <th>Mean rank</th>
       <th><a class="reference internal" href="generated/moabb.datasets.BNCI2014_008.html#moabb.datasets.BNCI2014_008" title="moabb.datasets.BNCI2014_008"><code class="xref py py-class docutils literal notranslate"><span class="pre">BNCI2014_008</span></code></a></th>
       <th><a class="reference internal" href="generated/moabb.datasets.BNCI2014_009.html#moabb.datasets.BNCI2014_009" title="moabb.datasets.BNCI2014_009"><code class="xref py py-class docutils literal notranslate"><span class="pre">BNCI2014_009</span></code></a></th>
       <th><a class="reference internal" href="generated/moabb.datasets.BNCI2015_003.html#moabb.datasets.BNCI2015_003" title="moabb.datasets.BNCI2015_003"><code class="xref py py-class docutils literal notranslate"><span class="pre">BNCI2015_003</span></code></a></th>
@@ -1433,6 +1558,8 @@ We use all the classes available in the dataset.</p>
   <tbody>
     <tr>
       <td><a href="https://github.com/NeuroTechX/moabb/blob/develop/pipelines/ERPCov_MDM.yml">ERPCov+MDM</a></td>
+      <td>78.79</td>
+      <td>4.20</td>
       <td>74.30±9.77</td>
       <td>81.16±10.13</td>
       <td>76.79±10.95</td>
@@ -1451,6 +1578,8 @@ We use all the classes available in the dataset.</p>
     </tr>
     <tr>
       <td><a href="https://github.com/NeuroTechX/moabb/blob/develop/pipelines/ERPCov_MDM.yml">ERPCov(svd_n=4)+MDM</a></td>
+      <td>79.97</td>
+      <td>3.73</td>
       <td>75.42±9.91</td>
       <td>84.52±8.83</td>
       <td>76.93±11.26</td>
@@ -1469,6 +1598,8 @@ We use all the classes available in the dataset.</p>
     </tr>
     <tr>
       <td><a href="https://github.com/NeuroTechX/moabb/blob/develop/pipelines/xDAWN_LDA.yml">XDAWN+LDA</a></td>
+      <td>77.26</td>
+      <td>4.00</td>
       <td>82.24±5.26</td>
       <td>64.03±3.91</td>
       <td>78.62±7.19</td>
@@ -1487,6 +1618,8 @@ We use all the classes available in the dataset.</p>
     </tr>
     <tr>
       <td><a href="https://github.com/NeuroTechX/moabb/blob/develop/pipelines/XdawnCov_MDM.yml">XDAWNCov+MDM</a></td>
+      <td>88.79</td>
+      <td>2.00</td>
       <td>77.62±9.81</td>
       <td>92.04±5.97</td>
       <td>83.08±7.55</td>
@@ -1505,6 +1638,8 @@ We use all the classes available in the dataset.</p>
     </tr>
     <tr>
       <td><a href="https://github.com/NeuroTechX/moabb/blob/develop/pipelines/XdawnCov_TS_SVM.yml">XDAWNCov+TS+SVM</a></td>
+      <td>90.58</td>
+      <td>1.07</td>
       <td>85.61±4.43</td>
       <td>93.43±5.11</td>
       <td>82.95±8.57</td>
