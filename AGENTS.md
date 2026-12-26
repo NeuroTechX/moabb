@@ -1,12 +1,10 @@
 # Working on MOABB
 
-Follow [CONTRIBUTING.md](CONTRIBUTING.md). Target `develop`.
-
-## Decide what belongs
+Follow [CONTRIBUTING.md](CONTRIBUTING.md). Target `develop`. Keep one purpose per PR.
 
 1. Read the issue, PR and review threads. State the expected result and reproduce
    the current behavior. Compare every hunk to that promise. Split unrelated work.
-   Flag lost behavior before trimming. Agree on scope changes with the author.
+   Agree on scope changes with the author before cutting promised behavior.
 2. Trace callers, tests and examples with `rg -n 'Symbol|old_name' moabb examples docs`.
    Check downstream users such as Braindecode when changing a public interface.
 3. Delete redundant work first. Reuse MOABB, MNE, scikit-learn or pyRiemann.
@@ -17,26 +15,37 @@ Follow [CONTRIBUTING.md](CONTRIBUTING.md). Target `develop`.
 
 ## Make each test earn its place
 
-1. Find coverage with `rg -n 'symbol|fixture' moabb/tests`. Extend a case or
-   parameter table before adding a function. Reuse `FakeDataset` or a tiny
-   offline fixture. Keep downloads, timing loops and audits out of unit tests.
-2. Name the wrong result the test catches. Run `python -m pytest -q -rfEs NODEID`
-   before and after the fix. Check that the intended assertion fails first.
-   A collection error, a skip or zero selected tests proves nothing.
-3. Assert the public outcome against an independent expectation. For example,
-   pass target code 1 through the loader and check the hand name from the
-   codebook. Comparing two copies of the same mapping misses a swapped label.
-4. Remove redundant new cases. Before deleting existing coverage, undo the fix
-   locally and show which remaining test still catches the defect.
+- Search `moabb/tests` first. Extend an existing case or parameterize shared
+  setup with `FakeDataset` or a tiny offline fixture. Keep distinct failures.
+- Run `python -m pytest -v -rfEs NODEID` before and after a fix. Require the
+  intended assertion to fail, then pass. Check the selected IDs and skips.
+- Use independent expectations. Forenzo LR target 1 means right per [KiltHub](https://doi.org/10.1184/R1/23677098.v1).
+  Two copies of the same mapping can agree while both hands are reversed.
+- Before removing or weakening an assertion, restore the defect in a disposable
+  checkout and name the remaining test that catches it. For refactors compare
+  public outputs on identical inputs. Measure speed separately from unit tests.
 
-## Review the whole PR
+## Run the affected modules and examples
 
-- Run `git diff --stat origin/develop...HEAD`, then read `git diff origin/develop...HEAD`.
-  Include local edits with `git diff HEAD` and check `git status --short`.
-  If tests dwarf the fix, look for repeated setup and assertions. Keep distinct
-  failure cases. Never compress code into unreadable lines to hit a quota.
-- Run the affected test modules, `git diff --check origin/develop...HEAD` and
-  `pre-commit run --from-ref origin/develop --to-ref HEAD`. Update
-  `docs/source/whats_new.rst` for user-visible changes.
-- Report the reproducer, before/after result, commands and relevant skips.
-  Check `gh pr checks NUMBER` and the reviewed head SHA before merging.
+| Change | Evidence and starting points in `moabb/tests/` |
+|---|---|
+| Dataset or provider | Check the codebook against real events, units, session IDs and trial counts. Exercise `get_data` offline and check provider fallback. See `test_datasets.py`, `test_download.py`, `test_summary_trials.py`. |
+| Paradigm or splitter | Check labels and channel order in `test_paradigms.py`. Split on indices. Verify exact folds and held-out groups or time boundaries in `test_splits.py` or `test_purged_epoch_minimal.py`. |
+| Evaluation or cache | Change one setting. Compare reused scores with a fresh run in `test_evaluations.py` and `test_analysis.py`. Check old results remain readable. |
+| Estimator | Check a non-default value, invalid input and a known numerical result in `test_classification.py` or the relevant pipeline tests. |
+| Docs or examples | Inspect rendered output with `make -C docs html-noplot`. It skips gallery execution. Run the changed example separately. |
+
+Use `--dl-data` or `--run-slow` for relevant marked cases. Report unverified paths.
+Update the dataset summary when counts change and `docs/source/whats_new.rst` for user-visible changes.
+
+## Before approval or merge
+
+- Run `git fetch origin develop`. Read `git diff origin/develop...HEAD`, `git diff HEAD`
+  and `git status --short`. Run `git diff --check origin/develop...HEAD` and
+  `pre-commit run --from-ref origin/develop --to-ref HEAD`.
+- Report the reproducer, before/after results, commands, counts, skips and any
+  unreviewed files. Recheck the combined tree after updating the branch.
+- Compare `git rev-parse HEAD` with `gh pr view NUMBER --json headRefOid,isDraft,reviewDecision,mergeStateStatus`.
+  Run `gh pr checks NUMBER --required`. Leave drafts to authors. Merge only the
+  reviewed, up-to-date commit after independent approval and passing required checks.
+  Pin the merge with `--match-head-commit SHA` and repeat the checks after a push.
