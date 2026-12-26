@@ -73,6 +73,7 @@ class Schirrmeister2017(BaseDataset):
     """
 
     nemar_id = "nm000172"
+    nemar_use_bids = True
     METADATA = DatasetMetadata(
         acquisition=AcquisitionMetadata(
             sampling_rate=500.0,

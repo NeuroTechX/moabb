@@ -27,9 +27,6 @@ class CompoundDataset(BaseDataset):
 
             [CompoundDataset(subjects_list1), CompoundDataset(subjects_list2)]
 
-    sessions_per_subject : int
-        Number of sessions per subject (if varying, take minimum).
-
     code : str
         Unique identifier for dataset, used in all plots.
 
@@ -164,7 +161,7 @@ class CompoundDataset(BaseDataset):
         with active_sourcedata_store(dataset._sourcedata_store()):
             subject_data = dataset._get_single_subject_data(subject)
         if sessions is None:
-            return subject_data
+            sessions_data = subject_data
         elif isinstance(sessions, list):
             sessions_data = {f"{session}": subject_data[session] for session in sessions}
         else:

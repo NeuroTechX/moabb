@@ -654,6 +654,27 @@ class ErpCore2021(BaseDataset):
         return raw
 
     @staticmethod
+    def _filter_flanker_events(events_df):
+        """Filter flankers events while preserving original row indices."""
+        df = events_df.copy()
+        if (
+            len(df) >= 2
+            and df.iloc[0]["trial_type"] == "response"
+            and df.iloc[1]["trial_type"] == "response"
+        ):
+            df = df.drop(df.index[:2])
+        if len(df) >= 1 and df.iloc[0]["trial_type"] == "response":
+            df = df.drop(df.index[0])
+        if (
+            len(df) >= 2
+            and df.iloc[-1]["trial_type"] == "response"
+            and df.iloc[-2]["trial_type"] == "response"
+        ):
+            df = df.drop(df.index[-1])
+        df = df[df["value"].isin([111, 112, 121, 122, 211, 212, 221, 222])]
+        return df[df["trial_type"] != "STATUS"]
+
+    @staticmethod
     @abstractmethod
     def encode_event(row: str):
         """
@@ -778,7 +799,8 @@ class ErpCore2021_MMN(ErpCore2021):
             "Stimulus - deviant": "NonTarget",
         }
 
-        return encoded_column.values, mapping
+        # Preserve Series index for sample alignment in handle_events_reading.
+        return encoded_column, mapping
 
 
 class ErpCore2021_N2pc(ErpCore2021):
@@ -842,7 +864,8 @@ class ErpCore2021_N2pc(ErpCore2021):
             "Stimulus - target pink, target right, gap at bottom": "NonTarget",
         }
 
-        return encoded_column.values, mapping
+        # Preserve Series index for sample alignment in handle_events_reading.
+        return encoded_column, mapping
 
 
 class ErpCore2021_P3(ErpCore2021):
@@ -959,7 +982,8 @@ class ErpCore2021_P3(ErpCore2021):
             "Stimulus - block target D, trial stimulus E": "NonTarget",
         }
 
-        return encoded_column.values, mapping
+        # Preserve Series index for sample alignment in handle_events_reading.
+        return encoded_column, mapping
 
 
 class ErpCore2021_N400(ErpCore2021):
@@ -992,10 +1016,10 @@ class ErpCore2021_N400(ErpCore2021):
             return "Stimulus - target word, unrelated word pair, list 2"
 
     def encoding(self, events_df):
+        events_df = events_df.copy()
         # Drop rows corresponding to the responses
-        events_df.drop(
-            events_df[events_df["value"].isin([111, 112, 121, 122, 201, 202])].index,
-            inplace=True,
+        events_df = events_df.drop(
+            events_df[events_df["value"].isin([111, 112, 121, 122, 201, 202])].index
         )
 
         # Drop rows which correspond to trial_type = STATUS
@@ -1014,7 +1038,8 @@ class ErpCore2021_N400(ErpCore2021):
             "Stimulus - target word, unrelated word pair, list 2": "NonTarget",
         }
 
-        return encoded_column.values, mapping
+        # Preserve Series index for sample alignment in handle_events_reading.
+        return encoded_column, mapping
 
 
 class ErpCore2021_ERN(ErpCore2021):
@@ -1055,37 +1080,7 @@ class ErpCore2021_ERN(ErpCore2021):
             return "Response - right, incompatible flankers, target left"
 
     def encoding(self, events_df):
-        # Check the first two rows if both are 'Response'
-        if (
-            events_df.iloc[0]["trial_type"] == "response"
-            and events_df.iloc[1]["trial_type"] == "response"
-        ):
-            events_df.drop(events_df.index[:2], inplace=True)
-            events_df.reset_index(drop=True, inplace=True)
-
-        # Check and drop the first row if it starts with 'Response'
-        if events_df.iloc[0]["trial_type"] == "response":
-            events_df.drop(events_df.index[0], inplace=True)
-            events_df.reset_index(drop=True, inplace=True)
-
-        # Check and drop the last row if the last two rows are 'Response'
-        if (
-            events_df.iloc[-1]["trial_type"] == "response"
-            and events_df.iloc[-2]["trial_type"] == "response"
-        ):
-            events_df.drop(events_df.index[-1], inplace=True)
-        # Keep rows corresponding to the responses
-        events_df.drop(
-            events_df[
-                ~events_df["value"].isin([111, 112, 121, 122, 211, 212, 221, 222])
-            ].index,
-            inplace=True,
-        )
-
-        # Drop rows which correspond to trial_type = STATUS
-        events_df = events_df.drop(events_df[events_df["trial_type"] == "STATUS"].index)
-
-        # Apply the encoding function to each row
+        events_df = self._filter_flanker_events(events_df)
         encoded_column = events_df.apply(self.encode_event, axis=1)
 
         # Create the mapping dictionary
@@ -1102,7 +1097,7 @@ class ErpCore2021_ERN(ErpCore2021):
             "Response - right, incompatible flankers, target left": "NonTarget",
         }
 
-        return encoded_column.values, mapping
+        return encoded_column, mapping
 
 
 class ErpCore2021_LRP(ErpCore2021):
@@ -1143,37 +1138,7 @@ class ErpCore2021_LRP(ErpCore2021):
             return "Response - right, incompatible flankers, target left"
 
     def encoding(self, events_df):
-        # Check the first two rows if both are 'Response'
-        if (
-            events_df.iloc[0]["trial_type"] == "response"
-            and events_df.iloc[1]["trial_type"] == "response"
-        ):
-            events_df.drop(events_df.index[:2], inplace=True)
-            events_df.reset_index(drop=True, inplace=True)
-
-        # Check and drop the first row if it starts with 'Response'
-        if events_df.iloc[0]["trial_type"] == "response":
-            events_df.drop(events_df.index[0], inplace=True)
-            events_df.reset_index(drop=True, inplace=True)
-
-        # Check and drop the last row if the last two rows are 'Response'
-        if (
-            events_df.iloc[-1]["trial_type"] == "response"
-            and events_df.iloc[-2]["trial_type"] == "response"
-        ):
-            events_df.drop(events_df.index[-1], inplace=True)
-        # Keep rows corresponding to the responses
-        events_df.drop(
-            events_df[
-                ~events_df["value"].isin([111, 112, 121, 122, 211, 212, 221, 222])
-            ].index,
-            inplace=True,
-        )
-
-        # Drop rows which correspond to trial_type = STATUS
-        events_df = events_df.drop(events_df[events_df["trial_type"] == "STATUS"].index)
-
-        # Apply the encoding function to each row
+        events_df = self._filter_flanker_events(events_df)
         encoded_column = events_df.apply(self.encode_event, axis=1)
 
         # Create the mapping dictionary
@@ -1190,4 +1155,4 @@ class ErpCore2021_LRP(ErpCore2021):
             "Response - right, incompatible flankers, target left": "NonTarget",
         }
 
-        return encoded_column.values, mapping
+        return encoded_column, mapping

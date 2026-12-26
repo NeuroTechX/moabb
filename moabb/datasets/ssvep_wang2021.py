@@ -176,6 +176,7 @@ class Wang2021Combined(BaseDataset):
     }
     nemar_id = "nm000131"
     nemar_seed_cache = True
+    nemar_use_bids = True
 
     def __init__(self, subjects=None, sessions=None):
         super().__init__(

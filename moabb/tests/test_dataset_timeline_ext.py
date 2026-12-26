@@ -29,10 +29,10 @@ def test_extract_description_skips_directive_blocks():
 
 
 def test_overview_teaser_uses_stable_overview_anchor():
-    html = ext._make_overview_teaser_html(["Intro paragraph."], "SampleDataset")
+    html = ext._make_overview_teaser_html(["Intro paragraph."], "Sample_Dataset")
 
     assert ".. note::" not in html
-    assert 'href="#ds-overview-sampledataset"' in html
+    assert 'href="#ds-overview-sample-dataset"' in html
     assert "document.querySelector('.ds-doc-tabs .sd-tab-label')" in html
 
 

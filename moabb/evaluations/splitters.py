@@ -173,6 +173,18 @@ def _materialize_cv_kwargs(cv_kwargs, metadata):
     }
 
 
+def _inner_n_splits(splitter, metadata):
+    """Count the inner folds that ``split`` yields for one partition."""
+    inner = splitter.cv_class(**_materialize_cv_kwargs(splitter._cv_kwargs, metadata))
+    kwargs = {"X": metadata}
+    if splitter.groups is not None and splitter._cv_uses_groups:
+        kwargs["groups"] = _resolve_groups(splitter.groups, metadata)
+    try:
+        return inner.get_n_splits(**kwargs)
+    except (TypeError, ValueError):
+        return splitter.n_folds
+
+
 class WithinSessionSplitter(BaseCrossValidator):
     """Data splitter for within session evaluation.
 
@@ -278,21 +290,8 @@ class WithinSessionSplitter(BaseCrossValidator):
         self._last_split_metadata = None
 
     def get_n_splits(self, metadata):
-        num_sessions_subjects = metadata.groupby(["subject", "session"]).ngroups
-        splitter = self.cv_class(**self._cv_kwargs)
-        inner_splits = None
-        try:
-            inner_splits = splitter.get_n_splits()
-        except TypeError:
-            try:
-                inner_splits = splitter.get_n_splits(None, None, None)
-            except (TypeError, ValueError):
-                inner_splits = None
-        except ValueError:
-            inner_splits = None
-        if inner_splits is None:
-            inner_splits = self.n_folds
-        return inner_splits * num_sessions_subjects
+        partitions = metadata.groupby(["subject", "session"], sort=False)
+        return sum(_inner_n_splits(self, part) for _, part in partitions)
 
     def split(self, y, metadata):
         all_index = metadata.index.to_numpy()
@@ -486,21 +485,8 @@ class WithinSubjectSplitter(BaseCrossValidator):
         n_splits: int
             The number of splits for the cross-validation
         """
-        num_subjects = metadata["subject"].nunique()
-        splitter = self.cv_class(**self._cv_kwargs)
-        inner_splits = None
-        try:
-            inner_splits = splitter.get_n_splits()
-        except TypeError:
-            try:
-                inner_splits = splitter.get_n_splits(None, None, None)
-            except (TypeError, ValueError):
-                inner_splits = None
-        except ValueError:
-            inner_splits = None
-        if inner_splits is None:
-            inner_splits = self.n_folds
-        return inner_splits * num_subjects
+        partitions = metadata.groupby("subject", sort=False)
+        return sum(_inner_n_splits(self, part) for _, part in partitions)
 
     def split(self, y, metadata):
         all_index = metadata.index.to_numpy()
@@ -1196,6 +1182,13 @@ class LearningCurveSplitter(GroupsConsumerMixin, BaseCrossValidator):
         ``RandomState`` is stateful and advances only as its base folds are
         consumed. ``None`` uses NumPy's process-global random state. Defaults
         to ``None``.
+    on_few_trials : str
+        What to do when a ``per_class`` size is larger than the smallest class
+        in the training pool. ``"raise"`` raises a ``ValueError``, which stops
+        the evaluation. ``"clip"`` lowers the size to the smallest class and
+        warns; the requested size stays in ``data_size_value``. Several sizes
+        clipped to the same value give repeated splits. Defaults to
+        ``"raise"``.
 
     Attributes
     ----------
@@ -1234,7 +1227,7 @@ class LearningCurveSplitter(GroupsConsumerMixin, BaseCrossValidator):
     """
 
     VALID_POLICIES = ["per_class", "ratio"]
-    metadata_columns = ("data_size", "permutation")
+    metadata_columns = ("data_size", "permutation", "data_size_value")
 
     def __init__(
         self,
@@ -1245,10 +1238,12 @@ class LearningCurveSplitter(GroupsConsumerMixin, BaseCrossValidator):
         # The following are accepted but not used (for compatibility with parent splitters)
         n_splits: Optional[int] = None,
         shuffle: bool = True,
+        on_few_trials: str = "raise",
     ):
         self.data_size = data_size
         self.test_size = test_size
         self.random_state = random_state
+        self.on_few_trials = on_few_trials
 
         # Validate and process data_size
         if data_size is None:
@@ -1261,6 +1256,11 @@ class LearningCurveSplitter(GroupsConsumerMixin, BaseCrossValidator):
             raise ValueError(
                 f"{data_size['policy']} is not valid. "
                 f"Please use one of {self.VALID_POLICIES}"
+            )
+
+        if on_few_trials not in ("raise", "clip"):
+            raise ValueError(
+                f"on_few_trials must be 'raise' or 'clip', got {on_few_trials!r}"
             )
 
         data_size_values = np.asarray(data_size["value"])
@@ -1295,6 +1295,7 @@ class LearningCurveSplitter(GroupsConsumerMixin, BaseCrossValidator):
         # Store metadata about current split (updated during iteration)
         self._current_perm = None
         self._current_data_size = None
+        self._current_data_size_value = None
 
     def get_n_splits(self, X=None, y=None, groups=None):
         """Return total number of splits.
@@ -1350,6 +1351,9 @@ class LearningCurveSplitter(GroupsConsumerMixin, BaseCrossValidator):
                 )
             indices = []
             for ds in self.data_size["value"]:
+                if self.on_few_trials == "clip" and ds > n_smallest_class:
+                    warn(f"Clipping {ds} per class to {n_smallest_class}.", stacklevel=2)
+                    ds = n_smallest_class
                 if ds > n_smallest_class:
                     raise ValueError(
                         f"Smallest class has {n_smallest_class} samples. "
@@ -1451,6 +1455,7 @@ class LearningCurveSplitter(GroupsConsumerMixin, BaseCrossValidator):
                 # Update current split metadata
                 self._current_perm = perm_i + 1  # 1-indexed for user display
                 self._current_data_size = len(subset_indices)
+                self._current_data_size_value = self.data_size["value"][di]
 
                 yield train_idx, test_idx
 
@@ -1460,10 +1465,14 @@ class LearningCurveSplitter(GroupsConsumerMixin, BaseCrossValidator):
         Returns
         -------
         metadata : dict
-            Dictionary with 'permutation' and 'data_size' keys.
+            Dictionary with 'permutation', 'data_size' and 'data_size_value' keys.
             Only valid during or after iteration.
         """
-        return {"permutation": self._current_perm, "data_size": self._current_data_size}
+        return {
+            "permutation": self._current_perm,
+            "data_size": self._current_data_size,
+            "data_size_value": self._current_data_size_value,
+        }
 
 
 class PurgedEpochKFold(GroupsConsumerMixin, BaseCrossValidator):

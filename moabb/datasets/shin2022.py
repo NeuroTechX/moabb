@@ -98,6 +98,7 @@ class Shin2022(BaseDataset):
     """
 
     nemar_id = "nm000315"
+    nemar_use_bids = True
 
     METADATA = DatasetMetadata(
         acquisition=AcquisitionMetadata(
@@ -209,6 +210,8 @@ class Shin2022(BaseDataset):
             selected_sessions=sessions,
             return_all_modalities=return_all_modalities,
         )
+        if return_all_modalities:
+            self.nemar_use_bids = False
 
     def _read_bci2000_dat(self, dat_path):
         """Read a BCI2000 ``.dat`` file and return an MNE Raw with annotations."""
@@ -220,7 +223,14 @@ class Shin2022(BaseDataset):
                 'Install it with: pip install "moabb[bci2000]"'
             ) from err
 
-        reader = BCI2kReader(dat_path)
+        from ._bci2000 import open_bci2000
+
+        reader = open_bci2000(
+            BCI2kReader,
+            dat_path,
+            max_channels=_N_EEG,
+            state_names=("TargetCode", "Feedback"),
+        )
         sfreq = float(reader.samplingrate)
 
         n_eeg = min(_N_EEG, reader.signals.shape[0])

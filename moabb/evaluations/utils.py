@@ -460,7 +460,7 @@ def _create_scorer(estimator, scoring):
         - str: a single scorer name (e.g., "accuracy")
         - callable: a single scorer function
         - dict: {name: scorer} for multiple metrics
-        - list: list of scorer names or callables
+        - list, tuple or set: scorer names or callables
 
     Returns
     -------
@@ -468,8 +468,8 @@ def _create_scorer(estimator, scoring):
         Scorer that always returns dict of scores.
 
     """
-    if isinstance(scoring, (dict, list)):
-        # check_scoring returns a multi-metric scorer for dict/list inputs
+    if isinstance(scoring, (dict, list, tuple, set)):
+        # check_scoring returns a multi-metric scorer for these inputs
         return check_scoring(estimator, scoring=scoring)
     else:
         # Wrap single scorer to return dict with key "score"

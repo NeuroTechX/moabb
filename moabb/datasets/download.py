@@ -22,7 +22,8 @@ import pandas as pd
 import requests
 from mne import get_config, set_config
 from mne.utils import _url_to_local_path, verbose, warn
-from pooch import file_hash, retrieve
+from pooch import file_hash as file_hash
+from pooch import retrieve
 from pooch.downloaders import choose_downloader
 from pooch.hashes import hash_matches
 from pooch.utils import unique_file_name
@@ -147,6 +148,7 @@ class DatasetDownloadError(RuntimeError):
     """
 
 
+@functools.lru_cache(maxsize=1)
 def get_user_agent():
     """Return a user agent string for outbound requests."""
     try:
@@ -493,12 +495,9 @@ def data_dl(
     if not cached:
         destination.parent.mkdir(parents=True, exist_ok=True)
     elif not force_update:
-        if known_hash is None:
-            known_hash = file_hash(str(destination))
-        elif hash_matches(destination, known_hash):
+        if known_hash is None or hash_matches(destination, known_hash):
             return str(destination.parent.resolve() / destination.name)
-        else:
-            force_update = True
+        force_update = True
     fetch = functools.partial(
         _retrieve_with_physionet_fallback,
         url,
@@ -647,6 +646,29 @@ def store_glob(pattern):
     return sorted(path.relative_to(store).as_posix() for path in store.glob(pattern))
 
 
+def _incompatible_nemar_description(dd_path, nemar_id):
+    """Whether an existing ``dataset_description.json`` would trigger LocalTargetError.
+
+    Some OpenNeuro mirrors on NEMAR (``on*``) ship or synthesize a sidecar
+    whose ``DatasetDOI`` uses the OpenNeuro DOI form rather than
+    ``10.82901/nemar.<nemar_id>`` or omits ``Version``, causing ``nemar.download``
+    to reject its own target directory on subsequent calls.
+    """
+    if not dd_path.is_file():
+        return False
+    try:
+        payload = json.loads(dd_path.read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError):
+        return True
+    if not isinstance(payload, dict):
+        return True
+    doi = str(payload.get("DatasetDOI", "")).strip().removeprefix("doi:")
+    if not doi.startswith(f"10.82901/nemar.{nemar_id}"):
+        return True
+    version = payload.get("Version")
+    return not isinstance(version, str) or not version.strip()
+
+
 @verbose
 def nemar_dl(
     nemar_id,
@@ -694,6 +716,11 @@ def nemar_dl(
     # here: it is the shared BIDS root, and ``download()`` calls this once per
     # subject, so removing it would wipe subjects fetched in earlier iterations.
     nemar_mod, NemarError, _SelectionError, TransportError = _nemar_deps()
+    dd_path = target_dir / "dataset_description.json"
+    saved_dd = None
+    if not force_update and _incompatible_nemar_description(dd_path, nemar_id):
+        saved_dd = dd_path.read_bytes()
+        dd_path.unlink()
     try:
         nemar_mod.download(
             dataset=nemar_id,
@@ -704,6 +731,10 @@ def nemar_dl(
         )
     except (NemarError, TransportError, OSError, ValueError) as exc:
         raise NemarDownloadError(f"Could not download NEMAR dataset {nemar_id}.") from exc
+    finally:
+        if saved_dd is not None and not dd_path.is_file():
+            dd_path.parent.mkdir(parents=True, exist_ok=True)
+            dd_path.write_bytes(saved_dd)
     return str(target_dir)
 
 
@@ -778,10 +809,10 @@ def _sourcedata_files_for_subject(target_dir, nemar_id, subject, force_update):
             f"NEMAR dataset {nemar_id} lists no sourcedata for subject "
             f"{subject!r}. Known subjects: {known}."
         )
-    # Files the manifest attributes to no subject (montages, band/interval
-    # definitions, a performance table) are read by every subject's load, so
-    # they belong to every subject's selection.
-    files = files + _manifest_shared_files(record)
+    # Files the manifest attributes to no subject (or shared ``resources/``
+    # assets) are read by every subject's load, so they belong to every
+    # subject's selection.
+    files = list(dict.fromkeys(files + _manifest_shared_files(record)))
     # Manifest names are literal file paths, but they are consumed as glob
     # patterns (nemar's include and the local verification below) -- escape
     # them so names containing [, ], * or ? still match.
@@ -863,9 +894,10 @@ def _manifest_shared_files(record):
     """The files a per-subject provenance record attributes to no subject.
 
     Only meaningful once the manifest records subjects at all: then an entry
-    whose ``subject`` is missing or empty (and that lists no ``subjects``) is
-    shared by every subject's load (Brandl2020's ``mnt.mat`` montage,
-    Dreyer2023's ``performance.csv``). Names are returned raw.
+    whose ``subject`` is missing or empty (and that lists no ``subjects``), or
+    that lives under ``resources/``, is shared by every subject's load
+    (Brandl2020's ``mnt.mat`` montage, Dreyer2023's ``performance.csv``, or
+    Thielen's ``resources/*`` cap/codebook files). Names are returned raw.
     """
     entries = [entry for entry in (record.get("files") or []) if isinstance(entry, dict)]
     if not any(_entry_records_subjects(entry) for entry in entries):
@@ -873,7 +905,11 @@ def _manifest_shared_files(record):
     return [
         entry["file"]
         for entry in entries
-        if entry.get("file") and not _entry_subjects(entry)
+        if entry.get("file")
+        and (
+            not _entry_subjects(entry)
+            or PurePosixPath(entry["file"]).parts[:1] == ("resources",)
+        )
     ]
 
 
@@ -925,7 +961,7 @@ def nemar_sourcedata_is_local(target_dir, subject):
     sourcedata_dir = target_dir / "sourcedata"
     return all(
         _is_stored_file(sourcedata_dir, name)
-        for name in files + _manifest_shared_files(record)
+        for name in dict.fromkeys(files + _manifest_shared_files(record))
     )
 
 
@@ -1081,7 +1117,7 @@ def seed_loader_cache(target_dir, subject, path=None):
         else:
             # Files no subject owns (montages, shared tables) serve every
             # subject's load; placed whenever the store holds them.
-            files = files + _manifest_shared_files(record)
+            files = list(dict.fromkeys(files + _manifest_shared_files(record)))
         cache_root = _loader_cache_root(record, path)
     except (OSError, ValueError, AttributeError, TypeError):
         return 0
@@ -1120,8 +1156,13 @@ def seed_loader_cache(target_dir, subject, path=None):
         destination.parent.mkdir(parents=True, exist_ok=True)
         try:
             os.link(source, destination)
+        except FileExistsError:
+            continue
         except OSError:
-            shutil.copy2(source, destination)
+            try:
+                shutil.copy2(source, destination)
+            except shutil.SameFileError:
+                continue
     logger.info(
         "Placed %d file(s) from the local NEMAR store in %s.", len(pending), cache_root
     )

@@ -85,6 +85,7 @@ class BNCI2019_001(BaseDataset):
     """
 
     nemar_id = "nm000149"
+    nemar_use_bids = True
     METADATA = DatasetMetadata(
         acquisition=AcquisitionMetadata(
             sampling_rate=256.0,
@@ -368,6 +369,8 @@ class BNCI2019_001(BaseDataset):
             selected_sessions=sessions,
             return_all_modalities=return_all_modalities,
         )
+        if return_all_modalities:
+            self.nemar_use_bids = False
 
     def _get_single_subject_data(self, subject):
         """Return data for a single subject."""

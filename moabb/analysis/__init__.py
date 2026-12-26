@@ -22,11 +22,9 @@ def analyze(results, out_path, name="analysis", plot=False):
 
     results: Dataframe generated from Results object
 
-    path: string/None
+    name: subfolder of out_path to write the analysis into
 
     plot: whether to plot results
-
-    Either path or results is necessary
     """
     from mne.utils import _open_lock
 
@@ -52,7 +50,7 @@ def analyze(results, out_path, name="analysis", plot=False):
 
     stats = compute_dataset_statistics(results)
     stats.to_csv(os.path.join(analysis_path, "stats.csv"))
-    if plot:
+    if plot and not stats.empty:
         from moabb.analysis import plotting as plt
         from moabb.analysis.meta_analysis import find_significant_differences
 

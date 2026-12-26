@@ -193,17 +193,17 @@ def _fb_corr_scores(
             X_filter = X_filter[np.newaxis, ...]
         X_T = np.swapaxes(X_filter, 1, 2)
         if is_ensemble:
-            w_ens = np.squeeze(weights[band_n, :, :]).T
+            w_ens = weights[band_n].T
             X_proj = np.dot(X_T, w_ens).reshape(n_trials, -1)
             X_c = X_proj - X_proj.mean(axis=1, keepdims=True)
             X_norm = np.linalg.norm(X_c, axis=1)
 
         for _freq, k in one_hot.items():
-            template = np.squeeze(templates[k, band_n, :, :])
+            template = templates[k, band_n]
             if is_ensemble:
                 w = w_ens
             else:
-                w = np.squeeze(weights[band_n, k, :]).T
+                w = weights[band_n, k]
                 X_proj = np.dot(X_T, w).reshape(n_trials, -1)
                 X_c = X_proj - X_proj.mean(axis=1, keepdims=True)
                 X_norm = np.linalg.norm(X_c, axis=1)
@@ -213,6 +213,39 @@ def _fb_corr_scores(
             corr_array[:, band_n, k] = (X_c @ t_c) / (X_norm * np.linalg.norm(t_c))
 
     return corr_array
+
+
+def _reproducibility_filters(S, Q):
+    """Spatial filters maximizing ``w' S w / w' Q w``, best first.
+
+    The problem is solved in the space spanned by the data. When channels are
+    linearly dependent (average reference, interpolated or flat channels), ``Q``
+    is singular, and in its null space the ratio is only rounding noise that can
+    exceed the one of every useful filter.
+
+    Parameters
+    ----------
+    S : numpy.ndarray
+        Symmetric covariance between trials, of shape ``(n_channels, n_channels)``.
+    Q : numpy.ndarray
+        Covariance of the data, of shape ``(n_channels, n_channels)``.
+
+    Returns
+    -------
+    W : numpy.ndarray
+        Filters of unit norm, of shape ``(n_channels, rank of Q)``.
+    """
+    scale = np.sqrt(np.diag(Q))  # channels can have different units
+    scale[scale <= 1e-9 * scale.max()] = np.inf  # flat channels
+    variances, axes = linalg.eigh(Q / np.outer(scale, scale))
+    if variances[-1] <= 0:  # no signal at all, every filter is equally good
+        return axes
+    # a direction with 1e-6 of the largest amplitude is rounding noise
+    keep = variances >= 1e-12 * variances[-1]
+    whitening = axes[:, keep] / np.sqrt(variances[keep]) / scale[:, None]
+    _, W = linalg.eigh(whitening.T @ S @ whitening)
+    W = whitening @ W[:, ::-1]
+    return W / np.linalg.norm(W, axis=0)
 
 
 def _predict_labels_from_scores(scores, classes):
@@ -902,13 +935,7 @@ class SSVEP_TRCA(ClassifierMixin, BaseEstimator):
                 "Method should be either 'original', 'riemann' or 'logeuclid'."
             )
 
-        # Compute eigenvalues and vectors
-        lambdas, W = linalg.eig(S, Q, left=True, right=False)
-
-        # Sort eigenvectors by eigenvalue
-        arr1inds = lambdas.argsort()
-        W = W[:, arr1inds[::-1]]
-
+        W = _reproducibility_filters(S, np.atleast_2d(Q))
         return W[:, 0], W
 
     def fit(self, X, y):
@@ -1888,9 +1915,7 @@ class SSVEP_TRCA_R(ClassifierMixin, BaseEstimator):
         UX = UX - np.mean(UX, axis=1, keepdims=True)
         Q = UX @ UX.T
 
-        lambdas, W = linalg.eig(S, Q, left=True, right=False)
-        arr1inds = lambdas.argsort()
-        W = W[:, arr1inds[::-1]]
+        W = _reproducibility_filters(S, Q)
         return W[:, 0], W
 
     def fit(self, X, y):
@@ -2124,7 +2149,7 @@ class SSVEP_SSCOR(ClassifierMixin, BaseEstimator):
         w_best : ndarray
             Best spatial filter, of shape ``(n_channels,)``.
         W : ndarray
-            All spatial filters, of shape ``(n_channels, n_channels)``.
+            All spatial filters, of shape ``(n_channels, rank of Q)``.
         """
         if data.ndim == 2:
             data = data[np.newaxis, ...]
@@ -2134,7 +2159,7 @@ class SSVEP_SSCOR(ClassifierMixin, BaseEstimator):
         # Normalize each trial: mean-center and unit-variance per channel
         data_norm = data - np.mean(data, axis=-1, keepdims=True)
         norms = np.linalg.norm(data_norm, axis=-1, keepdims=True)
-        norms[norms == 0] = 1.0
+        norms[norms <= 1e-9 * norms.max(axis=1, keepdims=True)] = 1.0  # flat
         data_norm = data_norm / norms
 
         # S matrix: sum of cross-trial correlation matrices
@@ -2143,9 +2168,7 @@ class SSVEP_SSCOR(ClassifierMixin, BaseEstimator):
         Q = np.einsum("tcs,tds->cd", data_norm, data_norm)
         S = sum_x @ sum_x.T - Q
 
-        lambdas, W = linalg.eig(S, Q, left=True, right=False)
-        arr1inds = lambdas.argsort()
-        W = W[:, arr1inds[::-1]]
+        W = _reproducibility_filters(S, Q)
         return W[:, 0], W
 
     def fit(self, X, y):
@@ -2455,6 +2478,10 @@ class SSVEP_TDCA(ClassifierMixin, BaseEstimator):
             S_w = np.zeros_like(S_b)
             for trial in X_aug_all:
                 S_w += trial @ trial.T
+            # Regularization relative to the mean power of the trials: epochs are
+            # in volts, where a fixed value can exceed the whole scatter of the EEG.
+            # Taken from the total scatter, as S_w is zero with one trial per class.
+            reg = 1e-6 * np.trace(S_w) / n_aug_channels
 
             for k, mask in class_masks.items():
                 X_aug = X_aug_all[mask]
@@ -2466,7 +2493,7 @@ class SSVEP_TDCA(ClassifierMixin, BaseEstimator):
                 S_w -= n_k * (mean_k @ mean_k.T)
 
             # Regularize S_w
-            S_w += np.eye(n_aug_channels) * 1e-6
+            S_w += np.eye(n_aug_channels) * reg
 
             # Solve generalized eigenvalue problem
             lambdas, W = linalg.eig(S_b, S_w, left=True, right=False)

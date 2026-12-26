@@ -124,9 +124,9 @@ authors: &authors
   given-names: "Sylvain"
   orcid: "https://orcid.org/0000-0003-3027-8241"
 title: "Mother of all BCI Benchmarks"
-version: 1.7.1
+version: 1.8.1
 doi: 10.5281/zenodo.10034223
-date-released: 2026-08-31
+date-released: 2026-12-20
 url: "https://github.com/NeuroTechX/moabb"
 # GitHub's "Cite this repository" turns a software entry into a BibTeX
 # @software, which many bibliography styles do not support, so the DOI gets
@@ -136,11 +136,11 @@ preferred-citation:
   type: generic
   title: "Mother of all BCI Benchmarks"
   authors: *authors
-  version: 1.7.1
+  version: 1.8.1
   doi: 10.5281/zenodo.10034223
-  date-released: 2026-08-31
+  date-released: 2026-12-20
   year: 2026
-  month: 8
+  month: 12
   publisher:
     name: "Zenodo"
   url: "https://github.com/NeuroTechX/moabb"

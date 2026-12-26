@@ -195,9 +195,10 @@ class Kueper2024(BaseDataset):
 
     """
 
-    # The NEMAR deposit holds version 1 (subjects 1-8); subjects 9-14 are
-    # downloaded from Zenodo.
+    # NEMAR deposit v1.2.0 holds all 14 subjects in lossless float32 BrainVision.
     nemar_id = "nm000319"
+    nemar_seed_cache = True
+    nemar_use_bids = True
 
     METADATA = DatasetMetadata(
         acquisition=AcquisitionMetadata(

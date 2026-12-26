@@ -315,6 +315,7 @@ class Gao2026(BaseDataset):
         file_format="BDF",
     )
     nemar_id = "nm000242"
+    nemar_use_bids = True
 
     def __init__(self, subjects=None, sessions=None):
         super().__init__(

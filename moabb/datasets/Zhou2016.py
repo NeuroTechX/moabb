@@ -1,6 +1,6 @@
-"""Simple and compound motor imagery.
+"""Three-class motor imagery with trial selection.
 
-https://doi.org/10.1371/journal.pone.0114853
+https://doi.org/10.1371/journal.pone.0162657
 """
 
 import json
@@ -177,7 +177,7 @@ class Zhou2016(OpenNeuroMirrorMixin, BaseBIDSDataset):
                 "artifact rejection",
                 "ICA optimization",
             ],
-            license="CC-BY-4.0",
+            license="CC0-1.0",
             repository="Zenodo",
         ),
         sessions_per_subject=3,

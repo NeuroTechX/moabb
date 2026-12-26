@@ -94,7 +94,9 @@ def _read_bci2000_file(fpath):
             "Install it with: pip install BCI2kReader"
         ) from err
 
-    reader = BCI2kReader(str(fpath))
+    from ._bci2000 import open_bci2000
+
+    reader = open_bci2000(BCI2kReader, str(fpath))
     signals = reader.signals  # (n_channels, n_samples)
     states = reader.states
     sfreq = reader.samplingrate

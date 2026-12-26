@@ -44,8 +44,8 @@ temp_dir = Path(tempfile.mkdtemp())
 # The conversion of any MOABB dataset to a BIDS-compliant structure can be done
 # by simply calling its ``convert_to_bids`` method. It downloads the subjects
 # that are not on disk yet, writes them under ``path`` and returns the root of
-# the new BIDS dataset. ``format`` selects the file format (``"EDF"`` by
-# default, ``"BrainVision"`` or ``"EEGLAB"``), and subjects that were already
+# the new BIDS dataset. ``format`` selects the file format (``"BrainVision"`` by
+# default, ``"EDF"`` or ``"EEGLAB"``), and subjects that were already
 # converted are skipped unless ``overwrite=True``.
 dataset = AlexMI()
 # Reducing the number of subjects to speed up the example

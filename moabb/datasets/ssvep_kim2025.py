@@ -345,6 +345,7 @@ class Kim2025BetaRange(BaseDataset):
         file_format="MAT",
     )
     nemar_id = "nm000127"
+    nemar_use_bids = True
 
     def __init__(self, subjects=None, sessions=None, *, return_all_modalities=False):
         super().__init__(

@@ -218,6 +218,22 @@ class Brandl2020(BaseDataset):
     For MOABB, all codes ending in 1 are mapped to ``left_hand`` and
     all codes ending in 2 are mapped to ``right_hand``.
 
+    Parameters
+    ----------
+    subjects : list of int | None
+        List of subject IDs to select, or None for all 16 subjects.
+    sessions : list of str | None
+        List of session names to select, or None for all sessions.
+    split_by_condition : bool, default=True
+        If ``True`` (default), split the continuous feedback recording into six
+        per-condition runs (``"1clean"`` through ``"6stimulation"``). If
+        ``False``, keep the feedback recording as a single continuous run
+        (``"1feedback"``) so interleaved distraction blocks remain in their
+        true chronological acquisition order without duplicating the recording
+        across conditions.
+    return_all_modalities : bool, default=False
+        If ``True``, return all available modalities instead of EEG only.
+
     .. note::
 
        The data files are MATLAB v7.3 (HDF5) format, approximately
@@ -444,7 +460,15 @@ class Brandl2020(BaseDataset):
         ),
     )
 
-    def __init__(self, subjects=None, sessions=None, *, return_all_modalities=False):
+    def __init__(
+        self,
+        subjects=None,
+        sessions=None,
+        *,
+        split_by_condition=True,
+        return_all_modalities=False,
+    ):
+        self.split_by_condition = bool(split_by_condition)
         super().__init__(
             subjects=list(range(1, 17)),
             sessions_per_subject=1,
@@ -509,10 +533,15 @@ class Brandl2020(BaseDataset):
         runs["0calibration"] = calib_raw
 
         # --- Process feedback data (cnt_orig[1]) ---
-        # The feedback data is one concatenated recording of runs 2-7.
-        # We need to split by distraction condition using marker codes.
+        # The feedback data is one continuous recording with interleaved
+        # distraction blocks; split by condition unless chronological order is
+        # requested via split_by_condition=False.
         feedback_raw = self._process_segment(
-            cnt_orig[1], mrk_orig[1], ch_names, sfreq, split_by_condition=True
+            cnt_orig[1],
+            mrk_orig[1],
+            ch_names,
+            sfreq,
+            split_by_condition=self.split_by_condition,
         )
         if isinstance(feedback_raw, dict):
             runs.update(feedback_raw)

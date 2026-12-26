@@ -1,16 +1,10 @@
 MOABB Examples
-----------------
+==============
 
-Explore quick, practical examples that demonstrate MOABB’s key modules and techniques.
-
-Use these concise code samples as inspiration for your own analysis tasks.
-
-For additional details, see the Getting Started tutorials or API reference.
-
-The rest of the MOABB documentation pages are shown in the navigation menu,
-including the :doc:`list of example datasets<../dataset_summary>`, :doc:`how to cite MOABB <../cite>`, and explanations of the
-external library dependencies that MOABB uses, including Deep Learning, Code Carbon,
-Docs and others.
+Start with :doc:`the first tutorial <tutorials/tutorial_0_plot_getting_started>`
+to run an EEG classification pipeline. Browse the examples below to compare
+models, work with :doc:`datasets <../dataset_summary>` or analyze benchmark results.
+See the :doc:`API reference <../api>` for parameters and return values.
 
 .. toctree::
    :hidden:

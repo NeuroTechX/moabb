@@ -79,6 +79,7 @@ _PERSONALIZATION_LABELS = [
 
 # Run keys must start with an integer (BaseDataset.check_run_names).
 _R_STD, _R_PERS, _R_PERSO = "0standard", "1personal", "2personalization"
+_DRIFT_EMPTY_GAME_SUBJECTS = frozenset({16, 23, 26, 39, 43, 46})
 
 # Game XDF filename: sub-P###_ses-S001_task-T{2,3}_acq-{BW|CXSX}_M{1,2}_run-...
 _GAME_FILE_RE = re.compile(r"sub-P(\d+)_ses-S\d+_task-T[23]_acq-(BW|C\dS\d)_M([12])_run-")
@@ -158,6 +159,7 @@ class Schrag2026Pediatric(BaseDataset):
 
     nemar_id = "nm000334"
     nemar_seed_cache = True
+    nemar_use_bids = True
 
     METADATA = DatasetMetadata(
         acquisition=AcquisitionMetadata(
@@ -292,6 +294,11 @@ class Schrag2026Pediatric(BaseDataset):
 
     def __init__(self, subjects=None, sessions=None, *, include_personalization=False):
         self.include_personalization = bool(include_personalization)
+        self.nemar_bids_filters = (
+            None
+            if self.include_personalization
+            else {"acquisition": ["standard", "personal"]}
+        )
         super().__init__(
             subjects=list(range(1, _N_SUBJECTS + 1)),
             sessions_per_subject=1,
@@ -305,6 +312,13 @@ class Schrag2026Pediatric(BaseDataset):
         )
 
     # ----- Subject loading ----------------------------------------------
+
+    def _get_single_subject_data_from_nemar(self, subject, path=None):
+        if not self.include_personalization and subject in _DRIFT_EMPTY_GAME_SUBJECTS:
+            raise FileNotFoundError(
+                f"Subject {subject} has zero labelled game runs after >10% drift filtering."
+            )
+        return super()._get_single_subject_data_from_nemar(subject, path=path)
 
     def _get_single_subject_data(self, subject):
         eeg_dir = Path(self.data_path(subject)) / "EEG"

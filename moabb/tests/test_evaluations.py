@@ -566,8 +566,8 @@ class TestWithinSess:
             assert np.isfinite(res["score_accuracy"])
             assert np.isfinite(res["score_balanced_accuracy"])
 
-    def test_within_session_evaluation_save_model(self):
-        res_test_path = "./res_test"
+    def test_within_session_evaluation_save_model(self, tmp_path):
+        self.eval.hdf5_path = str(tmp_path)
         self.eval.suffix = "run_a"
         process_pipeline = self.eval.paradigm.make_process_pipelines(dataset)[0]
         list(
@@ -577,8 +577,8 @@ class TestWithinSess:
         )
 
         model_path = os.path.join(
-            res_test_path,
-            "Models_WithinSession",
+            tmp_path,
+            f"Models_{self.eval._eval_type}",
             type(self.eval.paradigm).__name__,
             "run_a",
         )
@@ -674,9 +674,10 @@ class TestWithinSessLearningCurve:
             )
         )
         keys = results[0].keys()
-        assert len(keys) == _expected_result_key_count(extra_columns=2)
+        assert len(keys) == _expected_result_key_count(extra_columns=3)
         assert "permutation" in keys
         assert "data_size" in keys
+        assert "data_size_value" in keys
 
     def test_all_policies_work(self):
         kwargs = {
@@ -2660,6 +2661,68 @@ class TestParallelLegacyEquivalence:
         self._compare_parallel_vs_legacy(ev.WithinSubjectEvaluation, tmp_path)
 
 
+class UnscorableClassifier(sklearn.base.ClassifierMixin, sklearn.base.BaseEstimator):
+    """Classifier that fits but raises ``ValueError`` when asked to predict."""
+
+    def fit(self, X, y):
+        self.classes_ = np.unique(y)
+        return self
+
+    def predict(self, X):
+        raise ValueError("no prediction available")
+
+
+class UnfittableClassifier(sklearn.base.ClassifierMixin, sklearn.base.BaseEstimator):
+    """Classifier that raises when fitted."""
+
+    def fit(self, X, y):
+        raise RuntimeError("cannot be fitted")
+
+    def predict(self, X):
+        return np.zeros(len(X))
+
+
+@pytest.mark.parametrize("classifier", [UnscorableClassifier, UnfittableClassifier])
+@pytest.mark.parametrize(
+    "evaluation_class",
+    [
+        ev.WithinSessionEvaluation,
+        ev.WithinSubjectEvaluation,
+        ev.CrossSessionEvaluation,
+        ev.CrossSubjectEvaluation,
+    ],
+)
+def test_error_score_is_assigned_to_every_metric(
+    tmp_path, evaluation_class, classifier, caplog
+):
+    """A fold that cannot be fitted or scored gets ``error_score`` for each metric."""
+    evaluation = evaluation_class(
+        paradigm=FakeImageryParadigm(scorer=["accuracy", "balanced_accuracy"]),
+        datasets=[dataset],
+        hdf5_path=tmp_path,
+        error_score=0.0,
+        save_model=True,
+    )
+    results = evaluation.process({"failing": make_pipeline(classifier())})
+
+    assert len(results) == 4
+    for column in ("score", "score_accuracy", "score_balanced_accuracy"):
+        np.testing.assert_array_equal(results[column], 0.0)
+    # a failed fit is logged, and its model is not saved
+    fitted = classifier is UnscorableClassifier
+    assert any(tmp_path.rglob("fitted_model_*.pkl")) == fitted
+    assert ("cannot be fitted" in caplog.text) != fitted
+
+
+def test_fit_error_is_raised_by_default(tmp_path):
+    """Without ``error_score``, an error during fitting stops the evaluation."""
+    evaluation = ev.WithinSessionEvaluation(
+        paradigm=FakeImageryParadigm(), datasets=[dataset], hdf5_path=tmp_path
+    )
+    with pytest.raises(RuntimeError, match="cannot be fitted"):
+        evaluation.process({"failing": make_pipeline(UnfittableClassifier())})
+
+
 class TestAggregateFoldResults:
     """Tests for _aggregate_fold_results score handling."""
 
@@ -2680,6 +2743,20 @@ class TestAggregateFoldResults:
         if extras:
             res.update(extras)
         return res
+
+    @pytest.mark.parametrize("container", [list, tuple, set])
+    def test_create_scorer_multi_metric_container(self, container):
+        """List, tuple and set of metrics all give a per-metric score dict."""
+        from sklearn.datasets import make_classification
+        from sklearn.linear_model import LogisticRegression
+
+        from moabb.evaluations.utils import _create_scorer
+
+        X, y = make_classification(random_state=0)
+        clf = LogisticRegression().fit(X, y)
+        res = _create_scorer(clf, container(["accuracy", "roc_auc"]))(clf, X, y)
+        assert set(res) == {"accuracy", "roc_auc"}
+        assert all(np.isfinite(v) for v in res.values())
 
     def test_multi_metric_no_double_prefix(self):
         """Averaged multi-metric scores keep correct score_* key names."""
@@ -2745,6 +2822,23 @@ class TestAggregateFoldResults:
         np.testing.assert_almost_equal(res["score_accuracy"], 0.4)
         # score_f1: avg(0.7, 0.0) = 0.35
         np.testing.assert_almost_equal(res["score_f1"], 0.35)
+
+    def test_nan_metric_is_not_replaced_by_primary_score(self):
+        """A metric that is undefined on one fold is averaged over the others."""
+        from moabb.evaluations.base import BaseEvaluation
+
+        folds = [
+            self._make_fold(
+                1, "0", "csp", 1.0, {"score_accuracy": 1.0, "score_roc_auc": 0.6}
+            ),
+            # e.g. ROC AUC on a test fold holding a single class
+            self._make_fold(
+                1, "0", "csp", 1.0, {"score_accuracy": 1.0, "score_roc_auc": np.nan}
+            ),
+        ]
+        res = BaseEvaluation._aggregate_fold_results(folds)[0]
+        np.testing.assert_almost_equal(res["score_accuracy"], 1.0)
+        np.testing.assert_almost_equal(res["score_roc_auc"], 0.6)
 
     def test_error_only_batch_gets_score_columns_seen_elsewhere(self):
         """A batch of error folds still fills the score_* columns of the dataset.
@@ -3089,6 +3183,45 @@ def test_within_session_passes_epochs(clf, tmp_path):
     )
     results = evaluation.process({"clf": clf})
     assert len(results) == 1
+
+
+def test_evaluation_keeps_caller_datasets_list(tmp_path):
+    """A list with an incompatible dataset can be reused for another evaluation."""
+    events = ["left_hand", "right_hand"]
+    two_sessions = FakeDataset(events, n_subjects=2, n_sessions=2)
+    one_session = FakeDataset(events, n_subjects=2, n_sessions=1)
+    datasets = [two_sessions, one_session]
+    kwargs = {"paradigm": FakeImageryParadigm(), "hdf5_path": tmp_path}
+
+    cross_session = ev.CrossSessionEvaluation(datasets=datasets, **kwargs)
+    within_session = ev.WithinSessionEvaluation(datasets=datasets, **kwargs)
+
+    assert cross_session.datasets == [two_sessions]
+    assert datasets == [two_sessions, one_session]
+    assert within_session.datasets == [two_sessions, one_session]
+
+
+def test_evaluation_keeps_caller_additional_columns_list(tmp_path):
+    """Columns added by the cv_class and the scorer stay out of the caller's list."""
+    additional_columns = ["n_samples_total"]
+    evaluation = ev.WithinSessionEvaluation(
+        paradigm=FakeImageryParadigm(scorer=["accuracy", "f1"]),
+        datasets=[FakeDataset(["left_hand", "right_hand"], n_subjects=1)],
+        hdf5_path=tmp_path,
+        additional_columns=additional_columns,
+        cv_class=LearningCurveSplitter,
+        cv_kwargs={"data_size": {"policy": "ratio", "value": [1.0]}, "n_perms": 1},
+    )
+
+    assert evaluation.additional_columns == [
+        "n_samples_total",
+        "data_size",
+        "permutation",
+        "data_size_value",
+        "score_accuracy",
+        "score_f1",
+    ]
+    assert additional_columns == ["n_samples_total"]
 
 
 # Fit counter shared by every clone of ``_CrashOnFitLDA``. The crash switch is

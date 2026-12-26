@@ -4,7 +4,7 @@ from argparse import ArgumentParser
 import mne
 
 from moabb.benchmark import benchmark
-from moabb.utils import set_download_dir
+from moabb.utils import set_download_dir, set_log_level
 
 
 log = logging.getLogger(__name__)
@@ -117,13 +117,15 @@ def main(argv=None):
     int
         Exit status (0 on success).
     """
-    # FIXME: The verbose and debug params are useless currently
     # set logs
     mne.set_log_level(False)
-    # logging.basicConfig(level=logging.WARNING)
 
     parser = parser_init()
     options = parser.parse_args(argv)
+    if options.debug:
+        set_log_level("DEBUG")
+    elif options.verbose:
+        set_log_level("INFO")
 
     if options.mne_data is not None:
         set_download_dir(options.mne_data)

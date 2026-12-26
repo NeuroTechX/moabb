@@ -5,6 +5,8 @@ import inspect
 import os
 import os.path as op
 import sys
+import textwrap
+from functools import cached_property
 
 import matplotlib
 
@@ -14,10 +16,13 @@ matplotlib.use("agg")
 from datetime import datetime
 
 import sphinx_gallery  # noqa
+from docutils import nodes
 from numpydoc import docscrape, numpydoc  # noqa
+from sphinx import addnodes
 from sphinx_gallery.sorting import ExplicitOrder, FileNameSortKey  # noqa
 
 import moabb  # noqa
+from moabb.datasets.metadata import DATASET_METADATA_CATALOG
 
 
 sys.path.insert(0, os.path.abspath("../"))
@@ -101,7 +106,7 @@ extensions = [
 ]
 
 _build_sitemap = os.environ.get("MOABB_BUILD_SITEMAP", "1").strip().lower()
-if _build_sitemap in {"0", "false", "no"}:
+if docs_version == "dev" or _build_sitemap in {"0", "false", "no"}:
     extensions = [ext for ext in extensions if ext != "sphinx_sitemap"]
 
 # Dataset card extension settings.
@@ -153,7 +158,10 @@ def linkcode_resolve(domain, info):  # noqa: C901
         except Exception:
             return None
 
+    if isinstance(obj, cached_property):
+        obj = obj.func
     try:
+        obj = inspect.unwrap(obj)
         fn = inspect.getsourcefile(obj)
     except Exception:
         fn = None
@@ -164,7 +172,9 @@ def linkcode_resolve(domain, info):  # noqa: C901
             fn = None
     if not fn:
         return None
-    fn = op.relpath(fn, start=op.dirname(moabb.__file__))
+    fn = op.relpath(op.realpath(fn), start=op.dirname(op.realpath(moabb.__file__)))
+    if fn.startswith(os.pardir + os.sep):
+        return None
     fn = "/".join(op.normpath(fn).split(os.sep))  # in case on Windows
 
     try:
@@ -222,7 +232,13 @@ autosummary_generate = True
 
 numpydoc_show_class_members = False
 
-exclude_patterns = ["build", "Thumbs.db", ".DS_Store", "**.ipynb_checkpoints"]
+exclude_patterns = [
+    "README.md",
+    "build",
+    "Thumbs.db",
+    ".DS_Store",
+    "**.ipynb_checkpoints",
+]
 
 # Add any paths that contain templates here, relative to this directory.
 templates_path = ["_templates"]
@@ -281,6 +297,7 @@ html_theme_options = {
     "navigation_depth": -1,
     "show_toc_level": 1,
     "nosidebar": True,
+    "navbar_align": "left",
     "navbar_end": ["version-switcher", "theme-switcher", "navbar-icon-links"],
     "switcher": {
         "json_url": switcher_json_url,
@@ -289,9 +306,9 @@ html_theme_options = {
     # Do not fetch json_url at build time: offline/PR builds and the first
     # dev deployment (before versions.json is online) would only warn.
     "check_switcher": False,
-    "show_version_warning_banner": True,
+    "show_version_warning_banner": docs_version == "dev",
     "analytics": dict(google_analytics_id="G-5WJBKDMSTE"),
-    "pygments_light_style": "tango",
+    "pygments_light_style": "friendly",
     "pygments_dark_style": "monokai",
     "logo": {
         "image_light": "moabb_light.svg",
@@ -330,21 +347,17 @@ html_baseurl = "https://moabb.neurotechx.com/docs/"
 # Sitemap configuration
 sitemap_url_scheme = "{link}"
 sitemap_excludes = [
-    "genindex",
-    "py-modindex",
-    "search",
-    "auto_examples/*/sg_execution_times",
-    "auto_examples/sg_execution_times",
+    "genindex.html",
+    "py-modindex.html",
+    "search.html",
+    "*sg_execution_times.html",
 ]
 
 # -- OpenGraph / social sharing meta tags (sphinxext-opengraph) -----------
 ogp_site_url = "https://moabb.neurotechx.com/docs/"
 ogp_site_name = "MOABB - Mother of all BCI Benchmarks"
 ogp_image = "https://moabb.neurotechx.com/docs/_static/moabb_og_card.png"
-ogp_image_alt = (
-    "MOABB - Mother of all BCI Benchmarks: "
-    "158 open EEG datasets for reproducible BCI research"
-)
+ogp_image_alt = "MOABB – reproducible EEG and BCI benchmarking in Python"
 ogp_description_length = 200
 ogp_type = "website"
 ogp_custom_meta_tags = [
@@ -369,39 +382,74 @@ html_extra_path = [
     "_redirects",
 ]
 
-html_css_files = [
-    "css/custom.css",
-    "https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&display=swap",
-    "css/macro-table.css",
-    # DataTables core + extensions (all from CDN)
-    "https://cdn.datatables.net/2.2.0/css/dataTables.dataTables.css",
-    "https://cdn.datatables.net/buttons/3.2.6/css/buttons.dataTables.css",
-    "https://cdn.datatables.net/searchpanes/2.3.5/css/searchPanes.dataTables.css",
-    "https://cdn.datatables.net/select/3.1.3/css/select.dataTables.css",
-    "https://cdn.datatables.net/fixedheader/4.0.6/css/fixedHeader.dataTables.css",
-]
+html_css_files = ["css/custom.css"]
+html_js_files = ["js/section-nav-hierarchy.js"]
 
-html_js_files = [
-    "https://code.jquery.com/jquery-3.7.1.min.js",
-    # DataTables core
-    "https://cdn.datatables.net/2.2.0/js/dataTables.js",
-    # Buttons (core + HTML5 export + column visibility + print)
-    "https://cdn.datatables.net/buttons/3.2.6/js/dataTables.buttons.js",
-    "https://cdn.datatables.net/buttons/3.2.6/js/buttons.html5.js",
-    "https://cdn.datatables.net/buttons/3.2.6/js/buttons.colVis.js",
-    "https://cdn.datatables.net/buttons/3.2.6/js/buttons.print.js",
-    # SearchPanes + Select (required by SearchPanes)
-    "https://cdn.datatables.net/select/3.1.3/js/dataTables.select.js",
-    "https://cdn.datatables.net/searchpanes/2.3.5/js/dataTables.searchPanes.js",
-    "https://cdn.datatables.net/searchpanes/2.3.5/js/searchPanes.dataTables.js",
-    # FixedHeader (sticky header on scroll)
-    "https://cdn.datatables.net/fixedheader/4.0.6/js/dataTables.fixedHeader.js",
-    # Custom "num-varies" column type: numeric sort for columns that mix numbers
-    # with the "varies" sentinel (used by the .sortable paradigm tables).
-    "js/sortable-numeric.js",
-    "js/section-nav-hierarchy.js",
-    "js/macro-table.js",
-]
+
+def _table_assets(app, pagename, templatename, context, doctree):
+    """Load DataTables only where readers can use it."""
+    if pagename not in ("dataset_summary", "paper_results"):
+        return
+    cdn = "https://cdn.datatables.net"
+    app.add_css_file(f"{cdn}/2.3.5/css/dataTables.dataTables.css")
+    app.add_css_file(f"{cdn}/buttons/3.2.6/css/buttons.dataTables.css")
+    app.add_js_file(f"{cdn}/2.3.5/js/dataTables.js")
+    app.add_js_file(f"{cdn}/buttons/3.2.6/js/dataTables.buttons.js")
+    app.add_js_file(f"{cdn}/buttons/3.2.6/js/buttons.html5.js")
+    if pagename == "paper_results":
+        app.add_css_file(f"{cdn}/fixedcolumns/5.0.4/css/fixedColumns.dataTables.css")
+        app.add_js_file(f"{cdn}/fixedcolumns/5.0.4/js/dataTables.fixedColumns.js")
+    else:
+        app.add_css_file(
+            "https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap"
+        )
+        app.add_css_file("css/macro-table.css")
+        app.add_js_file(f"{cdn}/buttons/3.2.6/js/buttons.colVis.js")
+        app.add_js_file(f"{cdn}/buttons/3.2.6/js/buttons.print.js")
+        app.add_js_file("js/sortable-numeric.js")
+        app.add_js_file("js/macro-table.js")
+
+
+def _prepare_html_page(app, doctree, docname):
+    """Align visible headings and search descriptions with the page content."""
+    if docname == "index" and app.builder.format == "html":
+        # Keep the Sphinx navigation title, but let the homepage hero supply the H1.
+        title = next(doctree.findall(nodes.title))
+        title.parent.remove(title)
+    meta = app.env.metadata[docname]
+    for tag in doctree.findall(nodes.meta):
+        if tag.get("name") == "description":
+            meta["og:description"] = tag["content"]
+            return
+    if not docname.startswith("generated/"):
+        return
+    description = meta.get("og:description")
+    if not description:
+        content = next(doctree.findall(addnodes.desc_content), None)
+        if content is None:
+            return
+        paragraph = next(
+            (
+                p
+                for p in content.findall(nodes.paragraph)
+                if not p.astext().startswith("Bases:")
+            ),
+            None,
+        )
+        if paragraph is None:
+            return
+        name = docname.rsplit(".", 1)[-1]
+        description = textwrap.shorten(
+            f"{name} in MOABB. {paragraph.astext()}", 165, placeholder="…"
+        )
+        meta["og:description"] = description
+    doctree += nodes.meta(name="description", content=description)
+
+
+def setup(app):
+    app.connect("doctree-resolved", _prepare_html_page)
+    app.connect("html-page-context", _table_assets)
+
 
 # If true, links to the reST sources are added to the pages.
 html_show_sourcelink = False
@@ -431,55 +479,51 @@ html_context = {
     "github_user": "neurotechx",
     "github_repo": "moabb",
     "github_version": "develop",
-    "doc_path": "docs",
+    "doc_path": "docs/source",
     # Colab launcher for Sphinx-Gallery examples (see _templates/sg_launcher_links.html)
     "colab_repo": "NeuroTechX/moabb",
     "colab_branch": "gh-pages",
     # Docs are deployed under docs/ in gh-pages and moabb.github.io
     "colab_docs_path": "docs",
+    "docs_version": docs_version,
+    "dataset_count": len(DATASET_METADATA_CATALOG),
     # Homepage carousel highlighting MOABB components
     "carousel": [
         dict(
             title="Datasets",
-            text="Access 158 open EEG datasets for motor imagery, P300, SSVEP, and c-VEP paradigms.",
+            text="Access EEG datasets for motor imagery, P300, SSVEP, and c-VEP paradigms.",
             url="dataset_summary.html",
-            img="datasets_overview.png",
-            alt="Datasets overview",
+            img="homepage/datasets_overview.png",
         ),
         dict(
             title="Evaluations",
             text="Cross-session, cross-subject, and within-session evaluation schemes.",
             url="api.html#evaluations",
-            img="crosssubj.png",
-            alt="Cross-subject evaluation",
+            img="homepage/crosssubj.png",
         ),
         dict(
             title="Preprocessing",
             text="Flexible preprocessing pipelines with MNE-Python integration.",
             url="auto_examples/advanced_examples/plot_pre_processing_steps.html",
-            img="architecture.png",
-            alt="Preprocessing steps",
+            img="homepage/architecture.png",
         ),
         dict(
             title="Paradigms",
             text="Motor imagery, P300, SSVEP, and other BCI paradigms ready to use.",
             url="auto_examples/paradigm_examples/index.html",
-            img="moabb_logo_copy.png",
-            alt="Paradigms",
+            img="moabb_logo.png",
         ),
         dict(
             title="Analysis & Statistics",
             text="Comprehensive analysis tools, statistical tests, and visualizations.",
             url="auto_examples/advanced_examples/plot_statistical_analysis.html",
-            img="statistical_analysis.png",
-            alt="Statistical analysis",
+            img="homepage/statistical_analysis.png",
         ),
         dict(
             title="Benchmark Results",
             text="Explore the largest BCI EEG benchmark with standardized results.",
             url="paper_results.html",
-            img="withinsess.png",
-            alt="Benchmark results",
+            img="homepage/withinsess.png",
         ),
     ],
 }
@@ -642,15 +686,8 @@ nitpick_ignore_regex = [
 
 # -- Options for sphinx-gallery ----------------------------------------------
 favicons = [
-    {
-        "rel": "moabb icon",
-        "sizes": "180x180",
-        "href": "_static/moabb_logo.png",  # use a local file in _static
-    },
-    {"rel": "icon", "href": "favicon.svg", "type": "image/svg+xml"},
-    {"rel": "icon", "sizes": "144x144", "href": "favicon-144.png", "type": "image/png"},
-    {"rel": "mask-icon", "href": "favicon_mask-icon.svg", "color": "#222832"},
-    {"rel": "apple-touch-icon", "sizes": "500x500", "href": "favicon-500.png"},
+    {"rel": "icon", "href": "moabb_notext.svg", "type": "image/svg+xml"},
+    {"rel": "apple-touch-icon", "href": "moabb_logo.png"},
 ]
 
 # -- Options for MyST --------------------------------------------------------

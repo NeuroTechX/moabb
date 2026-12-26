@@ -149,6 +149,8 @@ class Kaya2018(BaseDataset):
 
     nemar_id = "nm000137"
     nemar_seed_cache = True
+    nemar_use_bids = True
+    nemar_bids_filters = {"task": "imagery"}
     METADATA = DatasetMetadata(
         acquisition=AcquisitionMetadata(
             sampling_rate=200.0,

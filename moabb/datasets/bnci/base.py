@@ -96,6 +96,7 @@ def load_data(
         _load_data_001_2015,
         _load_data_003_2015,
         _load_data_004_2015,
+        _load_data_005_2015,
         _load_data_006_2015,
         _load_data_007_2015,
         _load_data_008_2015,
@@ -115,6 +116,7 @@ def load_data(
         "BNCI2015-001": _load_data_001_2015,
         "BNCI2015-003": _load_data_003_2015,
         "BNCI2015-004": _load_data_004_2015,
+        "BNCI2015-005": _load_data_005_2015,
         "BNCI2015-006": _load_data_006_2015,
         "BNCI2015-007": _load_data_007_2015,
         "BNCI2015-008": _load_data_008_2015,
@@ -134,6 +136,7 @@ def load_data(
         "BNCI2014-009": BNCI_URL,
         "BNCI2015-003": BNCI_URL,
         "BNCI2015-004": BNCI_URL,
+        "BNCI2015-005": BBCI_URL,
         "BNCI2015-006": BBCI_URL,
         "BNCI2015-007": BBCI_URL,
         "BNCI2015-008": BBCI_URL,
@@ -727,6 +730,7 @@ class MNEBNCI(BaseDataset):
     - P300/ERP: BNCI2014_008, BNCI2014_009, BNCI2015_003, BNCI2015_006,
       BNCI2015_007, BNCI2015_008, BNCI2015_009, BNCI2015_010, BNCI2015_012
     - Error-Related Potentials: BNCI2015_013
+    - Covert attention: BNCI2015_005
 
     Attributes
     ----------
@@ -754,6 +758,7 @@ class MNEBNCI(BaseDataset):
         "BNCI2015-001": 2010,
         "BNCI2015-003": 2009,
         "BNCI2015-004": 2013,
+        "BNCI2015-005": 2010,  # Covert attention dataset, first reported in 2010
         "BNCI2015-007": 2012,  # Motion VEP Speller dataset (Schaeff2012)
         "BNCI2015-009": 2015,  # AMUSE dataset from BNCI Horizon 2020
         "BNCI2015-010": 2015,  # RSVP dataset from BNCI Horizon 2020

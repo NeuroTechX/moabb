@@ -71,7 +71,7 @@ class BaseFixedIntervalWindowsProcessing(BaseProcessing):
             raise ValueError(f"{key}_samples: must be specified")
         if value is None:
             raise ValueError(f"{key}_samples: {key} must be specified")
-        return int(value * self.resample)
+        return int(round(value * self.resample))
 
     @property
     def length_samples(self):
@@ -98,6 +98,10 @@ class BaseFixedIntervalWindowsProcessing(BaseProcessing):
     @property
     def datasets(self):
         return utils.dataset_search(paradigm=None)
+
+    def _interval_offset(self, dataset):
+        # windows tile the whole recording, not the dataset's trial interval
+        return 0
 
     def _get_events_pipeline(self, dataset):
         return RawToFixedIntervalEvents(

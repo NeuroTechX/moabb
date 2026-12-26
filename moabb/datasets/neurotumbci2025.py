@@ -89,6 +89,7 @@ class NeuroTUMBCI2025(BaseDataset):
     """
 
     nemar_id = "nm000308"
+    nemar_use_bids = True
 
     METADATA = DatasetMetadata(
         acquisition=AcquisitionMetadata(
@@ -237,6 +238,10 @@ class NeuroTUMBCI2025(BaseDataset):
             selected_sessions=sessions,
             return_all_modalities=return_all_modalities,
         )
+
+    def _nemar_subject_ids(self, subject):
+        # nm000308 v1.0.0 filed P{subject}_S{ses}_data.xdf under session number ses.
+        return [subject, *(str(ses) for ses in NEUROTUMBCI_SESSIONS[subject])]
 
     def data_path(
         self, subject, path=None, force_update=False, update_path=None, verbose=None

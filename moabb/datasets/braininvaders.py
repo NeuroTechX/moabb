@@ -512,6 +512,7 @@ class BI2012(BaseDataset):
     """
 
     nemar_id = "nm000260"
+    nemar_use_bids = True
     METADATA = DatasetMetadata(
         acquisition=AcquisitionMetadata(
             sampling_rate=128.0,
@@ -676,6 +677,12 @@ class BI2012(BaseDataset):
 
         self.training = training
         self.online = online
+        if self.training and not self.online:
+            self.nemar_bids_filters = {"acquisition": "training"}
+        elif self.online and not self.training:
+            self.nemar_bids_filters = {"acquisition": "online"}
+        else:
+            self.nemar_bids_filters = {}
 
     def _get_single_subject_data(self, subject):
         """Return data for a single subject."""
@@ -1959,6 +1966,7 @@ class Cattan2019_VR(BaseDataset):
         methodology="Two randomized sessions (PC and VR). Each session: 12 blocks of 5 repetitions. Each repetition: 12 flashes of groups of 6 symbols, ensuring each symbol flashes exactly 2 times. Target flashes twice per repetition (2 target flashes), non-target flashes 10 times. Random feedback given after each repetition (70% expected accuracy). P300 interface: 6x6 matrix of white flashing crosses with red-squared target. VR used passive HMD (VRElegiant) with Huawei Mate 7 smartphone. IMU deactivated to prevent drift. Unity engine used for identical visual stimulation across PC and VR.",
     )
     nemar_id = "nm000236"
+    nemar_use_bids = True
 
     def __init__(
         self,
@@ -2001,6 +2009,20 @@ class Cattan2019_VR(BaseDataset):
                 "[Cattan2019-VR dataset] virtual_reality and screen display are False. No data will be downloaded, unless you change these parameters after initialization.",
                 stacklevel=2,
             )
+
+    @property
+    def nemar_bids_filters(self):
+        ses = []
+        if self.virtual_reality:
+            ses.append("0VR")
+        if self.personal_computer:
+            ses.append("1PC")
+        return {"session": ses} if len(ses) == 1 else None
+
+    def _get_single_subject_data_from_nemar(self, subject, path=None):
+        if not self.virtual_reality and not self.personal_computer:
+            return {}
+        return super()._get_single_subject_data_from_nemar(subject, path=path)
 
     def _get_single_subject_data(self, subject):
         """Return data for a single subject."""

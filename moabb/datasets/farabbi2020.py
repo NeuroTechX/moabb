@@ -73,6 +73,7 @@ class Farabbi2020(BaseDataset):
     """
 
     nemar_id = "nm000294"
+    nemar_use_bids = True
     nemar_seed_cache = True
 
     METADATA = DatasetMetadata(
@@ -205,6 +206,8 @@ class Farabbi2020(BaseDataset):
             selected_sessions=sessions,
             return_all_modalities=return_all_modalities,
         )
+        if return_all_modalities:
+            self.nemar_use_bids = False
 
     def data_path(
         self, subject, path=None, force_update=False, update_path=None, verbose=None

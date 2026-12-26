@@ -3,6 +3,7 @@
 import tempfile
 from pathlib import Path
 
+import numpy as np
 import pytest
 
 from moabb.datasets.fake import FakeDataset
@@ -256,6 +257,7 @@ def test_all_paradigms_have_handlers():
         "ssvep",
         "cvep",
         "rstate",
+        "cognitive",
     }
 
 
@@ -265,6 +267,17 @@ def test_handler_tuple_structure():
     for name, handler in _PARADIGM_HANDLERS.items():
         assert len(handler) == 2, f"{name}: expected 2-tuple"
         assert callable(handler[0]) and callable(handler[1])
+
+
+def test_ssvep_frequencies_from_event_names():
+    """Regression: SSVEP frequencies come from event names, not event codes."""
+    from moabb.analysis.neural_signatures import _load_and_compute
+
+    ds = _make_dataset(_PARADIGM_CONFIGS["ssvep"])
+    sig, _, _ = _load_and_compute(
+        ds, [1], compute_ssvep_signature, plot_ssvep_interactive
+    )
+    assert sig.data["stimulus_frequencies"] == [13.0, 15.0]
 
 
 @pytest.mark.parametrize("paradigm", _PARADIGM_IDS)
@@ -277,3 +290,28 @@ def test_head_svg_present_all_paradigms(paradigm):
         assert len(paths) >= 1
         html = paths[0].read_text()
         assert 'id="head-svg"' in html, f"head SVG missing for {paradigm}"
+
+
+def test_per_subject_figure_cognitive_matches_imagery():
+    from moabb.analysis.neural_signatures import _make_per_subject_figure
+
+    epochs = _load_epochs(_PARADIGM_CONFIGS["imagery"])
+    subjects = {1: epochs, 2: epochs}
+    figs = {
+        name: _make_per_subject_figure(
+            subjects,
+            compute_erd_ers_signature,
+            plot_erd_ers_interactive,
+            name,
+            "Test",
+            "T",
+        )
+        for name in ("imagery", "cognitive")
+    }
+    assert len(figs["cognitive"].data) == len(figs["imagery"].data) == 2
+    for cog, img in zip(figs["cognitive"].data, figs["imagery"].data):
+        np.testing.assert_array_equal(cog.x, img.x)
+        np.testing.assert_array_equal(cog.y, img.y)
+    layout = figs["cognitive"].layout
+    assert layout.xaxis.title.text == figs["imagery"].layout.xaxis.title.text
+    assert layout.yaxis.title.text == figs["imagery"].layout.yaxis.title.text

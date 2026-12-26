@@ -1,12 +1,12 @@
 [
     {
-        "name": "stable (latest release)",
+        "name": "Stable",
         "version": "stable",
         "url": "https://moabb.neurotechx.com/docs/",
         "preferred": true
     },
     {
-        "name": "dev (develop)",
+        "name": "Dev",
         "version": "dev",
         "url": "https://moabb.neurotechx.com/dev/"
     }

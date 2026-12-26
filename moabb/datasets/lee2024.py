@@ -553,6 +553,7 @@ class Lee2024_EL(Lee2024):
 
     METADATA = _make_metadata("EL")
     nemar_id = "nm000223"
+    nemar_use_bids = True
     __init__ = partialmethod(Lee2024.__init__, "EL")
 
 

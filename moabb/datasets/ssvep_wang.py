@@ -110,6 +110,7 @@ class Wang2016(BaseDataset):
     """
 
     nemar_id = "nm000126"
+    nemar_use_bids = True
     METADATA = DatasetMetadata(
         acquisition=AcquisitionMetadata(
             sampling_rate=250.0,

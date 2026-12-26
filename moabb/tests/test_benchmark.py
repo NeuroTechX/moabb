@@ -1,8 +1,11 @@
 import shutil
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 import pytest
+from sklearn.discriminant_analysis import LinearDiscriminantAnalysis
+from sklearn.dummy import DummyClassifier
 
 from moabb import benchmark
 from moabb.datasets.fake import FakeDataset
@@ -162,6 +165,30 @@ def test_include_datasets_keeps_user_instances():
     # Codes still select the paradigm's own instances.
     by_code = _inc_exc_datasets(fresh, "LeftRightImagery", ["BNCI2014-001"], None)
     assert by_code[0] is fresh[0]
+
+
+@pytest.mark.parametrize("others", [{"Prior": DummyClassifier()}, {}])
+def test_failed_pipeline_does_not_stop_the_benchmark(tmp_path, others):
+    """It gets ``error_score``, and the report is written without it."""
+    pipelines = {"LDA": LinearDiscriminantAnalysis(), **others}  # LDA refuses epochs
+    options = {
+        "pipelines": [
+            {"name": name, "paradigms": ["LeftRightImagery"], "pipeline": pipeline}
+            for name, pipeline in pipelines.items()
+        ],
+        "evaluations": ["CrossSubject"],
+        "include_datasets": [FakeDataset(["left_hand", "right_hand"], n_subjects=2)],
+        "results": str(tmp_path),
+        "output": str(tmp_path),
+        "n_jobs": 1,
+        "plot": True,
+    }
+    with pytest.raises(ValueError, match="LinearDiscriminantAnalysis"):
+        benchmark(**options)
+
+    results = benchmark(**options, error_score=np.nan)
+    assert set(results.loc[results["score"].isna(), "pipeline"]) == {"LDA"}
+    assert set(results.loc[results["score"].notna(), "pipeline"]) == set(others)
 
 
 def test_epoch_pipelines_routed_by_type_not_name(tmp_path):

@@ -503,6 +503,7 @@ class Nguyen2017_L(_Nguyen2017Base):
     """Nguyen 2017 Imagined Speech - Long Words condition."""
 
     nemar_id = "nm000252"
+    nemar_use_bids = True
     nemar_seed_cache = True
     METADATA = DatasetMetadata(
         acquisition=_NGUYEN_ACQUISITION,
@@ -562,6 +563,7 @@ class Nguyen2017_SL(_Nguyen2017Base):
     """Nguyen 2017 Imagined Speech - Short vs Long Words condition."""
 
     nemar_id = "nm000224"
+    nemar_use_bids = True
     nemar_seed_cache = True
     METADATA = DatasetMetadata(
         acquisition=_NGUYEN_ACQUISITION,

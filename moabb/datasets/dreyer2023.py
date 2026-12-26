@@ -66,6 +66,12 @@ DATASET_FOLDER = "MNE-dreyer2023-data"
 # absent from the store, so no special-casing is needed here.
 _STORE_SKIP_SUBSTRINGS = ("baseline", "rest")
 
+# Runs never returned, by subject. In the authors' archive (Zenodo
+# 10.5281/zenodo.8089820 and its two earlier versions), A13_R6_onlineT.gdf
+# holds the same signal as A14_R3_onlineT.gdf, i.e. subject 14's third run
+# under another label sequence.
+_EXCLUDED_RUNS = {13: "R6online"}
+
 
 def _store_edf_files(store, subject):
     """List subject's run EDFs already mirrored in the NEMAR sourcedata store.
@@ -78,7 +84,10 @@ def _store_edf_files(store, subject):
         return []
     files = sorted(subject_dir.glob(f"sub-{subject:02d}_task-*_eeg.edf"))
     return [
-        f for f in files if not any(skip in f.name for skip in _STORE_SKIP_SUBSTRINGS)
+        f
+        for f in files
+        if not any(skip in f.name for skip in _STORE_SKIP_SUBSTRINGS)
+        and _store_task(f) != _EXCLUDED_RUNS.get(subject)
     ]
 
 
@@ -93,11 +102,18 @@ class _Dreyer2023Base(BaseDataset):
     Should not be instantiated.
     """
 
-    # The NEMAR deposit's sourcedata/ labels subjects zero-padded to 2 digits
-    # (sub-01 .. sub-87); its root BIDS conversion uses unpadded sub-1 ..
-    # sub-87, but that root is not what sourcedata_path()/_store_edf_files
-    # read from.
-    nemar_subject_template = "{subject:02d}"
+    # The NEMAR deposit's root BIDS conversion (v1.0.6+) uses unpadded
+    # sub-1 .. sub-87, while sourcedata/ labels subjects zero-padded to 2 digits
+    # (sub-01 .. sub-87). Offer both aliases in _nemar_subject_ids() so
+    # sourcedata_path() continues matching sub-01 .. sub-87.
+    nemar_subject_template = "{subject}"
+    nemar_use_bids = True
+
+    def _nemar_subject_ids(self, subject):
+        padded = f"{subject:02d}"
+        if padded == str(subject):
+            return subject
+        return [subject, padded]
 
     METADATA = DatasetMetadata(
         acquisition=AcquisitionMetadata(
@@ -314,6 +330,7 @@ class _Dreyer2023Base(BaseDataset):
             selected_sessions=sessions,
             return_all_modalities=return_all_modalities,
         )
+        self.nemar_use_bids = not bool(return_all_modalities)
 
     def _get_single_subject_data(self, subject):
         """Return the data of a single subject.
@@ -457,6 +474,9 @@ class _Dreyer2023Base(BaseDataset):
                 continue
 
             if subject == 59 and (("R5online" in task) or ("R6online" in task)):
+                continue
+
+            if task == _EXCLUDED_RUNS.get(subject):
                 continue
 
             # Create a BIDSPath object for all the tasks
@@ -679,6 +699,11 @@ class Dreyer2023A(_Dreyer2023Base):
         - only performance measure used to give the feedback to the participants
 
     * Subject 59 contains only 4 runs
+    * MOABB returns only 5 runs for subject 13 (200 trials, not 240). In the
+      authors' archive (Zenodo 10.5281/zenodo.8089820 and its two earlier
+      versions), the file of subject 13's sixth run, ``A13_R6_onlineT.gdf``,
+      contains the EEG of subject 14's third run under a different label
+      sequence, so MOABB does not return that run.
 
     References
     ----------
@@ -1001,6 +1026,12 @@ class Dreyer2023(_Dreyer2023Base):
 
     The online OpenViBE BCI classification performance [1]_:
         - only performance measure used to give the feedback to the participants
+
+    * MOABB returns only 5 runs for subject 13 (200 trials, not 240). In the
+      authors' archive (Zenodo 10.5281/zenodo.8089820 and its two earlier
+      versions), the file of subject 13's sixth run, ``A13_R6_onlineT.gdf``,
+      contains the EEG of subject 14's third run under a different label
+      sequence, so MOABB does not return that run.
 
     References
     ----------

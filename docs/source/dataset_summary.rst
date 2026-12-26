@@ -1,28 +1,22 @@
 .. meta::
-   :description: Browse 158 open EEG datasets for BCI research in MOABB. Filter by paradigm (Motor Imagery, P300, SSVEP, c-VEP), subject count, channels, and license. Interactive table with CSV export.
-   :keywords: EEG datasets, BCI datasets, motor imagery dataset, P300 dataset, SSVEP dataset, open EEG data, brain-computer interface data
+   :description: Find EEG datasets for BCI research by paradigm, country, health status or license. Search by NEMAR ID, export metadata and open Python loading examples.
 
 .. _data_summary:
 
-.. automodule:: moabb.datasets
+EEG dataset catalog
+===================
 
 .. currentmodule:: moabb.datasets
 
+Search by dataset name or NEMAR ID. Choose a paradigm to filter the table,
+or select it again to clear it. Open a dataset name for loading examples.
 
-Data Summary
-======================
+.. raw:: html
 
-MOABB gathers many datasets for BCI research. Use the interactive table below to explore,
-filter by paradigm, health status, country, or license, and export to CSV. Click any
-dataset name for full documentation.
+   <a href="_static/nemar_ids.json" download>Download NEMAR IDs (JSON)</a>
 
-It is also possible to add new datasets — there is a
-`tutorial <https://moabb.neurotechx.com/docs/auto_examples/tutorials/tutorial_4_adding_a_dataset.html>`__
-explaining how to do so, and we welcome any new contributions!
-
-External datasets in `BIDS <https://bids-specification.readthedocs.io/en/stable/>`__
-format can also be used via
-:class:`~moabb.datasets.base.LocalBIDSDataset`.
+The JSON maps every catalog class to its declared ``nemar_id``.
+Some classes share a deposit. A ``null`` value means MOABB declares no ID for that class.
 
 <!-- MACRO_TABLE -->
 
@@ -41,7 +35,7 @@ The function will generate a figure like this:
 
 
 Per-Paradigm Detail Tables
-==========================
+--------------------------
 
 The tables below provide paradigm-specific details (trial counts, epoch structure, etc.)
 that differ across paradigm types.
@@ -60,7 +54,7 @@ Column definitions:
 
 
 Imagery
-======================
+~~~~~~~~~~~~~~~~~~~~~~
 
 Imagery is a BCI paradigm where the subject internally rehearses a mental
 task without any overt movement or vocalization. In MOABB it covers two
@@ -88,7 +82,7 @@ Imagery-specific definitions:
 .. _imagined-speech:
 
 Imagined Speech (imagery family)
-================================
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Welcome to the **imagined speech** family, where subjects silently imagine
 speaking words, phonemes, or phrases without any sound or movement.
@@ -131,7 +125,7 @@ motor band:
 
 
 Cognitive Tasks
-======================
+~~~~~~~~~~~~~~~~~~~~~~
 
 Non-motor endogenous tasks decoded with
 :class:`~moabb.paradigms.CognitiveTask` (``paradigm="cognitive"``):
@@ -150,7 +144,7 @@ Cognitive-specific definitions:
 
 
 P300/ERP
-======================
+~~~~~~~~~~~~~~~~~~~~~~
 
 ERP (Event-Related Potential) is a BCI paradigm where the subject is presented with a stimulus and the EEG response is recorded. The P300 is a positive peak in the EEG signal that occurs around 300 ms after the stimulus.
 
@@ -166,7 +160,7 @@ P300-specific definitions:
 
 
 SSVEP
-======================
+~~~~~~~~~~~~~~~~~~~~~~
 
 SSVEP (Steady-State Visually Evoked Potential) is a BCI paradigm where the subject is presented with flickering stimuli. The EEG signal is modulated at the same frequency as the stimulus. Each stimulus is flickering at a different frequency.
 
@@ -183,7 +177,7 @@ SSVEP-specific definitions:
 
 
 c-VEP
-======================
+~~~~~~~~~~~~~~~~~~~~~~
 
 Include neuro experiments where the participant is presented with psuedo-random noise-codes,
 such as m-sequences, Gold codes, or any arbitrary "pseudo-random" code. Specifically, the
@@ -210,7 +204,7 @@ c-VEP-specific definitions:
    :class: sortable
 
 Resting States
-======================
+~~~~~~~~~~~~~~~~~~~~~~
 
 Include neuro experiments where the participant is not actively doing something.
 For example, recoding the EEG of a subject while s/he is having the eye closed or opened
@@ -222,7 +216,7 @@ is a resting state experiment.
     :class: sortable
 
 Compound Datasets
-======================
+~~~~~~~~~~~~~~~~~~~~~~
 
 .. automodule:: moabb.datasets.compound_dataset
 
@@ -245,30 +239,14 @@ select a sample of subject inside a dataset (e.g. subject with high/low performa
 
 
 Submit a new dataset
-~~~~~~~~~~~~~~~~~~~~
+--------------------
 
-you can submit a new dataset by mentioning it to this
-`issue <https://github.com/NeuroTechX/moabb/issues/1>`__. The datasets
-currently on our radar can be seen `here <https://github.com/NeuroTechX/moabb/issues/1>`__,
-but we are open to any suggestion.
-
-If you want to actively contribute to inclusion of one new dataset, you can follow also this tutorial
-`tutorial <https://moabb.neurotechx.com/docs/auto_examples/tutorials/tutorial_4_adding_a_dataset.html>`__.
+Suggest a dataset on the `GitHub tracking issue <https://github.com/NeuroTechX/moabb/issues/1>`__
+or follow the :doc:`tutorial on adding a dataset <auto_examples/tutorials/tutorial_4_adding_a_dataset>`.
+To use an external BIDS dataset locally, see :class:`~moabb.datasets.base.LocalBIDSDataset`.
 
 If the data are already in BIDS format, subclass
 :class:`~moabb.datasets.base.BaseBIDSDataset` and use
 :class:`~moabb.datasets.Zhou2016` as the template: of the base-class hooks it
 only implements ``__init__`` and ``_download_subject``. The ``BaseBIDSDataset`` docstring lists
 the steps.
-
-.. raw:: html
-
-   <script type="text/javascript">
-    $(document).ready(function() {
-    $('.sortable').DataTable({
-      "paging": false,
-      "searching": false,
-      "info": false
-    });
-    });
-   </script>

@@ -87,8 +87,12 @@ def _plain_classifier_pipeline(clf, process):
     scalars = (type(None), bool, int, float, str, bytes, types.FunctionType)
     options = clf.get_params(deep=False)
     steps = options["steps"]
+    # scikit-learn 1.10 defaults Pipeline.transform_input to ("X_val",).
     if type(steps) is not list or any(
-        type(v) not in scalars for k, v in options.items() if k != "steps"
+        type(v) not in scalars
+        and not (type(v) is tuple and all(type(s) is str for s in v))
+        for k, v in options.items()
+        if k != "steps"
     ):
         return False
     for entry in steps:
@@ -375,7 +379,15 @@ class Results:
                             ) from None
 
                 id_ds[old_len:new_len, :] = ids_batch
-                data_ds[old_len:new_len, :] = data_batch[:, :n_existing]
+                # An existing file may lack new columns or order them differently,
+                # so match columns by name, not by position.
+                columns = col_names + self.additional_columns
+                rows = np.full((n_new, n_existing), np.nan, dtype="f4")
+                for j, col in enumerate(dset.attrs["columns"]):
+                    col = col.decode() if isinstance(col, bytes) else str(col)
+                    if col in columns:
+                        rows[:, j] = data_batch[:, columns.index(col)]
+                data_ds[old_len:new_len, :] = rows
                 if has_cc_task:
                     cc_ds[old_len:new_len] = cc_names_batch
 

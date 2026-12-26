@@ -23,10 +23,13 @@ from joblib import Parallel, delayed
 from moabb.datasets.bids_interface import (
     _FORMAT_EXTENSION_MAP,
     StepType,
+    _bids_entity_sort_key,
     _BIDSInterfaceRawEDFNoDesc,
     _enrich_raw_info_from_metadata,
     _interface_map,
     get_bids_root,
+    run_bids_to_moabb,
+    sort_bids_paths,
 )
 from moabb.datasets.download import (
     NemarDownloadError,
@@ -1167,6 +1170,12 @@ class BaseDataset(metaclass=MetaclassDataset):
         only for loaders verified against their deposit: a loader that skips
         its download as soon as *some* file is cached would load less data,
         or fail, from an incomplete deposit.
+    nemar_use_bids : bool
+        Class attribute, ``False`` by default. When ``True``, verified datasets
+        fetch and load the NEMAR raw BIDS release directly (``scope="raw"``)
+        instead of ``sourcedata/``. When ``MOABB_DOWNLOAD_PROVIDER="upstream"``
+        or on a :class:`~moabb.datasets.download.NemarDownloadError` in
+        ``"auto"`` mode, loading falls back to the dataset's own downloader.
 
     return_all_modalities : bool | dict, optional
         Controls which channel types are retained when data is picked:
@@ -1183,6 +1192,7 @@ class BaseDataset(metaclass=MetaclassDataset):
     nemar_subject_template: str | Mapping[Any, str] | None = "{subject}"
     nemar_bids_filters: dict[str, Any] | None = None
     nemar_seed_cache: bool = False
+    nemar_use_bids: bool = False
 
     def __init__(
         self,
@@ -1625,21 +1635,29 @@ class BaseDataset(metaclass=MetaclassDataset):
             failed_subjects = []
             for subject in subject_list:
                 try:
-                    self.sourcedata_path(
-                        subject=subject,
-                        path=path,
-                        force_update=force_update,
-                        verbose=verbose,
-                    )
+                    if self.nemar_use_bids:
+                        self._download_nemar(
+                            subject=subject,
+                            path=path,
+                            force_update=force_update,
+                            verbose=verbose,
+                        )
+                    else:
+                        self.sourcedata_path(
+                            subject=subject,
+                            path=path,
+                            force_update=force_update,
+                            verbose=verbose,
+                        )
                 except NemarDownloadError as exc:
                     if provider == "nemar":
                         raise
                     failed_subjects.append(subject)
                     warnings.warn(
                         f"Could not download {self.code} subject {subject!r} "
-                        f"sourcedata from NEMAR ({self.nemar_id}); falling back "
-                        f"to the dataset data_path downloader for it. "
-                        f"Original error: {exc}",
+                        f"{'BIDS' if self.nemar_use_bids else 'sourcedata'} from "
+                        f"NEMAR ({self.nemar_id}); falling back to the dataset "
+                        f"data_path downloader for it. Original error: {exc}",
                         RuntimeWarning,
                         stacklevel=2,
                     )
@@ -1730,6 +1748,9 @@ class BaseDataset(metaclass=MetaclassDataset):
         moabb.datasets.download.NemarDownloadError
             If the NEMAR download fails.
         """
+        filters = dict(self.nemar_bids_filters or {})
+        if self.nemar_use_bids and "scope" not in filters:
+            filters["scope"] = "raw"
         return nemar_dl(
             self.nemar_id,
             self.code,
@@ -1737,8 +1758,13 @@ class BaseDataset(metaclass=MetaclassDataset):
             force_update=force_update,
             subject=self._nemar_subject(subject),
             verbose=verbose,
-            **(self.nemar_bids_filters or {}),
+            **filters,
         )
+
+    @property
+    def _nemar_dataset_code(self):
+        """Dataset identifier used for the shared on-disk NEMAR store."""
+        return self.code
 
     def _prefetch_nemar_sourcedata(self, subjects, verbose=None):
         """Fill the NEMAR sourcedata store for these subjects before loading.
@@ -1759,10 +1785,10 @@ class BaseDataset(metaclass=MetaclassDataset):
         (``force_update=True``).
         """
         provider = get_download_provider()
-        if self.nemar_id is None or provider == "upstream":
+        if self.nemar_id is None or self.nemar_use_bids or provider == "upstream":
             return
         # Resolved once: nemar_store() re-reads MNE's config file each call.
-        store_root = nemar_store(self.code, self.nemar_id)
+        store_root = nemar_store(self._nemar_dataset_code, self.nemar_id)
         for subject in subjects:
             if nemar_sourcedata_is_local(store_root, self._nemar_subject_ids(subject)):
                 continue
@@ -1817,7 +1843,9 @@ class BaseDataset(metaclass=MetaclassDataset):
         """
         if self.nemar_id is None or get_download_provider() == "upstream":
             return None
-        return nemar_store(self.code, self.nemar_id, path=path) / "sourcedata"
+        return (
+            nemar_store(self._nemar_dataset_code, self.nemar_id, path=path) / "sourcedata"
+        )
 
     def sourcedata_path(self, subject=None, path=None, force_update=False, verbose=None):
         """Get the dataset's *original* pre-BIDS distribution from NEMAR.
@@ -1866,7 +1894,7 @@ class BaseDataset(metaclass=MetaclassDataset):
             subject = self._nemar_subject_ids(subject)
         return nemar_sourcedata_dl(
             self.nemar_id,
-            self.code,
+            self._nemar_dataset_code,
             path=path,
             force_update=force_update,
             subject=subject,
@@ -1895,14 +1923,16 @@ class BaseDataset(metaclass=MetaclassDataset):
                     search_params[plural_filters[key]] = value
             import mne_bids
 
-            bids_paths = mne_bids.find_matching_paths(**search_params)
+            bids_paths = sort_bids_paths(mne_bids.find_matching_paths(**search_params))
             if not bids_paths:
                 raise NemarDownloadError(
                     f"NEMAR dataset {self.nemar_id} contains no EEG files for "
                     f"subject {self._nemar_subject(subject)}."
                 )
 
-            session_labels = sorted({path.session for path in bids_paths}, key=str)
+            session_labels = sorted(
+                {path.session for path in bids_paths}, key=_bids_entity_sort_key
+            )
             session_indexes = {label: index for index, label in enumerate(session_labels)}
             data = {}
             for bids_path in bids_paths:
@@ -1914,7 +1944,11 @@ class BaseDataset(metaclass=MetaclassDataset):
                     session_label = re.sub(r"[^a-zA-Z0-9]", "", session)
                     session = f"{session_index}{session_label}"
                 run_index = len(data.setdefault(session, {}))
-                run = bids_path.run or str(run_index)
+                run = (
+                    run_bids_to_moabb(bids_path)
+                    if bids_path.run is not None
+                    else str(run_index)
+                )
                 if not re.fullmatch(session_run_pattern(), run) or run in data[session]:
                     run_label = re.sub(
                         r"[^a-zA-Z0-9]",
@@ -1943,7 +1977,7 @@ class BaseDataset(metaclass=MetaclassDataset):
         path=None,
         subjects=None,
         overwrite=False,
-        format="EDF",
+        format="BrainVision",
         verbose=None,
         generate_figures=False,
     ):
@@ -1969,7 +2003,7 @@ class BaseDataset(metaclass=MetaclassDataset):
             saving.  Default is ``False``.
         format : str
             The file format for the raw EEG data.  Supported values are
-            ``"EDF"`` (default), ``"BrainVision"``, and ``"EEGLAB"``.
+            ``"BrainVision"`` (default), ``"EDF"``, and ``"EEGLAB"``.
         verbose : str | None
             Verbosity level forwarded to MNE/MNE-BIDS.
         generate_figures : bool
@@ -2035,7 +2069,29 @@ class BaseDataset(metaclass=MetaclassDataset):
                     )
                     continue
             try:
-                sessions_data = self.get_data(subjects=[subject])
+                from moabb.datasets.preprocessing import FixedPipeline, SetRawAnnotations
+
+                bids_pipeline = FixedPipeline(
+                    [
+                        (
+                            StepType.RAW,
+                            SetRawAnnotations(
+                                self.event_id,
+                                interval=(
+                                    0.0,
+                                    float(self.interval[1] - self.interval[0]),
+                                ),
+                            ),
+                        )
+                    ]
+                )
+                sessions_data = self.get_data(
+                    subjects=[subject],
+                    cache_config=CacheConfig(
+                        use=False, save_raw=False, save_epochs=False, save_array=False
+                    ),
+                    process_pipeline=bids_pipeline,
+                )
             except FileNotFoundError as exc:
                 # A loader's own "no usable data for this subject" signal
                 # (e.g. every run dropped by a documented quality policy,
@@ -2098,11 +2154,30 @@ class BaseDataset(metaclass=MetaclassDataset):
             sessions_data = None
             # Load and eventually overwrite:
             if len(cached_steps) == 0:  # last option: we don't use cache
-                if get_download_provider() != "upstream":
-                    self._prefetch_nemar_sourcedata([subject])
-                self._seed_loader_cache(subject)
-                with active_sourcedata_store(self._sourcedata_store()):
-                    sessions_data = self._get_single_subject_data(subject)
+                provider = get_download_provider()
+                if (
+                    self.nemar_use_bids
+                    and self.nemar_id is not None
+                    and provider != "upstream"
+                ):
+                    try:
+                        sessions_data = self._get_single_subject_data_from_nemar(subject)
+                    except NemarDownloadError as exc:
+                        if provider == "nemar":
+                            raise
+                        warnings.warn(
+                            f"Could not load {self.code} subject {subject!r} BIDS "
+                            f"from NEMAR ({self.nemar_id}); falling back to the "
+                            f"dataset's own loader. Original error: {exc}",
+                            RuntimeWarning,
+                            stacklevel=2,
+                        )
+                if sessions_data is None:
+                    if provider != "upstream":
+                        self._prefetch_nemar_sourcedata([subject])
+                    self._seed_loader_cache(subject)
+                    with active_sourcedata_store(self._sourcedata_store()):
+                        sessions_data = self._get_single_subject_data(subject)
                 assert sessions_data is not None  # should not happen
                 # Enrich raw.info from METADATA (sex, hand, age, line_freq)
                 metadata = getattr(self, "METADATA", None)
@@ -2343,9 +2418,21 @@ class BaseBIDSDataset(BaseDataset):
 
     def _get_path_search_params(self, subject: int | None) -> dict[str, Any]:
         """Return the kwargs for the ``mne_bids.find_matching_paths`` function."""
-        out = {"extensions": _RAW_EXTENSIONS}
+        out: dict[str, Any] = {"extensions": _RAW_EXTENSIONS}
         if subject is not None:
-            out["subjects"] = str(subject)
+            label = self._nemar_subject(subject)
+            out["subjects"] = str(label if label is not None else subject)
+        plural_filters = {
+            "acquisition": "acquisitions",
+            "datatype": "datatypes",
+            "run": "runs",
+            "session": "sessions",
+            "suffix": "suffixes",
+            "task": "tasks",
+        }
+        for key, value in (self.nemar_bids_filters or {}).items():
+            if key in plural_filters:
+                out[plural_filters[key]] = value
         return out
 
     def _get_read_extra_params(
@@ -2372,8 +2459,10 @@ class BaseBIDSDataset(BaseDataset):
         import mne_bids
 
         root = self._download_subject(subject, path, force_update, update_path, verbose)
-        return mne_bids.find_matching_paths(
-            root=root, ignore_json=True, **self._get_path_search_params(subject)
+        return sort_bids_paths(
+            mne_bids.find_matching_paths(
+                root=root, ignore_json=True, **self._get_path_search_params(subject)
+            )
         )
 
     def data_path(
@@ -2409,7 +2498,7 @@ class BaseBIDSDataset(BaseDataset):
                 )
                 run = "0"
             else:
-                run = bids_path.run
+                run = run_bids_to_moabb(bids_path)
             data.setdefault(session, {})[run] = raw
         return data
 
@@ -2438,7 +2527,8 @@ class BaseBIDSDataset(BaseDataset):
         bids_path_selected = [
             pth
             for pth in bids_paths
-            if f"ses-{session}" in pth.basename and f"run-{run}" in pth.basename
+            if (pth.session if pth.session is not None else "0") == str(session)
+            and (run_bids_to_moabb(pth) if pth.run is not None else "0") == str(run)
         ]
 
         if len(bids_path_selected) > 1:

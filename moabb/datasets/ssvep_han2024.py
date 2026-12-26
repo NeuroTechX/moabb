@@ -265,6 +265,7 @@ class Han2024Fatigue(BaseDataset):
     _events = _EVENTS
     nemar_id = "nm000124"
     nemar_seed_cache = True
+    nemar_use_bids = True
 
     def __init__(self, subjects=None, sessions=None):
         super().__init__(
@@ -278,6 +279,10 @@ class Han2024Fatigue(BaseDataset):
             selected_subjects=subjects,
             selected_sessions=sessions,
         )
+
+    def _get_single_subject_data_from_nemar(self, subject, path=None):
+        warnings.warn(_FATIGUE_LABELS_NOTICE, stacklevel=2)
+        return super()._get_single_subject_data_from_nemar(subject, path=path)
 
     def _get_single_subject_data(self, subject):
         """Return data for one subject across training and fatigue sessions.

@@ -1,5 +1,6 @@
 import unittest
 
+import mne
 import numpy as np
 import pytest
 from pyriemann.estimation import Covariances
@@ -386,7 +387,8 @@ def test_tdca_within_class_scatter(ssvep_epochs_data, monkeypatch):
     model = SSVEP_TDCA(n_fbands=1, n_delay=3)
     monkeypatch.setattr(classification, "filterbank", lambda X, *args: X)
     trials = model._augment_data(epochs.get_data(copy=False))
-    expected = 1e-6 * np.eye(trials.shape[1])
+    reg = 1e-6 * np.einsum("tcs,tcs->", trials, trials) / trials.shape[1]
+    expected = reg * np.eye(trials.shape[1])
     for label in np.unique(labels):
         group = trials[labels == label]
         centered = group - group.mean(axis=0)
@@ -395,11 +397,44 @@ def test_tdca_within_class_scatter(ssvep_epochs_data, monkeypatch):
     eig = linalg.eig
 
     def check_scatter(between, within, **kwargs):
-        np.testing.assert_allclose(within, expected, rtol=1e-10, atol=1e-15)
+        np.testing.assert_allclose(within, expected, rtol=1e-10, atol=1e-10 * reg)
         return eig(between, within, **kwargs)
 
     monkeypatch.setattr(classification.linalg, "eig", check_scatter)
     model.fit(epochs, labels)
+
+
+def _correlated_noise_ssvep(n_trials, scale, seed):
+    """Three-class SSVEP trials under strong noise shared by the channels."""
+    freqs, sfreq, n_channels, n_times = ("9", "11", "13"), 128.0, 6, 128
+    rng = np.random.RandomState(0)
+    noise_mixing, pattern = 8 * rng.randn(n_channels, 2), rng.randn(n_channels, 1)
+    rng = np.random.RandomState(seed)
+    y = np.array([freqs[i % len(freqs)] for i in range(n_trials)])
+    phases = 2 * np.pi * np.outer(y.astype(float), np.arange(n_times) / sfreq)
+    X = noise_mixing @ rng.randn(n_trials, 2, n_times)
+    X += 2 * rng.randn(n_trials, n_channels, n_times) + pattern * np.sin(phases)[:, None]
+    event_id = {freq: code for code, freq in enumerate(freqs, start=1)}
+    events = np.zeros((n_trials, 3), dtype=int)
+    events[:, 0] = np.arange(n_trials) * n_times
+    events[:, 2] = [event_id[label] for label in y]
+    info = mne.create_info(n_channels, sfreq, "eeg")
+    return mne.EpochsArray(
+        X * scale, info, events=events, event_id=event_id, verbose="error"
+    ), y
+
+
+@pytest.mark.parametrize("n_train", [18, 3])
+def test_tdca_does_not_depend_on_units(n_train):
+    probas = []
+    for scale in (1e-6, 1.0):  # microvolts stored in volts, as MNE does, or not
+        X_train, y_train = _correlated_noise_ssvep(n_train, scale, seed=1)
+        X_test, y_test = _correlated_noise_ssvep(60, scale, seed=2)
+        clf = SSVEP_TDCA(n_fbands=2, n_delay=3).fit(X_train, y_train)
+        probas.append(clf.predict_proba(X_test))
+        if n_train > 3:
+            assert np.mean(np.asarray(clf.predict(X_test)) == y_test) > 0.9
+    np.testing.assert_allclose(probas[0], probas[1], atol=1e-6)
 
 
 class TestSSVEP_TDCA(unittest.TestCase):
@@ -534,3 +569,72 @@ def test_ssvep_trca_family_predict_proba_contract_and_refit(clf_cls, ssvep_epoch
     keep = y != y[-1]
     clf.fit(X[keep], y[keep])
     assert clf.predict_proba(X[keep]).shape[1] == 2
+
+
+def _epochs_with(epochs, transform):
+    data = transform(epochs.get_data())
+    info = mne.create_info(data.shape[1], epochs.info["sfreq"], "eeg")
+    return mne.EpochsArray(
+        data, info, events=epochs.events, event_id=epochs.event_id, tmin=0
+    )
+
+
+def _average_reference(data):
+    return data - data.mean(axis=1, keepdims=True)
+
+
+@pytest.mark.parametrize(
+    "clf_cls,redundant,reduced",
+    [
+        (SSVEP_TRCA, _average_reference, lambda x: _average_reference(x)[:, :-1]),
+        (SSVEP_TRCA_R, _average_reference, lambda x: _average_reference(x)[:, :-1]),
+        # SSCOR scales each channel, so only a copy leaves its problem unchanged
+        (SSVEP_SSCOR, lambda x: np.concatenate([x, x[:, :2]], axis=1), lambda x: x),
+    ],
+)
+def test_ssvep_trca_family_ignores_redundant_channels(
+    clf_cls, redundant, reduced, ssvep_epochs_data
+):
+    """Channels that depend linearly on the others must not change the scores."""
+    X, y, _ = ssvep_epochs_data
+    probas = []
+    for transform in (redundant, reduced):
+        X_t = _epochs_with(X, transform)
+        clf = clf_cls(n_fbands=2, is_ensemble=False).fit(X_t[::2], y[::2])
+        probas.append(clf.predict_proba(X_t[1::2]))
+    np.testing.assert_allclose(probas[0], probas[1], atol=1e-6)
+
+
+def test_reproducibility_filters_known_ratios():
+    from moabb.pipelines.classification import _reproducibility_filters
+
+    rng = np.random.default_rng(0)
+    A = rng.standard_normal((5, 5))
+    A = A + A.T
+    # 5 sources in volts seen by 10 channels, so 5 directions are empty
+    B = 1e-5 * rng.standard_normal((10, 5)) * np.logspace(0, -4, 5)
+    B[0] *= 1e6  # one channel is not in volts
+    S, Q = B @ A @ B.T, B @ B.T  # the ratios are the eigenvalues of A
+    W = _reproducibility_filters(S, Q)
+    ratios = np.diag(W.T @ S @ W) / np.diag(W.T @ Q @ W)
+    np.testing.assert_allclose(ratios, np.linalg.eigvalsh(A)[::-1], rtol=1e-3)
+    np.testing.assert_allclose(np.linalg.norm(W, axis=0), 1)
+
+
+@pytest.mark.parametrize("value", [0, 0.1])
+@pytest.mark.parametrize("clf_cls", [SSVEP_TRCA, SSVEP_TRCA_R, SSVEP_SSCOR])
+def test_ssvep_trca_family_ignores_flat_channel(clf_cls, value, ssvep_epochs_data):
+    X, y, _ = ssvep_epochs_data
+    pad = ((0, 0), (0, 1), (0, 0))
+    X = _epochs_with(X, lambda data: np.pad(data, pad, constant_values=value))
+    clf = clf_cls(n_fbands=2).fit(X, y)
+    np.testing.assert_allclose(clf.weights_[..., -1], 0, atol=1e-8)
+
+
+@pytest.mark.parametrize("is_ensemble", [True, False])
+@pytest.mark.parametrize("clf_cls", [SSVEP_TRCA, SSVEP_TRCA_R, SSVEP_SSCOR])
+def test_ssvep_trca_family_single_channel(clf_cls, is_ensemble, ssvep_epochs_data):
+    X, y, _ = ssvep_epochs_data
+    X = _epochs_with(X, lambda data: data[:, :1])
+    clf = clf_cls(n_fbands=2, is_ensemble=is_ensemble).fit(X, y)
+    assert np.isfinite(clf.predict_proba(X)).all()

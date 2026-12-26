@@ -182,7 +182,8 @@ def _share_oas_grid_covariances(search):
         or len(pipe) != 3
         or pipe.memory is not None
         or pipe.verbose
-        or pipe.transform_input is not None
+        # Default is None before scikit-learn 1.10 and ("X_val",) from 1.10.
+        or pipe.transform_input != Pipeline.__init__.__kwdefaults__["transform_input"]
     ):
         return search
 
@@ -378,17 +379,33 @@ def _evaluate_fold(
     if tracker is not None:
         task_name = str(uuid4())
         tracker.start_task(task_name)
+    fit_failed = False
     t_start = perf_counter()
-    if fit_params:
-        with config_context(enable_metadata_routing=True):
-            cvclf.fit(X[train_idx], y_train, **fit_params)
-    else:
-        cvclf.fit(X[train_idx], y_train)
+    try:
+        if fit_params:
+            with config_context(enable_metadata_routing=True):
+                cvclf.fit(X[train_idx], y_train, **fit_params)
+        else:
+            cvclf.fit(X[train_idx], y_train)
+    except Exception:
+        if error_score == "raise":
+            raise
+        log.warning(
+            "Fitting %s failed on %s, subject %s, session %s, its score is set to %s",
+            pipeline_name,
+            dataset.code,
+            np.unique(metadata["subject"].to_numpy()[test_idx]),
+            np.unique(metadata["session"].to_numpy()[test_idx]),
+            error_score,
+            exc_info=True,
+        )
+        fit_failed = True
     duration = perf_counter() - t_start
     if tracker is not None:
         emissions_data = tracker.stop_task()
         emissions = emissions_data.emissions if emissions_data else math.nan
-    _ensure_fitted(cvclf)
+    if not fit_failed:
+        _ensure_fitted(cvclf)
 
     if tracker is not None:
         tracker.stop()
@@ -402,7 +419,7 @@ def _evaluate_fold(
         if score_per_subject and score_subjects is not None
         else [subject]
     )
-    if hdf5_path is not None and config["save_model"]:
+    if hdf5_path is not None and config["save_model"] and not fit_failed:
         for save_subject in result_subjects:
             model_save_path = _create_save_path(
                 hdf5_path=hdf5_path,
@@ -461,17 +478,22 @@ def _evaluate_fold(
 
     results = []
     for group_idx, group_y, group_subject, group_session in score_groups:
-        is_error = False
+        is_error = fit_failed
         try:
-            if trialwise:
+            if fit_failed:
+                pass
+            elif trialwise:
                 score = _score_trialwise(cvclf, X[group_idx], group_y, scoring)
             else:
                 score = scorer(cvclf, X[group_idx], group_y)
         except ValueError as err:
             if error_score == "raise":
                 raise err
-            score = {"score": error_score}
             is_error = True
+        if is_error:
+            # a multi-metric scorer reports one score per metric
+            metrics = getattr(scorer, "_scorers", None) or ("score",)
+            score = dict.fromkeys(metrics, error_score)
 
         res = {
             "time": duration,
@@ -662,9 +684,8 @@ class BaseEvaluation(ABC):
         self.emissions = Emissions(codecarbon_config=codecarbon_config)
         self.n_jobs_data = n_jobs_data
 
-        self.additional_columns = additional_columns
-        if additional_columns is None:
-            self.additional_columns = []
+        # Copy, because columns are added below and the list belongs to the caller.
+        self.additional_columns = list(additional_columns or [])
 
         if self.cv_class is not None and hasattr(self.cv_class, "metadata_columns"):
             for col in self.cv_class.metadata_columns:
@@ -708,7 +729,7 @@ class BaseEvaluation(ABC):
         for dataset in datasets:
             if not (isinstance(dataset, BaseDataset)):
                 raise (ValueError("datasets must only contains dataset instance"))
-        rm, reasons = [], []
+        kept, reasons = [], []
         report = log.warning if user_selected else log.info
         for dataset in datasets:
             valid_for_paradigm = self.paradigm.is_valid(dataset)
@@ -721,13 +742,13 @@ class BaseEvaluation(ABC):
                 reason = self._get_incompatibility_reason(dataset)
                 reasons.append(f"{dataset} not compatible with {eval_type}: {reason}")
             else:
+                kept.append(dataset)
                 continue
             report(f"{reasons[-1]}. Removing this dataset from the list.")
-            rm.append(dataset)
 
-        [datasets.remove(r) for r in rm]
-        if len(datasets) > 0:
-            self.datasets = datasets
+        # A new list, so that the caller can pass theirs to another evaluation.
+        if len(kept) > 0:
+            self.datasets = kept
         else:
             # The per-dataset reasons may have been logged at INFO only.
             raise Exception(
@@ -1388,10 +1409,9 @@ class BaseEvaluation(ABC):
             for col in all_score_cols:
                 vals = []
                 for r in rows:
-                    v = r.get(col)
-                    if v is None or (isinstance(v, float) and math.isnan(v)):
-                        v = r.get("score")
-                    fv = _to_float(v)
+                    # Only error folds fall back to ``score`` (= ``error_score``).
+                    # A NaN metric is undefined on that fold, not equal to ``score``.
+                    fv = _to_float(r.get("score" if r.get("is_error") else col))
                     if not math.isnan(fv):
                         vals.append(fv)
                 template[col] = sum(vals) / len(vals) if vals else np.nan
@@ -1479,6 +1499,8 @@ class BaseEvaluation(ABC):
         subject is kept. With ``n_jobs > 1`` this is best effort: joblib can
         raise the worker error before the main process has consumed results
         that other workers already finished, and those are then lost.
+        A fold that got ``error_score`` counts as finished, so computing it
+        again needs ``overwrite=True`` or another ``suffix``.
 
         The returned rows belong to the requested datasets and subjects.
         Cross-subject cache rows identify the held-out subject. Use a distinct

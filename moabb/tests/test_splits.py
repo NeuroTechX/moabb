@@ -576,6 +576,24 @@ def test_within_subject_get_n_splits(data):
 
 
 @pytest.mark.parametrize("splitter", [WithinSessionSplitter, WithinSubjectSplitter])
+@pytest.mark.parametrize(
+    "cv_kwargs",
+    [
+        {"cv_class": LeaveOneGroupOut, "groups": "run"},
+        {"cv_class": LeaveOneOut},
+        {
+            "cv_class": PredefinedSplit,
+            "test_fold": lambda md: np.where(md["run"] == md["run"].iloc[0], 0, -1),
+        },
+    ],
+)
+def test_within_get_n_splits_matches_split(small_data, splitter, cv_kwargs):
+    _, y, metadata = small_data
+    split = splitter(shuffle=False, **cv_kwargs)
+    assert split.get_n_splits(metadata) == len(list(split.split(y, metadata)))
+
+
+@pytest.mark.parametrize("splitter", [WithinSessionSplitter, WithinSubjectSplitter])
 def test_cv_kwargs_n_splits_not_overwritten(data, splitter):
     """Explicit n_splits in cv_kwargs must not be overwritten by n_folds."""
     _, y, metadata = data
@@ -688,6 +706,32 @@ def test_learning_curve_splitter_metadata():
         meta = splitter.get_metadata()
         assert meta["data_size"] is not None
         assert meta["permutation"] is not None
+
+
+def test_learning_curve_on_few_trials_clip():
+    y = np.array([0, 1] * 45)  # 36 per class in the training pool
+    splitter = LearningCurveSplitter(
+        data_size={"policy": "per_class", "value": [10, 40]},
+        n_perms=1,
+        test_size=0.2,
+        random_state=0,
+        on_few_trials="clip",
+    )
+    with pytest.warns(UserWarning, match="Clipping 40 per class to 36"):
+        sizes = [
+            (splitter.get_metadata()["data_size_value"], len(train))
+            for train, _ in splitter.split(np.arange(len(y)), y)
+        ]
+    assert sizes == [(10, 20), (40, 72)]
+
+
+def test_learning_curve_on_few_trials_invalid():
+    with pytest.raises(ValueError, match="on_few_trials must be 'raise' or 'clip'"):
+        LearningCurveSplitter(
+            data_size={"policy": "per_class", "value": [10]},
+            n_perms=1,
+            on_few_trials="Clip",
+        )
 
 
 def test_learning_curve_subsample_is_random_with_groups():

@@ -7,7 +7,8 @@
 
 /* Light mode (default) */
 .bd-header-announcement {
-  background-color: #DAEBF1 !important;  /* Your chosen background */
+  padding-inline: 1rem;
+  background-color: #DAEBF1 !important;
   color: #002B5C !important;            /* A strong contrasting text colour */
   border-left: 5px solid #007CBA !important; /* A refined accent colour */
 }
@@ -16,8 +17,9 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: center;
   gap: 0.6rem 0.75rem;
-  padding: 0.75rem 1rem;
+  padding: 0.25rem 0;
   font-size: 1.05rem;
   font-weight: 650;
   line-height: 1.25;
@@ -57,9 +59,9 @@ html[data-theme="dark"] .bd-header-announcement {
   border-left: 5px solid #007CBA !important;
 }
 
-/* Dark mode (OS preference fallback) */
+/* Respect an explicit light theme even when the OS uses dark mode. */
 @media (prefers-color-scheme: dark) {
-  .bd-header-announcement {
+  html:not([data-theme]) .bd-header-announcement {
     background-color: #002B5C !important;
     color: #DAEBF1 !important;
     border-left: 5px solid #007CBA !important;
@@ -67,9 +69,66 @@ html[data-theme="dark"] .bd-header-announcement {
 }
 
 @media (max-width: 768px) {
-  .bd-header-announcement__content {
-    font-size: 0.98rem;
-    padding: 0.6rem 0.75rem;
+  .bd-header-announcement {
+    display: none !important;
+  }
+}
+
+/* Keep navigation and tools on one row above PyData's 960px drawer breakpoint. */
+.bd-header .navbar-header-items {
+  padding-inline-start: 1.5rem;
+  column-gap: 1rem;
+}
+
+.bd-header .navbar-header-items__end,
+.bd-header .navbar-icon-links {
+  column-gap: .75rem;
+}
+
+.bd-header ul.navbar-nav .dropdown .dropdown-menu { min-width: 11rem; }
+
+/* Reserve the switcher's space while the version list loads. */
+.bd-header .version-switcher__button {
+  min-width: 5rem;
+}
+
+.bd-header .version-switcher__button:not([data-active-version]) {
+  width: 5rem;
+  visibility: hidden;
+}
+
+@media (max-width: 1279px) {
+  .bd-header .navbar-brand img { max-width: 10rem; }
+  .bd-header .search-button__kbd-shortcut { display: none; }
+}
+
+@media (max-width: 1151px) {
+  .bd-header .navbar-header-items { padding-inline-start: .75rem; }
+  .bd-header .navbar-header-items,
+  .bd-header .navbar-header-items__end,
+  .bd-header .navbar-icon-links { column-gap: .5rem; }
+  .bd-header .navbar-brand img { max-width: 9rem; }
+  .bd-header .navbar-nav { font-size: .9375rem; }
+  .bd-header ul.navbar-nav > li.nav-item > .nav-link { margin-inline: 4px; }
+  .bd-header .search-button__default-text { display: none; }
+  .bd-header button.secondary-toggle { margin-left: .5rem; }
+}
+
+@media (max-width: 959px) {
+  .bd-header .navbar-brand img { max-width: min(42vw, 11rem); }
+  .bd-header button.primary-toggle { margin-right: .5rem; }
+  .moabb-announcement-secondary { display: none; }
+
+  #pst-primary-sidebar-modal .sidebar-header-items__end {
+    margin-top: .5rem;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: .5rem;
+  }
+  #pst-primary-sidebar-modal .navbar-icon-links { column-gap: .5rem; }
+  #pst-primary-sidebar-modal .version-switcher__button {
+    margin-bottom: 0;
+    font-size: 1rem;
   }
 }
 
@@ -89,7 +148,8 @@ html[data-theme="dark"] .bd-header-announcement {
     height: auto;
 }
 
-.moabb-hero-title {
+.moabb-hero h1.moabb-hero-title {
+    margin-top: 0;
     font-size: clamp(2.5rem, 4vw, 3.75rem);
     font-weight: 600;
     letter-spacing: 0.02em;
@@ -121,6 +181,7 @@ html[data-theme="dark"] .bd-header-announcement {
 }
 
 .moabb-hero-highlights li {
+    text-align: left;
     display: flex;
     gap: 0.55rem;
     align-items: flex-start;
@@ -281,6 +342,10 @@ div.frontpage-gallery:hover {
     transform: translateY(-2px);
 }
 
+div.frontpage-gallery:focus-within {
+    outline: 3px solid var(--pst-color-primary);
+}
+
 div.frontpage-gallery a {
     text-decoration: none;
     color: var(--pst-color-text-base);
@@ -357,7 +422,7 @@ div.frontpage-gallery .card-img-overlay {
     background: linear-gradient(
       180deg,
       rgba(0, 0, 0, 0.05) 0%,
-      rgba(0, 0, 0, 0.55) 70%,
+      rgba(0, 0, 0, 0.60) 55%,
       rgba(0, 0, 0, 0.70) 100%
     );
 }
@@ -396,6 +461,42 @@ div.frontpage-gallery .card-img-overlay {
     .moabb-badges {
         justify-content: flex-start;
     }
+}
+
+html[data-theme="light"] .highlight :is(.nc, .nn, .no, .c, .c1, .ch, .cm, .cpf, .cs, .go) {
+  color: #23607b;
+}
+
+html[data-theme="light"] .highlight :is(.m, .mb, .mf, .mh, .mi, .mo, .il) {
+  color: #196445;
+}
+
+html[data-theme="dark"] .highlight :is(.o, .gd, .gp, .kn, .nt, .ow) {
+  color: #ff83af;
+}
+
+html[data-theme="dark"] .highlight :is(.c, .c1, .ch, .cm, .cp, .cpf, .cs, .gu) {
+  color: #bdb79b;
+}
+
+html[data-theme="light"] .highlight a,
+html[data-theme="light"] table.autosummary td a {
+  color: #096679;
+}
+
+/* Sphinx Gallery hides the accessible name inside each thumbnail link. */
+.sphx-glr-thumbcontainer p a.internal span {
+  display: block;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+table.dataTable thead .dt-column-order[role="button"] {
+  min-width: 24px;
+  min-height: 24px;
 }
 
 /* ================================================================
@@ -2017,13 +2118,8 @@ section[id^="moabb-datasets-"] dl.py.class > dt.sig.sig-object.py {
   }
 }
 
-/* Dataset-page mobile layout: hide left nav and use full content width */
+/* Keep both PyData navigation drawers available on small screens. */
 @media (max-width: 992px) {
-  #pst-primary-sidebar,
-  .bd-sidebar-primary {
-    display: none !important;
-  }
-
   .bd-main .bd-content {
     grid-template-columns: minmax(0, 1fr) !important;
   }
@@ -2034,25 +2130,16 @@ section[id^="moabb-datasets-"] dl.py.class > dt.sig.sig-object.py {
     padding-right: 0.65rem;
   }
 
-  .sidebar-toggle.primary-toggle {
-    display: none !important;
+  .bd-article-container,
+  .bd-article-container .pre,
+  .bd-article-container dl.py p {
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
-
-  .bd-header-announcement__content {
-    gap: 0.35rem 0.55rem;
-    padding: 0.52rem 0.75rem;
-    font-size: 0.92rem;
-  }
-
-  .moabb-announcement-secondary {
-    font-size: 0.85rem;
-  }
-}
-
-@media (max-width: 768px) {
-  .bd-header-announcement {
-    display: none !important;
-  }
+  .bd-article-container dl.py > dd { margin-inline-start: 0; }
+  .prev-next-area { flex-wrap: wrap; }
+  .prev-next-area a { max-width: 100%; }
+  .prev-next-title { overflow-wrap: anywhere; }
 }
 
 /* Note: right sidebar is removed per-page via metadata directive
@@ -2070,7 +2157,7 @@ section[id^="moabb-datasets-"] dl.py.class > dt.sig.sig-object.py {
   margin: 0 auto 2rem;
 }
 .api-hero .api-architecture-diagram {
-  max-width: 42rem;
+  max-width: min(100%, 42rem);
   margin: 1rem auto 0.5rem;
 }
 .api-hero .api-architecture-diagram img {
@@ -2095,7 +2182,7 @@ section[id^="moabb-datasets-"] dl.py.class > dt.sig.sig-object.py {
 }
 
 /* Concept colors with underline accents from diagram box fills */
-.concept-dataset    { color: #b86e00; border-bottom: 2px solid #ffe6cc; }
+.concept-dataset    { color: #925500; border-bottom: 2px solid #ffe6cc; }
 .concept-paradigm   { color: #7a6800; border-bottom: 2px solid #fff2cc; }
 .concept-evaluation { color: #3d7a2e; border-bottom: 2px solid #d5e8d4; }
 .concept-pipeline   { color: #3a6590; border-bottom: 2px solid #dae8fc; }

@@ -105,6 +105,7 @@ class Jia2019(BaseDataset):
     """
 
     nemar_id = "nm000306"
+    nemar_use_bids = True
     nemar_seed_cache = True
 
     METADATA = DatasetMetadata(

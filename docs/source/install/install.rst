@@ -1,22 +1,28 @@
 .. meta::
-   :description: Install MOABB via pip or from source. Supports Python 3.10+ with optional dependencies for deep learning (braindecode), carbon tracking, and interactive visualization.
-   :keywords: install MOABB, pip install moabb, BCI Python package, EEG benchmark installation
+   :description: Install MOABB with pip on Python 3.11 or newer, verify your installation, or set up a development environment from source.
 
 .. _installation:
 
-================
 Installation
-================
+============
 
-MOABB is written in Python 3, specifically for version 3.8 or above.
+Use **Python 3.11 or newer**. In a terminal with your Python environment
+activated, install the stable release from `PyPI <https://pypi.org/project/moabb/>`__.
 
-The package is distributed via Python package index (`PyPI <https://pypi.org/project/moabb>`__), and you can access the
-source code via `Github <https://github.com/NeuroTechX/moabb>`__ repository.
+.. code-block:: bash
 
-There are different ways to install MOABB:
+   python -m pip install moabb
 
+Check that Python can import MOABB and print its version.
 
-.. grid:: 2
+.. code-block:: bash
+
+   python -c "import moabb; print(moabb.__version__)"
+
+Next, run the :ref:`Quickstart <quickstart-example>` or follow
+:doc:`the first tutorial <../auto_examples/tutorials/tutorial_0_plot_getting_started>`.
+
+.. grid:: 1 1 2 2
 
     .. grid-item-card::
         :text-align: center
@@ -27,25 +33,25 @@ There are different ways to install MOABB:
 
                 Install via ``pip``
 
-            .. rst-class:: card-subtitle text-muted mt-0
+            .. rst-class:: card-subtitle mt-0
 
                 For Beginners
 
         .. image:: ../../source/_static/moabb_install.png
            :alt: MOABB Installer with pip
 
-        **New to Python?** Use our standalone installers that include
-        everything to get you started!
+        Install the stable release and choose optional dependencies for
+        deep learning, emissions tracking or interactive plots.
 
         .. card-footer::
 
             .. button-ref:: install_pip
-            :ref-type: ref
-            :color: primary
-            :shadow:
-            :class: font-weight-bold
+                :ref-type: ref
+                :color: primary
+                :shadow:
+                :class: font-weight-bold
 
-            Installing from PyPI
+                Installing from PyPI
 
 
     .. grid-item-card::
@@ -55,32 +61,30 @@ There are different ways to install MOABB:
 
             .. rst-class:: font-weight-bold mb-0
 
-               Building from src and the dev env
+               Install from source
 
-            .. rst-class:: card-subtitle text-muted mt-0
+            .. rst-class:: card-subtitle mt-0
 
                 For Advanced Users
 
         .. image:: https://mne.tools/stable/_images/mne_installer_console.png
            :alt: Terminal Window
 
-        **Already familiar with Python?**
-        Follow our setup instructions for building from Github and start to contribute!
+        Set up a development environment to test new features or
+        contribute changes on GitHub.
 
         .. card-footer::
 
             .. button-ref:: install_source
-            :ref-type: ref
-            :color: primary
-            :shadow:
-            :class: font-weight-bold
+                :ref-type: ref
+                :color: primary
+                :shadow:
+                :class: font-weight-bold
 
-            From src and dev env
-
-
+                Set up a development environment
 
 .. toctree::
-    :hidden:
+   :hidden:
 
-    install_pip
-    install_source
+   install_pip
+   install_source

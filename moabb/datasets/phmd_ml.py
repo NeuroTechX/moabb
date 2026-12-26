@@ -63,6 +63,7 @@ class Cattan2019_PHMD(BaseDataset):
     """
 
     nemar_id = "nm000341"
+    nemar_use_bids = True
     METADATA = DatasetMetadata(
         acquisition=AcquisitionMetadata(
             sampling_rate=512.0,

@@ -438,8 +438,9 @@ def plot_critical_difference(
     rather than silently changing the set of benchmark datasets per pair.
     If an ``evaluation`` column is present, all rows must belong to the same
     evaluation protocol; protocol identity is never averaged away. Learning-curve
-    results must also be filtered to a single ``data_size``; permutations at
-    that fixed size are treated as repeated measurements within each session,
+    results must also be filtered to a single requested size (``data_size_value``,
+    or ``data_size`` in results without that column); permutations at that size
+    are treated as repeated measurements within each session,
     and every pipeline must contain the same permutation identities per block.
 
     References
@@ -509,13 +510,16 @@ def plot_critical_difference(
     # experimental conditions, not repeated measurements of one benchmark block.
     # Permutations at one fixed size may be averaged, but sizes must be selected
     # explicitly before computing cross-dataset ranks.
-    if "data_size" in selected.columns:
-        if selected["data_size"].isna().any():
-            raise ValueError("data_size must not contain missing values")
-        data_sizes = selected["data_size"].unique()
+    # One requested size (``data_size_value``) can give a different ``data_size`` in
+    # each session.
+    size_col = "data_size_value" if "data_size_value" in selected else "data_size"
+    if size_col in selected.columns:
+        if selected[size_col].isna().any():
+            raise ValueError(f"{size_col} must not contain missing values")
+        data_sizes = selected[size_col].unique()
         if len(data_sizes) != 1:
             raise ValueError(
-                "Critical-difference analysis requires a single data_size; "
+                f"Critical-difference analysis requires a single {size_col}; "
                 f"got {data_sizes.tolist()}. Filter the learning-curve results "
                 "to one training-set size before comparison."
             )
@@ -1163,8 +1167,8 @@ def codecarbon_plot(
         )
 
     # Plot 3: Accuracy vs Emissions scatter
-    if include_power_vs_score and n_plots > 2:
-        ax = axes[2]
+    if include_power_vs_score:
+        ax = axes[-1]
         scatter_data = plot_data.groupby("pipeline").agg(
             avg_score=("score", "mean"),
             avg_emissions=("carbon_emission", "mean"),
@@ -1769,9 +1773,11 @@ def _add_bubble_legend(scale, size_mode, color_map, alphas, fontsize, shape, x0,
         circles.append((paradigm, np.log(1000) * scale, alpha, c))
     circles.append(None)
     # intensity
-    circles.append(("1 session", np.log(1000) * scale, alphas[0], "black"))
-    circles.append(("3 sessions", np.log(1000) * scale, alphas[2], "black"))
-    circles.append(("5 sessions", np.log(1000) * scale, alphas[4], "black"))
+    for n_sessions in (1, 3, 5):
+        # same clamping as the bubbles, so a shorter alphas list is accepted
+        alpha = alphas[min(n_sessions, len(alphas)) - 1]
+        text = f"{n_sessions} session{'s' if n_sessions > 1 else ''}"
+        circles.append((text, np.log(1000) * scale, alpha, "black"))
 
     for i, item in enumerate(reversed(circles)):
         if item is None:

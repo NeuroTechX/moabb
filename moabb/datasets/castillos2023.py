@@ -1,3 +1,4 @@
+import math
 import os.path as osp
 import zipfile as z
 from collections import OrderedDict
@@ -94,6 +95,9 @@ class BaseCastillos2023(BaseDataset):
         self.fps = 60
         self.n_channels = len(_SHARED_EEG)
         self.window_size = window_size
+        self.nemar_use_bids = bool(self.nemar_use_bids) and math.isclose(
+            self.window_size, 0.25
+        )
 
     def _get_single_subject_data(self, subject):
         """Return the data of a single subject."""
@@ -218,30 +222,30 @@ class BaseCastillos2023(BaseDataset):
         # (the cache folder is shared, so it is fetched at most once).
         path_zip = str(dl.data_dl_destination(url, "4Class-VEP", path=path))
         path_folder = osp.join(osp.dirname(path_zip), "")
+        target_set = path_folder + "4Class-CVEP/P{:d}/P{:d}_{:s}.set".format(
+            subject, subject, paradigm_type
+        )
         if not osp.isdir(path_folder + "4Class-CVEP"):
             # Deposit layout is <subj>/... directly (no 4Class-CVEP/ level);
             # the loader reads 4Class-CVEP/P<n>/..., so fill that level too.
             dl.fill_tree_from_store(path_folder, "4Class-CVEP")
-        if not osp.isdir(path_folder + "4Class-CVEP"):
+        if not osp.isfile(target_set):
             store_files = dl.store_glob(f"P{subject}/*_{paradigm_type}.*")
             if store_files:
                 dl.fill_from_store(
                     osp.join(path_folder, "4Class-CVEP"),
                     [osp.join(path_folder, "4Class-CVEP", f) for f in store_files],
                 )
-        if not osp.isdir(path_folder + "4Class-CVEP"):
+        if force_update or not osp.isfile(target_set):
             path_zip = dl.data_dl(url, "4Class-VEP", path, force_update, verbose)
             path_folder = osp.join(osp.dirname(path_zip), "")
 
         # check if has to unzip
-        if not (osp.isdir(path_folder + "4Class-CVEP")):
+        if not osp.isfile(target_set):
             zip_ref = z.ZipFile(path_zip, "r")
             zip_ref.extractall(path_folder)
 
-        subject_paths.append(
-            path_folder
-            + "4Class-CVEP/P{:d}/P{:d}_{:s}.set".format(subject, subject, paradigm_type)
-        )
+        subject_paths.append(target_set)
 
         return subject_paths
 
@@ -431,6 +435,7 @@ class CastillosBurstVEP100(BaseCastillos2023):
     """
 
     nemar_id = "nm000344"
+    nemar_use_bids = True
     METADATA = DatasetMetadata(
         acquisition=AcquisitionMetadata(
             sampling_rate=500.0,
@@ -724,6 +729,7 @@ class CastillosBurstVEP40(BaseCastillos2023):
     """
 
     nemar_id = "nm000345"
+    nemar_use_bids = True
     METADATA = DatasetMetadata(
         acquisition=AcquisitionMetadata(
             sampling_rate=500.0,
@@ -1000,6 +1006,7 @@ class CastillosCVEP100(BaseCastillos2023):
     """
 
     nemar_id = "nm000346"
+    nemar_use_bids = True
     METADATA = DatasetMetadata(
         acquisition=AcquisitionMetadata(
             sampling_rate=500.0,
@@ -1264,6 +1271,7 @@ class CastillosCVEP40(BaseCastillos2023):
     """
 
     nemar_id = "nm000342"
+    nemar_use_bids = True
     METADATA = DatasetMetadata(
         acquisition=AcquisitionMetadata(
             sampling_rate=500.0,

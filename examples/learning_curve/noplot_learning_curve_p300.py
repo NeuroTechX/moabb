@@ -1,14 +1,13 @@
 """
-=======================================
-Within Session P300 with Learning Curve
-=======================================
+===========================================================
+Within-session P300 learning curves with time-decoupled LDA
+===========================================================
 
-This example shows how to perform a within session analysis while also
-creating learning curves for a P300 dataset.
-Additionally, we will evaluate external code. Make sure to have tdlda installed
-, which can be `pip install git+https://github.com/jsosulski/tdlda.git`.
+Compare three classifiers on BNCI2014_009 as the number of training trials
+increases. This example uses the external ``tdlda`` package. Install it with
+``python -m pip install git+https://github.com/jsosulski/tdlda.git``.
 
-We will compare three pipelines :
+The three pipelines use the following methods.
 
 - Riemannian geometry
 - Jumping Means-based Linear Discriminant Analysis

@@ -27,7 +27,7 @@ import moabb.datasets.romani_bf2025_erp as romani
 from moabb.datasets import alex_mi, physionet_mi
 from moabb.datasets import base as base_module
 from moabb.datasets.bbci_eeg_fnirs import BaseShin2017
-from moabb.datasets.dreyer2023 import Dreyer2023A, Dreyer2023B
+from moabb.datasets.dreyer2023 import Dreyer2023, Dreyer2023A, Dreyer2023B
 from moabb.datasets.erpcore2021 import ErpCore2021_N170, ErpCore2021_P3
 from moabb.datasets.fake import FakeDataset
 from moabb.datasets.utils import dataset_list
@@ -726,6 +726,74 @@ def test_download_falls_back_per_subject(monkeypatch, tmp_path):
     assert fallback_subjects == [2]
 
 
+def test_nemar_use_bids_routes_to_raw_bids_with_fallback(monkeypatch, tmp_path):
+    """nemar_use_bids fetches/reads raw BIDS and falls back cleanly on auto."""
+    bids_calls = []
+    sourcedata_calls = []
+    monkeypatch.setattr(
+        base_module,
+        "nemar_sourcedata_dl",
+        lambda *a, **k: sourcedata_calls.append(k) or str(tmp_path),
+    )
+    monkeypatch.setattr(
+        base_module,
+        "nemar_dl",
+        lambda *a, **k: bids_calls.append((a, k)) or str(tmp_path),
+    )
+
+    dataset = FakeDataset(n_subjects=1, n_sessions=1, n_runs=1)
+    dataset.nemar_id = "nm000120"
+    dataset.nemar_use_bids = True
+    fake_raw_data = dataset._get_single_subject_data(1)
+
+    # 1. download() in auto mode fetches raw BIDS, never sourcedata/
+    monkeypatch.setattr(base_module, "get_download_provider", lambda: "auto")
+    dataset.download(path=tmp_path)
+    assert sourcedata_calls == []
+    assert len(bids_calls) == 1
+    assert bids_calls[0][1].get("scope") == "raw"
+
+    # 2. get_data() in auto mode delegates to _get_single_subject_data_from_nemar
+    read_calls = []
+    monkeypatch.setattr(
+        dataset,
+        "_get_single_subject_data_from_nemar",
+        lambda subj, path=None: read_calls.append(subj) or fake_raw_data,
+    )
+    out = dataset.get_data(subjects=[1])
+    assert read_calls == [1]
+    assert "0" in out[1]
+
+    # 3. provider="upstream" skips NEMAR entirely
+    bids_calls.clear()
+    read_calls.clear()
+    monkeypatch.setattr(base_module, "get_download_provider", lambda: "upstream")
+    fallback_dl = []
+    monkeypatch.setattr(dataset, "data_path", lambda *a, **k: fallback_dl.append(1))
+    dataset.download(path=tmp_path)
+    dataset.get_data(subjects=[1])
+    assert bids_calls == []
+    assert read_calls == []
+    assert fallback_dl == [1]
+
+    # 4. NemarDownloadError in auto mode warns and falls back to loader
+    monkeypatch.setattr(base_module, "get_download_provider", lambda: "auto")
+
+    def _fail(*a, **k):
+        raise dl.NemarDownloadError("mirror offline")
+
+    monkeypatch.setattr(dataset, "_get_single_subject_data_from_nemar", _fail)
+    loader_calls = []
+    monkeypatch.setattr(
+        dataset,
+        "_get_single_subject_data",
+        lambda subj: loader_calls.append(subj) or fake_raw_data,
+    )
+    with pytest.warns(RuntimeWarning, match="falling back to the dataset's own loader"):
+        dataset.get_data(subjects=[1])
+    assert loader_calls == [1]
+
+
 @pytest.mark.parametrize(
     ("manifest_subject", "expected_file"),
     [
@@ -952,6 +1020,73 @@ def test_dreyer2023_data_path_nemar_provider_missing_store_raises(
 
     with pytest.raises(dl.NemarDownloadError, match="subject 1"):
         Dreyer2023A().data_path(1, path=tmp_path)
+
+
+def _dreyer_tasks(files):
+    """Return the BIDS task of each path returned by ``data_path``."""
+    return [
+        f.task
+        if isinstance(f, BIDSPath)
+        else f.name.split("task-", 1)[1].rsplit("_eeg.edf", 1)[0]
+        for f in files
+    ]
+
+
+@pytest.mark.parametrize("dataset_class", [Dreyer2023, Dreyer2023A])
+def test_dreyer2023_store_drops_subject13_run6(
+    tmp_path, monkeypatch, _isolated_mne_config, dataset_class
+):
+    """Subject 13's R6online file holds subject 14's R3online EEG; skip it."""
+    monkeypatch.setenv("MNE_DATA", str(tmp_path))
+    monkeypatch.delenv("MOABB_DOWNLOAD_PROVIDER", raising=False)
+    _make_dreyer_store(tmp_path, 13)
+    _make_dreyer_store(tmp_path, 14)
+
+    def _boom(*a, **k):
+        raise AssertionError("OSF path touched despite a store hit")
+
+    monkeypatch.setattr(dl, "download_if_missing", _boom)
+
+    dataset = dataset_class()
+
+    assert _dreyer_tasks(dataset.data_path(13, path=tmp_path)) == list(
+        _DREYER_STORE_TASKS[:5]
+    )
+    assert _dreyer_tasks(dataset.data_path(14, path=tmp_path)) == list(
+        _DREYER_STORE_TASKS
+    )
+
+
+@pytest.mark.parametrize("dataset_class", [Dreyer2023, Dreyer2023A])
+@pytest.mark.parametrize(
+    "subject, expected",
+    [
+        (13, list(_DREYER_STORE_TASKS[:5])),
+        (14, list(_DREYER_STORE_TASKS)),
+        (59, list(_DREYER_STORE_TASKS[:4])),
+    ],
+)
+def test_dreyer2023_osf_drops_subject13_run6(
+    tmp_path, monkeypatch, _isolated_mne_config, dataset_class, subject, expected
+):
+    """The OSF path drops the same run and keeps subject 59's special case."""
+    monkeypatch.setenv("MNE_DATA", str(tmp_path))
+    monkeypatch.setenv("MOABB_DOWNLOAD_PROVIDER", "upstream")
+    monkeypatch.setattr(
+        dataset_class,
+        "download_by_subject",
+        lambda self, subject, path=None, force_update=False: tmp_path,
+    )
+    monkeypatch.setattr(
+        dreyer2023_module,
+        "get_entity_vals",
+        lambda root, key: ["CEbaseline", "OEbaseline", *_DREYER_STORE_TASKS, "rest"],
+    )
+
+    files = dataset_class().data_path(subject, path=tmp_path)
+
+    assert all(isinstance(f, BIDSPath) for f in files)
+    assert _dreyer_tasks(files) == expected
 
 
 def test_dreyer2023_get_single_subject_data_reads_store(
@@ -1726,3 +1861,160 @@ def test_data_dl_migrates_tilde_ghost_without_network(tmp_path):
     )
     assert out_path.read_bytes() == b"payload"
     assert not ghost.exists()
+
+
+def test_data_dl_warm_hit_skips_file_hash(tmp_path, monkeypatch):
+    url = "https://example.com/cached.edf"
+    target = dl.data_dl_destination(url, "test", path=tmp_path)
+    target.parent.mkdir(parents=True)
+    target.write_bytes(b"cached")
+    monkeypatch.setattr(dl, "file_hash", lambda *a: pytest.fail("file_hash called"))
+    monkeypatch.setattr(
+        HTTPDownloader, "__call__", lambda *a, **k: pytest.fail("HTTP called")
+    )
+    assert Path(dl.data_dl(url, "test", path=tmp_path)) == target
+
+
+def test_seed_loader_cache_tolerates_concurrent_existing_and_samefile(
+    tmp_path, monkeypatch, _isolated_mne_config
+):
+    """seed_loader_cache skips destinations created concurrently by another worker."""
+    import shutil
+
+    root = _fake_store(tmp_path)
+    src_file = root / "sourcedata" / "sub-01" / "file.eeg"
+    src_file.parent.mkdir(parents=True)
+    src_file.write_bytes(b"eeg")
+    (root / dl.SOURCEDATA_PROVENANCE).write_text(
+        json.dumps({"files": [{"file": "sub-01/file.eeg", "subject": "1"}]})
+    )
+    cache_root = tmp_path / "cache"
+    monkeypatch.setattr(dl, "_loader_cache_root", lambda *a, **k: cache_root)
+
+    def raise_exists(src, dst):
+        raise FileExistsError(dst)
+
+    monkeypatch.setattr(os, "link", raise_exists)
+    assert dl.seed_loader_cache(root, 1, path=str(tmp_path)) == 1
+
+    def raise_oserror(src, dst):
+        raise OSError("cross-device link")
+
+    def raise_samefile(src, dst):
+        raise shutil.SameFileError(src, dst)
+
+    monkeypatch.setattr(os, "link", raise_oserror)
+    monkeypatch.setattr(shutil, "copy2", raise_samefile)
+    assert dl.seed_loader_cache(root, 1, path=str(tmp_path)) == 1
+
+
+def test_wave3_nemar_use_bids_guards_and_filters(tmp_path):
+    """Verify Wave 3 nemar_use_bids total count, filters, and guard invariants offline."""
+    from moabb.datasets import (
+        Cattan2019_VR,
+        Kaya2018,
+        Mainsah2025_B,
+        Mainsah2025_C,
+        Mainsah2025_C_ErrP,
+        Nakanishi2015,
+        RomaniBF2025ERP,
+        Schrag2026Pediatric,
+        Shin2017A,
+        Sosulski2019,
+        Thielen2015,
+        Yang2025,
+    )
+    from moabb.utils import aliases_list
+
+    deprecated = {old for old, _, _ in aliases_list} if aliases_list else set()
+    enabled = [
+        cls
+        for cls in dataset_list
+        if "Fake" not in cls.__name__
+        and cls.__name__ not in deprecated
+        and getattr(cls, "nemar_use_bids", False) is True
+    ]
+    assert len(enabled) == 77
+
+    with pytest.raises(dl.NemarDownloadError):
+        Nakanishi2015()._get_single_subject_data_from_nemar(10)
+
+    schrag_f = Schrag2026Pediatric(include_personalization=False)
+    assert schrag_f.nemar_bids_filters == {"acquisition": ["standard", "personal"]}
+    with pytest.raises(FileNotFoundError):
+        schrag_f._get_single_subject_data_from_nemar(16)
+    assert Schrag2026Pediatric(include_personalization=True).nemar_bids_filters is None
+
+    with pytest.raises(AttributeError):
+        Shin2017A(accept=False)._get_single_subject_data_from_nemar(1)
+    shin_both = Shin2017A(accept=True, motor_imagery=True, mental_arithmetic=True)
+    assert shin_both.nemar_bids_filters == {
+        "datatype": "eeg",
+        "session": [
+            "0imagery",
+            "2imagery",
+            "4imagery",
+            "1arithmetic",
+            "3arithmetic",
+            "5arithmetic",
+        ],
+    }
+
+    assert Kaya2018().nemar_bids_filters == {"task": "imagery"}
+
+    rom_def = RomaniBF2025ERP()
+    assert rom_def.nemar_use_bids is True
+    assert rom_def.nemar_bids_filters == {
+        "session": ["0cb", "0grain", "1cb", "1grain"],
+        "acquisition": "calib",
+    }
+    rom_ext = RomaniBF2025ERP(extra_runs=True, include_inference=True)
+    assert rom_ext.nemar_use_bids is True
+    assert rom_ext.nemar_bids_filters == {
+        "session": ["0cb", "0grain", "1cb", "1grain", "2cbExtra", "2grainExtra"],
+        "acquisition": ["calib", "inference"],
+    }
+    assert (
+        RomaniBF2025ERP(
+            data_folder=str(tmp_path / "absent"), load_failed=True
+        ).nemar_use_bids
+        is False
+    )
+    assert RomaniBF2025ERP(calibration_length=30).nemar_use_bids is False
+
+    assert Thielen2015().nemar_use_bids is True
+    assert Thielen2015(return_all_modalities=True).nemar_use_bids is False
+
+    assert Cattan2019_VR(
+        virtual_reality=True, screen_display=False
+    ).nemar_bids_filters == {"session": ["0VR"]}
+    assert Cattan2019_VR(
+        virtual_reality=False, screen_display=True
+    ).nemar_bids_filters == {"session": ["1PC"]}
+    assert (
+        Cattan2019_VR(virtual_reality=True, screen_display=True).nemar_bids_filters
+        is None
+    )
+    assert (
+        Cattan2019_VR(
+            virtual_reality=False, screen_display=False
+        )._get_single_subject_data_from_nemar(1)
+        == {}
+    )
+
+    assert Sosulski2019(load_soa_60=False).nemar_bids_filters == {
+        "exclude": ["*_acq-soa60_*"]
+    }
+    assert Sosulski2019(load_soa_60=True).nemar_bids_filters is None
+    assert Sosulski2019(reject_non_iid=True).nemar_use_bids is False
+
+    assert Yang2025(paradigm_type="2C").nemar_use_bids is True
+    assert Yang2025(paradigm_type="3C").nemar_use_bids is False
+
+    ms_c = Mainsah2025_C()
+    assert ms_c.nemar_use_bids is True and ms_c.nemar_bids_filters == {"task": "p300"}
+    ms_ce = Mainsah2025_C_ErrP()
+    assert ms_ce.nemar_use_bids is True and ms_ce.nemar_bids_filters == {
+        "task": "cognitive"
+    }
+    assert Mainsah2025_B(paradigm="cognitive").nemar_use_bids is False

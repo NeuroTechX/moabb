@@ -21,6 +21,7 @@
   "use strict";
 
   var DataTable = jQuery.fn.dataTable;
+  if (!DataTable) return;
 
   // Tokens that stand in for "no single numeric value". Matched case-folded and
   // trimmed; the empty string counts too, so one blank cell can't silently

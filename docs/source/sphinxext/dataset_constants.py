@@ -15,6 +15,8 @@ import pycountry
 
 PARADIGM_LABELS = {
     "imagery": "Imagery",
+    "motor_execution": "Motor Execution",
+    "cognitive": "Cognitive Task",
     "p300": "P300 / ERP",
     "erp": "P300 / ERP",
     "ssvep": "SSVEP",
@@ -24,6 +26,8 @@ PARADIGM_LABELS = {
 
 PARADIGM_COLORS = {
     "imagery": "#1565C0",
+    "motor_execution": "#654399",
+    "cognitive": "#9A5A00",
     "p300": "#D32F2F",
     "erp": "#D32F2F",
     "ssvep": "#2E7D32",
