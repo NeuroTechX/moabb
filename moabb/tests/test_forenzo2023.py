@@ -83,3 +83,53 @@ def test_single_trial_run(root, caplog):
     with caplog.at_level(logging.WARNING, logger="moabb.datasets.forenzo2023"):
         assert _names(Forenzo2023(subjects=[1])) == ["left_hand"]
     assert "target codes" not in caplog.text
+
+
+def test_task_and_axis_have_separate_caches(root):
+    config = {"use": True, "save_raw": True, "path": str(root / "cache")}
+    for task, axis, targets, labels in [
+        ("MI", "LR", [1, 2], ["right_hand", "left_hand"]),
+        ("OSA", "LR", [2, 1], ["left_hand", "right_hand"]),
+        ("MI", "UD", [1, 2], ["both_hand", "rest"]),
+    ]:
+        _write_run(root, f"Session1_{axis}_{task}_R01", targets)
+        ds = Forenzo2023(task=task, axis=axis, subjects=[1])
+        raw = ds.get_data([1], cache_config=config)[1]["0"]["0"]
+        assert list(raw.annotations.description) == labels
+        assert ds.metadata.experiment.events == ds.event_id
+        assert set(ds.metadata.experiment.class_labels) == set(labels)
+    assert Forenzo2023().metadata.experiment.events == {"left_hand": 2, "right_hand": 1}
+
+
+def test_missing_target_inside_run_does_not_shift_following_labels(root, caplog):
+    _write_run(root, "Session1_LR_MI_R01", [1, np.nan, 2])
+    assert _names(Forenzo2023(subjects=[1])) == ["right_hand", "left_hand"]
+    assert "target code" in caplog.text
+
+
+def test_two_dimensional_targets(root):
+    _write_run(root, "Session1_2D_MIOSA1_R01", [1, 2, 3, 4])
+    ds = Forenzo2023(task="MIOSA1", axis="2D", subjects=[1])
+    assert _names(ds) == ["right_hand", "left_hand", "both_hand", "rest"]
+    assert ds.metadata.experiment.n_classes == 4
+
+
+@pytest.mark.parametrize("option", [{"axis": "bad"}, {"task": "unknown"}])
+def test_unknown_selection(option):
+    with pytest.raises(ValueError, match="Unknown Forenzo2023"):
+        Forenzo2023(**option)
+
+
+def test_missing_latency_does_not_create_trial_at_zero(monkeypatch, caplog):
+    run = {
+        "data": np.zeros((3, 3000)),
+        "labels": CH_NAMES,
+        "targets": [1, 2],
+        "event": [{}, {"latency": 1000}],
+    }
+    monkeypatch.setattr("moabb.datasets.forenzo2023.read_mat", lambda _: run)
+    raw = Forenzo2023()._load_mat_run("test.mat")
+    stim = raw.get_data(picks="stim")[0]
+    np.testing.assert_array_equal(np.flatnonzero(stim), [1000])
+    assert stim[1000] == 2
+    assert "invalid trial latency" in caplog.text

@@ -7,6 +7,7 @@ Data DOI: 10.1184/R1/23677098
 
 import logging
 import re
+from dataclasses import replace
 from pathlib import Path
 
 import mne
@@ -67,7 +68,11 @@ _FILE_IDS = {
 # LR: 1=right, 2=left; UD: 1=up, 2=down; 2D: 1=right, 2=left, 3=up, 4=down
 _MI_EVENTS = {"left_hand": 2, "right_hand": 1}
 # Imagery of both hands moves the cursor up, rest moves it down.
-_UD_EVENTS = {"both_hand": 1, "rest": 2}
+_EVENTS = {
+    "LR": _MI_EVENTS,
+    "UD": {"both_hand": 1, "rest": 2},
+    "2D": {**_MI_EVENTS, "both_hand": 3, "rest": 4},
+}
 
 _SFREQ = 1000.0
 
@@ -99,10 +104,13 @@ class Forenzo2023(BaseDataset):
     task : str
         Which task to load: ``"MI"`` (default), ``"OSA"``, ``"MIOSA"``,
         ``"MIOSA1"``, or ``"MIOSA2"``. OSA runs contain no imagery: there the
-        class names only stand for the direction of the target.
+        class names only stand for the direction of the target. This also
+        applies to the attention axis of mixed tasks (vertical for MIOSA1,
+        horizontal for MIOSA2).
     axis : str
-        Which control axis: ``"LR"`` (default) or ``"UD"``. With ``"UD"`` the
-        classes are ``both_hand`` (cursor up) and ``rest`` (cursor down).
+        Which control axis: ``"LR"`` (default), ``"UD"``, or ``"2D"``. Vertical
+        targets use ``both_hand`` (up) and ``rest`` (down), following the
+        vertical classifier in Table I of [1]_. The 2D runs use all four targets.
 
     Notes
     -----
@@ -119,6 +127,7 @@ class Forenzo2023(BaseDataset):
     """
 
     nemar_id = "nm000209"
+    _nemar_dataset_code = "Forenzo2023"
     METADATA = DatasetMetadata(
         acquisition=AcquisitionMetadata(
             sampling_rate=1000.0,
@@ -231,13 +240,19 @@ class Forenzo2023(BaseDataset):
         *,
         return_all_modalities=False,
     ):
+        if task not in ("MI", "OSA", "MIOSA", "MIOSA1", "MIOSA2"):
+            raise ValueError(f"Unknown Forenzo2023 task: {task!r}")
+        if axis not in _EVENTS:
+            raise ValueError(f"Unknown Forenzo2023 axis: {axis!r}")
         self.task = task
         self.axis = axis
         super().__init__(
             subjects=list(range(1, 26)),
             sessions_per_subject=5,
-            events=dict(_UD_EVENTS if axis == "UD" else _MI_EVENTS),
-            code="Forenzo2023",
+            events=dict(_EVENTS[axis]),
+            code="Forenzo2023"
+            if (task, axis) == ("MI", "LR")
+            else f"Forenzo2023-{task.lower()}-{axis.lower()}",
             interval=[0, 4],
             paradigm="imagery",
             doi="10.1109/TBME.2023.3298957",
@@ -245,6 +260,21 @@ class Forenzo2023(BaseDataset):
             selected_sessions=sessions,
             return_all_modalities=return_all_modalities,
         )
+
+        if axis != "LR":
+            labels = list(self.event_id)
+            self.metadata = replace(
+                self.metadata,
+                experiment=replace(
+                    self.metadata.experiment,
+                    events=dict(self.event_id),
+                    class_labels=labels,
+                    n_classes=len(labels),
+                ),
+                paradigm_specific=replace(
+                    self.metadata.paradigm_specific, imagery_tasks=labels
+                ),
+            )
 
     def _get_single_subject_data(self, subject):
         """Return data for a single subject."""
@@ -328,7 +358,7 @@ class Forenzo2023(BaseDataset):
             # with parallel lists: {"type": [...], "latency": [...], ...}
             latencies = np.atleast_1d(events_struct["latency"])
         elif isinstance(events_struct, list):
-            latencies = [ev.get("latency", 0) for ev in events_struct]
+            latencies = [ev.get("latency", np.nan) for ev in events_struct]
         if len(latencies) != len(targets):
             log.warning(
                 "%s has %d trials and %d target codes; trials without a code are left out.",
@@ -346,9 +376,17 @@ class Forenzo2023(BaseDataset):
         # Build stim channel from events
         stim = np.zeros((1, data.shape[1]))
         for lat, target in zip(latencies, targets):
-            latency = int(float(lat))  # already in samples
-            if 0 <= latency < data.shape[1]:
-                stim[0, latency] = int(target)
+            if target not in self.event_id.values():
+                log.warning(
+                    "Skipping invalid target code %r in %s", target, Path(mat_path).name
+                )
+                continue
+            if not 0 <= float(lat) < data.shape[1]:
+                log.warning(
+                    "Skipping invalid trial latency %r in %s", lat, Path(mat_path).name
+                )
+                continue
+            stim[0, int(float(lat))] = int(target)
 
         # Scale to volts
         if np.abs(data).max() > 1e-3:
@@ -369,7 +407,7 @@ class Forenzo2023(BaseDataset):
         if subject not in self.subject_list:
             raise ValueError("Invalid subject number")
 
-        sign = self.code
+        sign = self._nemar_dataset_code
         data_dir = Path(dl.get_dataset_path(sign, path)) / f"MNE-{sign.lower()}-data"
         subj_dir = data_dir / f"Subject{subject:02d}" / "publicData"
 
