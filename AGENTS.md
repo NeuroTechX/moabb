@@ -1,19 +1,19 @@
 # Working on MOABB
 
-Follow [CONTRIBUTING.md](CONTRIBUTING.md). Target `develop`. Keep one observable
-change per PR. Start by reproducing the problem on the current base.
+Follow [CONTRIBUTING.md](CONTRIBUTING.md). Target `develop`.
 
-## Find the smallest fix
+## Decide what belongs
 
-- Run `rg -n 'symbol|behavior' moabb docs/source examples` with the actual names.
-  Trace callers, existing fixtures and the public API before editing.
-- Prefer deletion, then reuse, then a small change where the behavior lives.
-  Check MOABB, MNE, scikit-learn and pyRiemann before writing a helper.
-- Keep one source of truth for labels, units and splits. Avoid wrappers, new
-  flags or dependencies without a concrete caller. Leave unrelated cleanup out.
-- Preserve validation, data provenance, cache compatibility and leakage checks.
-  For label changes, verify the source codebook and an actual event table.
-  For cache changes, compare a reused directory with a fresh run.
+1. Read the issue, PR and review threads. State the expected result and reproduce
+   the current behavior. Compare every hunk to that promise. Split unrelated work.
+   Flag lost behavior before trimming. Agree on scope changes with the author.
+2. Trace callers, tests and examples with `rg -n 'Symbol|old_name' moabb examples docs`.
+   Check downstream users such as Braindecode when changing a public interface.
+3. Delete redundant work first. Reuse MOABB, MNE, scikit-learn or pyRiemann.
+   Fix shared behavior once at its source. Name the caller for each new option,
+   the repeated logic for each helper and the gap for each dependency.
+4. Separate blockers (wrong result, leakage, broken API) from questions and style
+   suggestions. Give a failing input and the smallest correction for each blocker.
 
 ## Make each test earn its place
 
