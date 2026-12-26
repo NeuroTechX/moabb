@@ -919,11 +919,13 @@ class RawToFixedIntervalEvents(FixedTransformer):
         if not isinstance(raw, mne.io.BaseRaw):
             raise ValueError
         sfreq = raw.info["sfreq"]
-        length_samples = int(self.length * sfreq)
-        stride_samples = int(self.stride * sfreq)
-        start_offset_samples = int(self.start_offset * sfreq)
+        length_samples = int(round(self.length * sfreq))
+        stride_samples = int(round(self.stride * sfreq))
+        start_offset_samples = int(round(self.start_offset * sfreq))
         stop_offset_samples = (
-            raw.n_times if self.stop_offset is None else int(self.stop_offset * sfreq)
+            raw.n_times
+            if self.stop_offset is None
+            else int(round(self.stop_offset * sfreq))
         )
         stop_samples = stop_offset_samples - length_samples + raw.first_samp
         onset = np.arange(

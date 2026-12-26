@@ -584,6 +584,17 @@ def test_raw_to_fixed_interval_events(stop_offset, marker, expect_events):
     assert events is not None and np.all(events[:, 2] == marker)
 
 
+def test_raw_to_fixed_interval_stride_not_truncated():
+    # 2.3 * 100 is 229.99999999999997 in floating point
+    raw = _raw(sfreq=100, duration=60, stim_events=[(0, 0)])
+    events = RawToFixedIntervalEvents(
+        length=1.0, stride=2.3, start_offset=4.6, stop_offset=None
+    ).transform(raw)
+    np.testing.assert_array_equal(
+        events[:, 0], raw.first_samp + 460 + 230 * np.arange(len(events))
+    )
+
+
 def test_raw_to_fixed_interval_not_raw_raises():
     with pytest.raises(ValueError):
         RawToFixedIntervalEvents(
