@@ -346,6 +346,17 @@ def test_bids_summary_channel_count_precedence(tmp_path, channels, count_json, e
     assert summary_row_from_bids(tmp_path)["#Chan"] == expected
 
 
+def test_bids_summary_untyped_sidecar_excludes_auxiliary_channels(tmp_path):
+    from moabb.datasets.base import summary_row_from_bids
+
+    eeg = tmp_path / "sub-01" / "eeg"
+    eeg.mkdir(parents=True)
+    (eeg / "sub-01_task-test_channels.tsv").write_text(
+        "name\ttype\nCz\tEEG\nFz\tn/a\nVEOG\tn/a\nX1\tEMG\n"
+    )
+    assert summary_row_from_bids(tmp_path)["#Chan"] == 2
+
+
 def test_bids_summary_uses_matching_recording_or_raw_header(tmp_path, monkeypatch):
     import mne
     import mne_bids

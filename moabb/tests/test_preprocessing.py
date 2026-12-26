@@ -595,6 +595,13 @@ def test_raw_to_fixed_interval_stride_not_truncated():
     )
 
 
+@pytest.mark.parametrize("length, stride", [(1, 0.001), (0.001, 1), (1, -1)])
+def test_raw_to_fixed_interval_requires_whole_sample(length, stride):
+    raw = _raw(sfreq=100, stim_events=[(0, 0)])
+    with pytest.raises(ValueError, match="at least one sample"):
+        RawToFixedIntervalEvents(length, stride, 0, None).transform(raw)
+
+
 def test_raw_to_fixed_interval_not_raw_raises():
     with pytest.raises(ValueError):
         RawToFixedIntervalEvents(

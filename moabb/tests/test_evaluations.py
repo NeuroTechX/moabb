@@ -2174,6 +2174,27 @@ class TestParallelProcess:
         pd.testing.assert_frame_equal(run(**changed), updated)
         assert loads.call_count == 2
 
+    @pytest.mark.parametrize("cross_subject", [True, False])
+    def test_saved_scores_follow_data_selection(self, tmp_path, cross_subject):
+        ds = FakeDataset(["left_hand", "right_hand"], n_subjects=3, n_sessions=2, seed=7)
+        cls = ev.CrossSubjectEvaluation if cross_subject else ev.WithinSessionEvaluation
+        evaluation = cls(
+            paradigm=FakeImageryParadigm(), datasets=[ds], hdf5_path=tmp_path
+        )
+        pipes = {"dummy": Dummy(strategy="prior")}
+        original = evaluation.process(pipes)
+        if cross_subject:
+            ds.subject_list = [1, 2]
+        else:
+            ds._selected_sessions = [0]
+        selected = evaluation.process(pipes)
+        if cross_subject:
+            assert set(selected.subject) == {"1", "2"}
+            assert selected.samples.max() < original.samples.min()
+        else:
+            assert set(selected.session) == {"0"}
+        pd.testing.assert_frame_equal(evaluation.process(pipes), selected)
+
     def test_saved_scores_follow_each_pipelines_grid(self, tmp_path):
         import h5py
 

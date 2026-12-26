@@ -791,6 +791,17 @@ class BaseEvaluation(ABC):
 
         self.results._evaluation_key = key(
             self.paradigm.scoring,
+            getattr(self.paradigm, "filters", None),
+            # A held-out subject's score also depends on its training cohort.
+            [
+                (
+                    ds.code,
+                    ds._selected_sessions,
+                    ds.subject_list if self._needs_all_subjects else None,
+                )
+                for ds in self.datasets
+                if ds._selected_sessions is not None or self._needs_all_subjects
+            ],
             self.random_state,
             self.n_splits,
             self.cv_class,
@@ -1549,9 +1560,9 @@ class BaseEvaluation(ABC):
         Older scores without these settings are kept but recomputed on first use.
 
         The returned rows belong to the requested datasets and subjects.
-        Cross-subject cache rows identify the held-out subject. Use a distinct
-        ``suffix`` when changing the training cohort so the scores come from
-        models fitted on that cohort.
+        Changing selected sessions or the cross-subject training cohort also
+        invalidates saved scores. Use a separate ``suffix`` if the underlying
+        data or a custom scorer changes without changing its name.
         """
 
         # check pipelines

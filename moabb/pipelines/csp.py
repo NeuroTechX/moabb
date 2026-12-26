@@ -30,10 +30,19 @@ class TRCSP(CSP):
             raise ValueError("X must be n_trials * n_channels * n_channels")
         if len(y) != len(X):
             raise ValueError("X and y must have the same length.")
-        if np.squeeze(y).ndim != 1:
+        y = np.squeeze(y)
+        if y.ndim != 1:
             raise ValueError("y must be of shape (n_trials,).")
 
-        Nt, Ne, Ns = X.shape
+        _, Ne, Ns = X.shape
+        if Ne != Ns:
+            raise ValueError("Covariance matrices must be square.")
+        if (
+            isinstance(self.nfilter, bool)
+            or not isinstance(self.nfilter, (int, np.integer))
+            or not 1 <= self.nfilter <= 2 * Ne
+        ):
+            raise ValueError(f"nfilter must be an integer between 1 and {2 * Ne}.")
         classes = np.unique(y)
         if len(classes) != 2:  # was assert, now raises properly
             raise ValueError(f"TRCSP only supports 2 classes, got {len(classes)}")
@@ -44,11 +53,7 @@ class TRCSP(CSP):
         C = np.array(C)
 
         # regularize CSP
-        n_half, odd = divmod(self.nfilter, 2)
-        if self.nfilter == 0:
-            self.filters_ = np.empty((0, Ne), dtype=C.dtype)
-            self.patterns_ = np.empty((0, Ne), dtype=C.dtype)
-            return self
+        n_half, odd = divmod(int(self.nfilter), 2)
 
         eye = np.eye(Ne) * self.alpha
         Creg = (C[0] + eye, C[1] + eye)

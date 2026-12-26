@@ -27,7 +27,9 @@ Enhancements
 
 Bugs
 ~~~~
-- Fix evaluations reusing scores after a change to the scorer, random seed, cross-validation settings, cross-subject mode or a pipeline's search grid. Existing scores without these settings stay on disk and are recomputed on first use (:gh:`1458`).
+- Reject fixed-window lengths and strides that round to fewer than one sample. Validate the number of TRCSP filters before solving the eigenvalue problems.
+- Exclude recognizable auxiliary channels from BIDS summaries when only a partially typed channel table is available. Recognize Brickcom amplifier descriptions and the Active Two spelling in device metadata.
+- Fix evaluations reusing scores after a change to the scorer, random seed, cross-validation settings, selected sessions, cross-subject cohort or mode, filter bank or a pipeline's search grid. Existing scores without these settings stay on disk and are recomputed on first use (:gh:`1458`).
 - Fix :class:`moabb.pipelines.csp.TRCSP` returning one filter too few for odd ``nfilter``, including no features for ``nfilter=1``. The extra filter comes from the class with the larger next eigenvalue. Rerun cached results for odd filter counts with ``overwrite=True`` (:gh:`1468`).
 - Clarify why the :ref:`Euclidean Alignment example <sphx_glr_auto_examples_advanced_examples_plot_euclidean_alignment.py>` fits one whitener per subject and how this differs from fitting a single whitener on pooled training trials (:gh:`1469`).
 - Fix ``error_score`` being ignored when a pipeline fails during fitting: the error always stopped the whole evaluation, now the fold gets ``error_score`` and the error is logged, as documented (:gh:`1463` by `Ranjan Sharma`_).

@@ -921,6 +921,8 @@ class RawToFixedIntervalEvents(FixedTransformer):
         sfreq = raw.info["sfreq"]
         length_samples = int(round(self.length * sfreq))
         stride_samples = int(round(self.stride * sfreq))
+        if min(length_samples, stride_samples) < 1:
+            raise ValueError("length and stride must each span at least one sample.")
         start_offset_samples = int(round(self.start_offset * sfreq))
         stop_offset_samples = (
             raw.n_times

@@ -45,6 +45,12 @@ def test_trcsp_fit_transform(metric):
     assert np.isfinite(transformed).all()
 
 
+@pytest.mark.parametrize("nfilter", [-1, 0, 1.5, True, 9])
+def test_trcsp_rejects_invalid_filter_counts(nfilter):
+    with pytest.raises(ValueError, match="nfilter"):
+        TRCSP(nfilter=nfilter).fit(np.stack([np.eye(4)] * 2), [0, 1])
+
+
 @pytest.mark.parametrize("nfilter, channels", [(1, [0]), (2, [0, 2]), (3, [0, 2, 3])])
 def test_trcsp_keeps_stronger_unpaired_filter(nfilter, channels):
     # With alpha=1, the leading eigenvalues are (6, 1.5) and (4, 2).
