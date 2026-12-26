@@ -39,6 +39,7 @@ Bugs
 - Fix :class:`moabb.pipelines.classification.SSVEP_TRCA` (``method="original"``), :class:`moabb.pipelines.classification.SSVEP_TRCA_R` and :class:`moabb.pipelines.classification.SSVEP_SSCOR` choosing filters without signal when channels are linearly dependent: one flat channel brought the accuracy down to chance, and an average reference lowered that of the TRCA classifiers. They also work with a single channel now. Delete cached results computed on such data and re-run (:gh:`1467` by `Sinhal Joshi`_).
 - Fix :class:`moabb.paradigms.MotorImagery` accepting datasets that have none of the requested ``events`` when ``n_classes`` is not given: loading such a dataset failed and stopped the whole evaluation, now it is left out with a warning (:gh:`1470`).
 - Fix the ``-v``/``--verbose`` and ``-d``/``--debug`` flags of the ``moabb`` command having no effect: they now set the log level to ``INFO`` and ``DEBUG`` (:gh:`1471` by `Junye Fang`_).
+- Fix fixed-interval windows losing a sample when ``length``, ``stride``, ``start_offset`` or ``stop_offset`` times the sampling rate falls just below a whole number in floating point (e.g. a stride of 2.3 s at 100 Hz): they are now rounded to the nearest sample (:gh:`1472`).
 
 Code health
 ~~~~~~~~~~~
