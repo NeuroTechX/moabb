@@ -7,6 +7,8 @@ Data DOI: 10.6084/m9.figshare.19228725
 
 import warnings
 
+import mne
+import numpy as np
 import pandas as pd
 from mne.channels import get_builtin_montages, make_standard_montage
 
@@ -482,35 +484,60 @@ class Ma2022(BaseBIDSDataset):
             )
         return sorted(paths, key=lambda p: p.session)
 
+    @staticmethod
+    def _read_session(path):
+        from mne_bids import (
+            events_file_to_annotation_kwargs,
+            read_epochs_bids,
+            read_raw_bids,
+        )
+
+        # Let MNE-BIDS resolve RecordingType across inherited sidecars.
+        try:
+            return read_raw_bids(path).load_data()
+        except RuntimeError as exc:
+            if 'RecordingType is "epoched"' not in str(exc):
+                raise
+
+        # MOABB expects a Raw, but NEMAR stores contiguous four-second epochs.
+        epochs = read_epochs_bids(path)
+        events = path.find_matching_sidecar(suffix="events", extension=".tsv")
+        annotations = events_file_to_annotation_kwargs(events)
+        starts = np.arange(len(annotations["onset"])) * 4
+        if (
+            epochs.info["sfreq"] != _SFREQ
+            or len(epochs.times) != 4 * _SFREQ
+            or not np.array_equal(annotations["onset"], starts)
+            or not np.array_equal(epochs.events[:, 0], starts * _SFREQ)
+        ):
+            raise ValueError(f"Expected contiguous 4 s Ma2022 trials in {path.fpath}")
+        raw = mne.io.RawArray(
+            np.concatenate(epochs.get_data(copy=False), axis=1), epochs.info
+        )
+        return raw.set_annotations(
+            mne.Annotations(
+                annotations["onset"], annotations["duration"], annotations["description"]
+            )
+        )
+
     def _get_single_subject_data(self, subject):
-        sessions = super()._get_single_subject_data(subject)
         montage_name = (
             "colin27_1020"
             if "colin27_1020" in get_builtin_montages()
             else "standard_1020"
         )
         montage = make_standard_montage(montage_name)
-        for runs in sessions.values():
-            for raw in runs.values():
-                # Covers the legacy temporal and mastoid names too. Never clear
-                # BIDS bad-channel flags or rescale data already read in volts.
-                raw.set_montage(montage)
-                # The stored windows are discontinuous. MNE's default filter
-                # splits at EDGE annotations, without rejecting either trial.
-                onsets = sorted(
-                    onset
-                    for onset, description in zip(
-                        raw.annotations.onset, raw.annotations.description
-                    )
-                    if description in self.event_id
-                )
-                boundaries = onsets[1:]
-                raw.annotations.append(
-                    boundaries,
-                    [0.0] * len(boundaries),
-                    ["EDGE boundary"] * len(boundaries),
-                )
-        return {str(int(session) - 1): runs for session, runs in sessions.items()}
+        sessions = {}
+        for path in self.bids_paths(subject):
+            raw = self._read_session(path)
+            raw.set_montage(montage)
+            # Split filters at trial boundaries without rejecting either trial.
+            onsets = raw.annotations.onset[
+                np.isin(raw.annotations.description, list(self.event_id))
+            ]
+            raw.annotations.append(onsets[1:], 0.0, "EDGE boundary")
+            sessions[str(int(path.session) - 1)] = {"0": raw}
+        return sessions
 
     def get_additional_metadata(self, subject, session, run):
         # Unlike BaseBIDSDataset's generic implementation, match zero-based

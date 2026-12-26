@@ -60,6 +60,8 @@ def bids_root(tmp_path):
         json.dumps(
             {
                 "TaskName": "motorimagery",
+                "RecordingType": "epoched",
+                "EpochLength": 4.0,
                 "SamplingFrequency": 250,
                 "PowerLineFrequency": 50,
                 "EEGReference": "M1",
@@ -127,11 +129,26 @@ def test_session_count_is_checked(bids_root, dataset, change):
         dataset.data_path(3)
 
 
-def test_get_data(dataset):
+@pytest.mark.parametrize("epoched", [True, False])
+def test_get_data(dataset, bids_root, epoched):
+    if epoched:
+        # The session JSON inherits RecordingType from the task JSON.
+        edf = next(bids_root.glob("sub-003/ses-01/eeg/*.edf"))
+        edf.with_suffix(".json").write_text('{"RecordingDuration": 12}')
+    else:
+        sidecar = bids_root / "task-motorimagery_eeg.json"
+        metadata = json.loads(sidecar.read_text())
+        del metadata["RecordingType"], metadata["EpochLength"]
+        sidecar.write_text(json.dumps(metadata))
     sessions = dataset.get_data([3], cache_config={"use": False})[3]
     assert list(sessions) == [str(i) for i in range(N_SESSIONS)]
     for session, runs in sessions.items():
         raw = runs["0"]
+        edf = next(bids_root.glob(f"sub-003/ses-{int(session) + 1:02d}/eeg/*.edf"))
+        with mne.io.read_raw_edf(edf) as original:
+            assert_array_equal(raw.get_data(), original.get_data())
+        edges = raw.annotations.description == "EDGE boundary"
+        assert_array_equal(raw.annotations.onset[edges], [4, 8])
         assert raw.ch_names == MA2022_CH_NAMES
         assert raw.info["sfreq"] == 250
         assert raw.info["bads"] == (["F3"] if session == "1" else [])
@@ -140,6 +157,13 @@ def test_get_data(dataset):
         events, _ = mne.events_from_annotations(raw, event_id=dataset.event_id)
         assert_array_equal(events[:, 0], [0, 1000, 2000])
         assert_array_equal(events[:, 2], [2, 1, 2])
+
+
+def test_incomplete_epochs_raise(dataset, bids_root):
+    events = next(bids_root.glob("sub-003/ses-01/eeg/*events.tsv"))
+    events.write_text(events.read_text().replace("2000", "2100"))
+    with pytest.raises(ValueError, match="contiguous"):
+        dataset.get_data([3], cache_config={"use": False})
 
 
 def test_paradigm(dataset):
