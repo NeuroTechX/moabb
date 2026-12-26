@@ -41,25 +41,34 @@ class TRCSP(CSP):
         C = np.array(C)
 
         # regularize CSP
-        n_half = self.nfilter // 2
-        if n_half == 0:
-            self.filters_ = np.empty((0, Ne), dtype=C.dtype)
-            self.patterns_ = np.empty((0, Ne), dtype=C.dtype)
-            return self
+        if isinstance(self.nfilter, bool) or not isinstance(
+            self.nfilter, (int, np.integer)
+        ):
+            raise ValueError("nfilter must be an integer.")
+        if not 1 <= self.nfilter <= 2 * Ne:
+            raise ValueError(f"nfilter must be between 1 and {2 * Ne}.")
+        n_half, odd = divmod(int(self.nfilter), 2)
 
         eye = np.eye(Ne) * self.alpha
         Creg = (C[0] + eye, C[1] + eye)
-        subset = [Ne - n_half, Ne - 1]
+        subset = [Ne - n_half - odd, Ne - 1]
+        eigenvalues = []
         filters = []
         patterns = []
         for i in range(2):
-            _, evec = linalg.eigh(
+            evals, evec = linalg.eigh(
                 C[1 - i], Creg[i], subset_by_index=subset, check_finite=False
             )
+            eigenvalues.append(evals[0])
             W = evec[:, ::-1]
             filters.append(W)
             # Since W.T @ Creg[i] @ W = I, the top columns of pinv(evecs[i].T) equal Creg[i] @ W
             patterns.append(Creg[i] @ W)
+        if odd:
+            # eigh returns ascending eigenvalues, so the last filter is the extra one.
+            drop = 0 if eigenvalues[0] < eigenvalues[1] else 1
+            filters[drop] = filters[drop][:, :-1]
+            patterns[drop] = patterns[drop][:, :-1]
         self.filters_ = np.concatenate(filters, axis=1).T
         self.patterns_ = np.concatenate(patterns, axis=1).T
 

@@ -36,13 +36,14 @@ from moabb.pipelines.utils import FilterBank, filterbank
 
 
 @pytest.mark.parametrize("metric", ["euclid", "riemann", "logeuclid"])
-def test_trcsp_fit_transform(metric):
+@pytest.mark.parametrize("nfilter", [1, 2, 3])
+def test_trcsp_fit_transform(metric, nfilter):
     rng = np.random.default_rng(42)
     A = rng.standard_normal((8, 4, 4))
     X = A @ A.transpose(0, 2, 1) + np.eye(4)
     y = np.repeat([0, 1], 4)
-    transformed = TRCSP(nfilter=2, metric=metric).fit_transform(X, y)
-    assert transformed.shape == (8, 2)
+    transformed = TRCSP(nfilter=nfilter, metric=metric).fit_transform(X, y)
+    assert transformed.shape == (8, nfilter)
     assert np.isfinite(transformed).all()
 
 
