@@ -186,8 +186,10 @@ class Ma2022(BaseBIDSDataset):
        no fallback to the scientifically different MATLAB representation.
        ``data_path`` returns the five EDF paths, including those of sessions
        that are not loaded by default; sessions are numbered
-       ``"0"`` to ``"4"`` in MOABB. The code ``Ma-edf2022`` isolates downloads,
-       caches and evaluation results from the former MATLAB loader.
+       ``"0"`` to ``"4"`` in MOABB. Both selections share the downloaded EDFs.
+       The default uses ``Ma-edf-clean2022`` for results and processed data.
+       The full release keeps ``Ma-edf2022`` so that scores from all sessions
+       cannot be reused for the default selection.
 
        This dataset is from the same laboratory as :class:`Yang2025`
        (WBCIC-SHU, a distinct 2025 multi-day recording) and is unrelated
@@ -209,6 +211,7 @@ class Ma2022(BaseBIDSDataset):
        default.
     """
 
+    _nemar_dataset_code = "Ma-edf2022"
     nemar_id = "nm000288"
     nemar_subject_template = "{subject:03d}"
     # Fetch the subject's complete BIDS tree: suffix="eeg" drops events
@@ -402,7 +405,7 @@ class Ma2022(BaseBIDSDataset):
             subjects=list(range(1, 26)),
             sessions_per_subject=5,
             events=dict(MA2022_EVENTS),
-            code="Ma-edf2022",
+            code="Ma-edf2022" if include_duplicated_sessions else "Ma-edf-clean2022",
             interval=[0.0, 4.0 - 1.0 / _SFREQ],
             paradigm="imagery",
             doi="10.1038/s41597-022-01647-1",

@@ -80,7 +80,9 @@ def dataset(bids_root, monkeypatch):
 
 def test_metadata():
     ds = Ma2022()
-    assert ds.code == "Ma-edf2022"
+    assert ds.code == "Ma-edf-clean2022"
+    with pytest.warns(UserWarning, match="same recording"):
+        assert Ma2022(include_duplicated_sessions=True).code == "Ma-edf2022"
     assert ds.nemar_id == "nm000288"
     assert ds.interval == [0, 3.996]
     assert ds.METADATA.file_format == "EDF"
@@ -190,3 +192,26 @@ def test_requesting_only_duplicated_sessions_raises():
     with pytest.raises(ValueError, match="include_duplicated_sessions=True"):
         Ma2022(subjects=[16], sessions=[0, "1"])
     assert Ma2022(subjects=[3, 16], sessions=[0]).subject_list == [3, 16]
+
+
+def test_saved_scores_respect_session_selection(bids_root, tmp_path, monkeypatch):
+    from sklearn.dummy import DummyClassifier
+
+    from moabb.evaluations import CrossSessionEvaluation
+    from moabb.paradigms import LeftRightImagery
+
+    _write_subject(bids_root, 1)
+    monkeypatch.setattr(Ma2022, "_download_nemar", lambda *a, **k: str(bids_root))
+
+    def sessions(dataset):
+        evaluation = CrossSessionEvaluation(
+            paradigm=LeftRightImagery(channels=["C3", "Cz", "C4"], scorer="accuracy"),
+            datasets=[dataset],
+            hdf5_path=tmp_path,
+        )
+        return sorted(evaluation.process({"dummy": DummyClassifier()}).session)
+
+    with pytest.warns(UserWarning, match="same recording"):
+        full = Ma2022(subjects=[1], include_duplicated_sessions=True)
+    assert sessions(full) == ["0", "1", "2", "3", "4"]
+    assert sessions(Ma2022(subjects=[1])) == ["0", "1", "2", "4"]
