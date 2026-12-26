@@ -1753,7 +1753,7 @@ class BaseDataset(metaclass=MetaclassDataset):
             filters["scope"] = "raw"
         return nemar_dl(
             self.nemar_id,
-            self.code,
+            self._nemar_dataset_code,
             path=path,
             force_update=force_update,
             subject=self._nemar_subject(subject),

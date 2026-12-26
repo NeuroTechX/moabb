@@ -5,6 +5,8 @@ DOI: 10.1038/s41597-022-01647-1
 Data DOI: 10.6084/m9.figshare.19228725
 """
 
+import mne
+import numpy as np
 import pandas as pd
 from mne.channels import get_builtin_montages, make_standard_montage
 
@@ -87,7 +89,7 @@ class Ma2022(BaseBIDSDataset):
     The SHU dataset contains EEG recordings from 25 healthy, BCI-naive
     subjects (13 males, 12 females, aged 20-24 years) performing cued
     left- vs right-hand grasping motor imagery. Each subject completed five
-    independent sessions recorded on five different days, 2 to 3 days
+    sessions recorded on five different days, 2 to 3 days
     apart, which makes the dataset specifically suited for studying
     cross-session variability in motor imagery BCIs.
 
@@ -102,6 +104,10 @@ class Ma2022(BaseBIDSDataset):
     analysis interval spans the full stored window. The source sidecar
     describes an 8 s protocol whereas the paper text states 7.5 s; missing
     preparation and cue segments are not reconstructed.
+
+    To prevent leakage, both copies of cross-subject overlaps and later
+    within-subject copies are excluded. Subject 20's labels remain uncertain.
+    All released EDFs remain accessible via ``data_path`` (:gh:`1473`).
 
     .. important::
 
@@ -155,6 +161,12 @@ class Ma2022(BaseBIDSDataset):
     .. versionadded:: 1.8.0
     """
 
+    # BIDS subject/session pairs excluded for leakage (gh-1473).
+    _excluded = frozenset(
+        "001/04 002/03 008/05 009/02 015/04 015/05 016/01 016/02 "
+        "016/03 016/04 017/03 017/04 018/04 018/05 019/02 020/03".split()
+    )
+    _nemar_dataset_code = "Ma-edf2022"
     nemar_id = "nm000288"
     nemar_subject_template = "{subject:03d}"
     # Fetch the subject's complete BIDS tree: suffix="eeg" drops events
@@ -280,8 +292,7 @@ class Ma2022(BaseBIDSDataset):
             trials_context=(
                 "25 subjects x 5 sessions x up to 100 trials "
                 "(74-100 retained per session after bad-segment rejection) "
-                "= 11988 trials in total; the summary table reports the mean "
-                "239.76 retained trials per class per subject, not a balanced count"
+                "= 11988 trials released, 10408 after excluding duplicate sessions"
             ),
         ),
         signal_processing=SignalProcessingMetadata(
@@ -326,7 +337,7 @@ class Ma2022(BaseBIDSDataset):
             subjects=list(range(1, 26)),
             sessions_per_subject=5,
             events=dict(MA2022_EVENTS),
-            code="Ma-edf2022",
+            code="Ma-edf-clean2022",
             interval=[0.0, 4.0 - 1.0 / _SFREQ],
             paradigm="imagery",
             doi="10.1038/s41597-022-01647-1",
@@ -380,7 +391,32 @@ class Ma2022(BaseBIDSDataset):
         return sorted(paths, key=lambda p: p.session)
 
     def _get_single_subject_data(self, subject):
-        sessions = super()._get_single_subject_data(subject)
+        import mne_bids
+
+        sessions = {}
+        for path in self.bids_paths(subject):
+            if f"{path.subject}/{path.session}" in self._excluded:
+                continue
+            try:
+                raw = mne_bids.read_raw_bids(path).load_data()
+            except RuntimeError as exc:
+                if 'RecordingType is "epoched"' not in str(exc):
+                    raise
+                epochs = mne_bids.read_epochs_bids(path)
+                events = self._events(path)
+                starts = np.arange(len(events)) * 4
+                if (
+                    len(epochs.times) != 1000
+                    or epochs.info["sfreq"] != _SFREQ
+                    or not np.array_equal(events.onset, starts)
+                    or not np.array_equal(epochs.events[:, 0], starts * _SFREQ)
+                ):
+                    raise ValueError("Expected contiguous 4 s Ma2022 trials") from exc
+                raw = mne.io.RawArray(np.hstack(epochs.get_data(copy=False)), epochs.info)
+                raw.set_annotations(
+                    mne.Annotations(starts, events.duration, events.trial_type)
+                )
+            sessions[path.session] = {"0": raw}
         montage_name = (
             "colin27_1020"
             if "colin27_1020" in get_builtin_montages()
@@ -415,6 +451,10 @@ class Ma2022(BaseBIDSDataset):
         bids_path = next(
             p for p in self.bids_paths(subject) if int(p.session) == int(session) + 1
         )
+        return self._events(bids_path).assign(subject=subject, session=session, run=run)
+
+    @staticmethod
+    def _events(bids_path):
         from mne_bids import events_file_to_annotation_kwargs
 
         events_file = bids_path.find_matching_sidecar(suffix="events", extension=".tsv")
@@ -425,4 +465,4 @@ class Ma2022(BaseBIDSDataset):
                 "duration": annotations["duration"],
                 "trial_type": annotations["description"],
             }
-        ).assign(subject=subject, session=session, run=run)
+        )
