@@ -45,6 +45,19 @@ def test_trcsp_fit_transform(metric):
     assert np.isfinite(transformed).all()
 
 
+@pytest.mark.parametrize("nfilter, channels", [(1, [0]), (2, [0, 2]), (3, [0, 2, 3])])
+def test_trcsp_keeps_stronger_unpaired_filter(nfilter, channels):
+    # With alpha=1, the leading eigenvalues are (6, 1.5) and (4, 2).
+    X = np.array([np.diag([1.0, 1.0, 8.0, 4.0]), np.diag([12.0, 3.0, 1.0, 1.0])])
+    csp = TRCSP(nfilter=nfilter)
+    features = csp.fit_transform(X, [0, 1])
+    assert features.shape == (2, nfilter)
+    assert np.isfinite(features).all()
+    for matrix in (csp.filters_, csp.patterns_):
+        assert matrix.shape == (nfilter, 4)
+        np.testing.assert_array_equal(np.abs(matrix).argmax(axis=1), channels)
+
+
 @pytest.mark.parametrize("method", ["riemann", "logeuclid"])
 def test_trca_riemannian_covariance_mean(method):
     X = np.random.default_rng(42).standard_normal((5, 3, 100))
