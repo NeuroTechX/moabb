@@ -145,10 +145,13 @@ def _competition_names(kind):
 def test_interval_keeps_every_trial(offline_datasets, cls, subject):
     """Back-to-back 4 s trials all survive epoching (``interval=[0, 4]`` lost one per run)."""
     dataset = cls()
-    n_trials = 8 + _N_TEST
-    X, y, _ = MotorImagery().get_data(dataset, subjects=[subject])
-    assert len(y) == n_trials
-    assert X.shape[-1] == _TRIAL_S * _SFREQ["A" if cls is Beetl2021_A else "B"]
+    kind = "A" if cls is Beetl2021_A else "B"
+    X, y, metadata = MotorImagery().get_data(dataset, subjects=[subject])
+    assert metadata.run.tolist() == ["0finaltrain"] * 8 + ["1finaltest"] * _N_TEST
+    assert y[:8].tolist() == _TRAIN_NAMES[kind] * 2
+    other = "right_hand_or_feet" if kind == "A" else "feet_or_rest"
+    assert (y[8:] == other).sum() == 4
+    assert X.shape[-1] == _TRIAL_S * _SFREQ[kind]
 
 
 @pytest.mark.parametrize(
