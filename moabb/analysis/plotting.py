@@ -1009,10 +1009,10 @@ def codecarbon_plot(
         Defaults to ``""``.
     include_efficiency : bool
         If True, adds subplot showing energy efficiency (score per kg CO2).
-        Highlights pipelines with best accuracy-to-emissions ratio.
+        Highlights pipelines with best score-to-emissions ratio.
         Defaults to ``False``.
     include_power_vs_score : bool
-        If True, adds subplot showing accuracy vs emissions scatter plot.
+        If True, adds subplot showing score vs emissions scatter plot.
         Useful for identifying Pareto-optimal pipelines balancing performance
         and sustainability.
 
@@ -1084,29 +1084,12 @@ def codecarbon_plot(
 
     # Plot 1: Main CO2 emissions by dataset and algorithm
     ax = axes[0]
-    pivot_data = (
-        plot_data.groupby(["dataset", "pipeline"])["carbon_emission"].mean().reset_index()
-    )
-
-    # Get unique pipelines in the desired order
+    means = plot_data.groupby(["dataset", "pipeline"])["carbon_emission"].mean().unstack()
     unique_pipelines = (
-        [p for p in order_list if p in pivot_data["pipeline"].unique()]
-        if order_list
-        else list(pivot_data["pipeline"].unique())
+        [p for p in order_list if p in means] if order_list else list(means)
     )
-
-    # Create bar plot
-    for idx, pipeline in enumerate(unique_pipelines):
-        pipeline_data = pivot_data[pivot_data["pipeline"] == pipeline]
-        color = MOABB_PALETTE[idx % len(MOABB_PALETTE)]
-        ax.bar(
-            pipeline_data["dataset"],
-            pipeline_data["carbon_emission"],
-            label=pipeline,
-            alpha=0.8,
-            width=0.8 / len(unique_pipelines),
-            color=color,
-        )
+    if unique_pipelines:
+        means[unique_pipelines].plot.bar(ax=ax, color=MOABB_PALETTE, rot=0, alpha=0.8)
 
     ax.set_yscale("log")
     ax.set_ylabel(r"$CO_2$ Emission (kg, Log Scale)")
@@ -1156,7 +1139,7 @@ def codecarbon_plot(
                 fontsize=FONT_SIZES["annotation"],
             )
 
-        ax.set_xlabel("Energy Efficiency (Accuracy / kg CO2)")
+        ax.set_xlabel("Energy Efficiency (Score / kg CO2)")
         apply_moabb_style(
             ax,
             title="Pipeline Energy Efficiency",
@@ -1166,7 +1149,7 @@ def codecarbon_plot(
             grid_axis="x",
         )
 
-    # Plot 3: Accuracy vs Emissions scatter
+    # Plot 3: Score vs Emissions scatter
     if include_power_vs_score:
         ax = axes[-1]
         scatter_data = plot_data.groupby("pipeline").agg(
@@ -1200,12 +1183,12 @@ def codecarbon_plot(
             )
 
         ax.set_xlabel(r"Avg CO$_2$ Emissions (kg)")
-        ax.set_ylabel("Avg Accuracy Score")
+        ax.set_ylabel("Mean score")
         ax.set_xscale("log")
         apply_moabb_style(
             ax,
-            title="Accuracy vs Emissions Trade-off",
-            subtitle="Upper-right is better",
+            title="Score vs Emissions Trade-off",
+            subtitle="Higher scores and lower emissions are better",
             accent_line=False,
             source="",
             grid_axis="both",
@@ -1236,11 +1219,11 @@ def emissions_summary(data, order_list=None, pipelines=None):
     summary : :class:`pandas.DataFrame`
         Summary statistics with columns:
         - pipeline : Pipeline name
-        - avg_score : Average accuracy score
-        - avg_emissions : Average CO2 emissions (kg)
+        - avg_score : Mean subject score
+        - avg_emissions : Mean subject emissions per session (kg)
         - total_emissions : Total CO2 emissions (kg)
         - efficiency : Score per kg CO2 (higher is better)
-        - n_evaluations : Number of evaluations performed
+        - n_evaluations : Number of evaluations with measured emissions
 
     Examples
     --------
@@ -1248,8 +1231,6 @@ def emissions_summary(data, order_list=None, pipelines=None):
     >>> summary = emissions_summary(results)
     >>> print(summary.sort_values("efficiency", ascending=False))
     """
-    data = collapse_session_scores(data)
-
     if pipelines is not None:
         data = data[data.pipeline.isin(pipelines)]
 
@@ -1261,14 +1242,15 @@ def emissions_summary(data, order_list=None, pipelines=None):
         return None
 
     # Calculate summary statistics per pipeline
-    grouped = data.groupby("pipeline", sort=True, observed=True)
+    grouped = collapse_session_scores(data).groupby("pipeline", observed=True)
+    emissions = data.groupby("pipeline", observed=True)["carbon_emission"]
     summary = pd.DataFrame(
         {
             "avg_score": grouped["score"].mean(),
             "std_score": grouped["score"].std(),
             "avg_emissions": grouped["carbon_emission"].mean(),
-            "total_emissions": grouped["carbon_emission"].sum(),
-            "n_evaluations": grouped["score"].count().astype(float),
+            "total_emissions": emissions.sum(min_count=1),
+            "n_evaluations": emissions.count().astype(float),
         }
     )
 

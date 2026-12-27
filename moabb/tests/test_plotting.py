@@ -379,6 +379,17 @@ def test_dataset_bubble_plot_is_reproducible():
     np.testing.assert_array_equal(image1, image2)
 
 
+def test_emissions_summary_counts_each_session():
+    from moabb.analysis.plotting import emissions_summary
+
+    rows = pd.DataFrame(
+        [(1, 0, 1.0), (1, 1, 3.0), (2, 0, 6.0), (2, 1, np.nan)],
+        columns=["subject", "session", "carbon_emission"],
+    ).assign(dataset="D", pipeline="A", score=0.7)
+    stats = emissions_summary(rows).loc["A"]
+    assert (stats.total_emissions, stats.n_evaluations, stats.avg_emissions) == (10, 3, 4)
+
+
 @pytest.mark.parametrize("include_efficiency", [False, True])
 def test_codecarbon_plot_draws_requested_scatter(include_efficiency):
     from moabb.analysis.plotting import codecarbon_plot
@@ -397,6 +408,8 @@ def test_codecarbon_plot_draws_requested_scatter(include_efficiency):
     )
     try:
         assert len(fig.axes) == 2 + include_efficiency
+        left, right = fig.axes[0].patches
+        assert left.get_x() + left.get_width() <= right.get_x()
         if include_efficiency:
             assert len(fig.axes[1].patches) == 2
             assert not fig.axes[1].collections
