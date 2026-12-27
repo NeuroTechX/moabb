@@ -202,6 +202,7 @@ def test_generate_summary_table_from_metadata():
     assert tuple(
         df_mi.loc["BNCI2014_001", ["#Subj", "#Chan", "#Trials / class", "Total_trials"]]
     ) == (9, 22, 144, 5184)
+    assert float(df_mi.loc["Ma2022", "Total_trials"]) == 10408
     df_sub = generate_summary_table("p300", datasets=[BNCI2014_008])
     assert (list(df_sub.index), df_sub.loc["BNCI2014_008", "#Subj"]) == (
         ["BNCI2014_008"],
