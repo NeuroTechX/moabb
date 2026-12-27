@@ -269,7 +269,13 @@ class Results:
 
     def _score_digests(self, pipelines, process_pipeline, names):
         keys = _pipeline_digests(pipelines, process_pipeline, names)
-        return {name: self._score_key + key for name, key in keys.items()}
+        if not self._score_key:
+            return keys
+        # Identical estimators can use different grids under different names.
+        return {
+            name: self._score_key + hashlib.sha256(name.encode()).hexdigest() + key
+            for name, key in keys.items()
+        }
 
     def add(self, results, pipelines, process_pipeline):  # noqa: C901
         """Add results."""
@@ -608,51 +614,6 @@ class Results:
         return self.batch_not_yet_computed(
             pipelines, dataset, [subj], process_pipeline
         ).get(subj, {})
-
-    def _already_computed(
-        self, pipeline, dataset, subject, process_pipeline, session=None
-    ):
-        """Check existing results for pipeline / dataset / subject combination.
-
-        Parameters
-        ----------
-        pipeline : dict of pipeline instance.
-            A dict containing the sklearn pipeline to evaluate.
-        dataset : Dataset instance
-            The dataset to check for
-        subject : str
-            The subject to check for
-        process_pipeline : Pipeline | None
-            Optional pipeline to apply to the data after the preprocessing.
-            This pipeline must be "fixed" because it will not be trained,
-            i.e. no call to ``fit`` will be made.
-        session : str | None
-            Not used, kept for compatibility reason.
-
-        Returns
-        -------
-        bool
-            True if the pipeline has already been computed for the given
-            dataset and subject, False otherwise.
-        """
-        import h5py
-
-        with h5py.File(self.filepath, "r") as f:
-            # get the digest from repr
-            digest = self._score_key + get_pipeline_digest(process_pipeline, pipeline)
-
-            # check if digest present
-            if digest not in f.keys():
-                return False
-            else:
-                pipe_grp = f[digest]
-                # if present, check for dataset code
-                if dataset.code not in pipe_grp.keys():
-                    return False
-                else:
-                    # if dataset, check for subject
-                    dset = pipe_grp[dataset.code]
-                    return str(subject).encode("utf-8") in dset["id"][:, 0]
 
 
 def _score_rows_match(group, id_shape):

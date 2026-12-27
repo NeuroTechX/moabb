@@ -2026,6 +2026,24 @@ def test_oas_grid_preserves_inner_scores_and_held_out_decisions(spatial_name):
 class TestBatchNotYetComputed:
     """Tests for Results.batch_not_yet_computed()."""
 
+    def test_named_grids(self, tmp_path):
+        ds = FakeDataset(["left_hand", "right_hand"], n_subjects=1, n_sessions=1, seed=1)
+        evl = ev.WithinSessionEvaluation(
+            paradigm=FakeImageryParadigm(),
+            datasets=[ds],
+            random_state=1,
+            hdf5_path=str(tmp_path),
+        )
+        pipes = {"A": Dummy(), "B/C": Dummy()}
+        grid = {"A": {"strategy": ["prior"]}, "B/C": {"strategy": ["most_frequent"]}}
+        cold = evl.process(pipes, param_grid=grid)
+        assert sorted(cold.pipeline) == ["A", "B/C"]
+        warm = evl.process(pipes, param_grid=grid)
+        pd.testing.assert_series_equal(
+            cold.set_index("pipeline").score.sort_index(),
+            warm.set_index("pipeline").score.sort_index(),
+        )
+
     def test_matches_per_subject_not_yet_computed(self, tmp_path):
         """batch_not_yet_computed() matches per-subject not_yet_computed()."""
         evaluation = ev.WithinSessionEvaluation(
