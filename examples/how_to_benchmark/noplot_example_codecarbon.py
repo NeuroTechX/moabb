@@ -3,13 +3,10 @@
 Benchmarking with MOABB showing the CO2 footprint
 =================================================
 
-This example shows how to use MOABB to track the CO2 footprint
-using `CodeCarbon library <https://codecarbon.io/>`__.
-For this example, we will use only one
-dataset to keep the computation time low, but this benchmark is designed
-to easily scale to many datasets. Due to limitation of online documentation
-generation, the results are computed on a local cluster but could be easily
-replicated on your infrastructure.
+Compare four pipelines for left- versus right-hand motor imagery using
+`CodeCarbon <https://codecarbon.io/>`__ to track their emissions. Install
+the optional dependency with ``pip install "moabb[carbonemission]"`` before
+running the example.
 """
 
 # Authors: Igor Carrara <igor.carrara@inria.fr>
@@ -19,9 +16,10 @@ replicated on your infrastructure.
 # License: BSD (3-clause)
 
 ###############################################################################
+from pathlib import Path
+
 import matplotlib.pyplot as plt
 import numpy as np
-from scipy.spatial import ConvexHull
 
 from moabb import benchmark, set_log_level
 from moabb.analysis.plotting import codecarbon_plot, emissions_summary
@@ -35,9 +33,13 @@ set_log_level("info")
 # Loading the pipelines
 # ---------------------
 #
-# To run this example we use several pipelines, ML and DL (Keras) and also
-# pipelines that need an optimization of the hyperparameter.
-# All this different pipelines are stored in ``pipelines_codecarbon``
+# The four configurations in ``pipelines_codecarbon`` use either common spatial
+# patterns (CSP) or tangent space features. Two include a grid search:
+# ``CSP + LDA Grid`` tunes the number of spatial filters and ``EN Grid`` tunes
+# the elastic net mixing parameter. All four use ROC AUC as the score for
+# ``LeftRightImagery``.
+
+pipeline_dir = Path(__file__).with_name("pipelines_codecarbon")
 
 ###############################################################################
 # Selecting the datasets (optional)
@@ -54,8 +56,8 @@ for d in paradigm.datasets:
     print(d.code)
 
 ###############################################################################
-# In this example, we will use only the last dataset, 'Zhou 2016', considering
-# only the first subject.
+# To limit computation, select the first subject in each of two datasets,
+# Zhou2016 and BNCI2014_001.
 #
 # Running the benchmark
 # ---------------------
@@ -124,12 +126,12 @@ codecarbon_config = {
     "output_methods": ["csv"],
     "log_level": "error",
     "output_file": "emissions_results.csv",
-    "experiment_name": "MOABB_Benchmark_Zhou2016",
+    "experiment_name": "MOABB_Benchmark_LeftRightImagery",
     "tracking_mode": "process",  # Use process-level tracking to reduce permission requirements
 }
 
 results = benchmark(
-    pipelines="./pipelines_codecarbon/",
+    pipelines=str(pipeline_dir),
     evaluations=["WithinSession"],
     paradigms=["LeftRightImagery"],
     include_datasets=datasets,
@@ -144,6 +146,8 @@ results = benchmark(
 # Benchmark prints a summary of the results. Detailed results are saved in a
 # pandas dataframe, and can be used to generate figures. The analysis & figures
 # are saved in the ``benchmark`` folder.
+# MOABB records emissions in grams. The plots below use kilograms.
+results["carbon_emission"] /= 1000
 results.head()
 
 order_list = ["CSP + SVM", "Tangent Space LR", "EN Grid", "CSP + LDA Grid"]
@@ -171,57 +175,27 @@ order_list = ["CSP + SVM", "Tangent Space LR", "EN Grid", "CSP + LDA Grid"]
 #
 # **Best for:** Understanding overall emissions impact
 
-fig1 = codecarbon_plot(results, order_list, country="(France)")
+fig1 = codecarbon_plot(results, order_list)
 
 ###############################################################################
 # Visualization Mode 2: Energy Efficiency Analysis
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 #
-# This mode adds a subplot showing energy efficiency, calculated as:
-# **Efficiency = Accuracy Score / CO2 Emissions (kg)**
-#
-# Higher efficiency means the pipeline achieves better accuracy with less
-# carbon cost. This is the key metric for sustainable machine learning.
-#
-# **What it shows:**
-#  - Bar chart: Pipelines ranked by energy efficiency
-#  - Values: Efficiency score (higher is better)
-#  - Colors: Pipeline identification
-#
-# **Best for:** Identifying which pipelines are most sustainable
-# **Use case:** When you care about accuracy-to-emissions ratio
+# This mode ranks the pipelines by mean ROC AUC divided by mean CO2
+# emissions in kilograms.
 
-fig2 = codecarbon_plot(results, order_list, country="(France)", include_efficiency=True)
+fig2 = codecarbon_plot(results, order_list, include_efficiency=True)
 
 ###############################################################################
-# Visualization Mode 3: Complete Analysis with Pareto Frontier
-# ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+# Visualization Mode 3: Comparing performance and emissions
+# ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 #
-# This comprehensive mode shows ALL three visualizations:
-#  1. CO2 emissions per dataset (shows raw environmental impact)
-#  2. Energy efficiency ranking (shows best accuracy/emissions ratio)
-#  3. Accuracy vs emissions scatter (shows performance-sustainability trade-off)
-#
-# The third plot shows the **Pareto frontier**: pipelines in the upper-right
-# are Pareto-optimal (you cannot improve accuracy without increasing emissions
-# or vice versa).
-#
-# **What each plot shows:**
-#  - Plot 1: Raw emissions across datasets and pipelines
-#  - Plot 2: Which pipelines are most efficient (sorted ranking)
-#  - Plot 3: Accuracy vs emissions scatter (find the best balance)
-#
-# **Best for:** Complete sustainability analysis and informed decision-making
-# **Use case:** Selecting the best pipeline considering both performance and environmental impact
+# The third panel shows mean score versus mean emissions. The final section
+# below identifies the Pareto frontier of these points.
 
 fig3 = codecarbon_plot(
-    results,
-    order_list,
-    country="(France)",
-    include_efficiency=True,
-    include_power_vs_score=True,
+    results, order_list, include_efficiency=True, include_power_vs_score=True
 )
-print("Mode 3 created: Complete analysis with Pareto frontier visualization")
 
 ###############################################################################
 # CodeCarbon Configuration Examples
@@ -308,11 +282,11 @@ summary = emissions_summary(results, order_list=order_list)
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 #
 # Instead of text summaries, we create comprehensive visualizations that
-# show the relationships between accuracy, efficiency, and emissions.
+# show the relationships between ROC AUC, efficiency, and emissions.
 
 fig_summary, axes = plt.subplots(2, 2, figsize=(14, 10))
 fig_summary.suptitle(
-    "Emissions Summary: Accuracy, Efficiency, and Environmental Impact",
+    "Emissions Summary: ROC AUC, Efficiency, and Environmental Impact",
     fontsize=16,
     fontweight="bold",
 )
@@ -327,7 +301,7 @@ colors = plt.cm.RdYlGn(
 ax1.barh(range(len(summary_sorted)), summary_sorted["efficiency"], color=colors)
 ax1.set_yticks(range(len(summary_sorted)))
 ax1.set_yticklabels(summary_sorted.index)
-ax1.set_xlabel("Efficiency (Accuracy / kg CO2)")
+ax1.set_xlabel("Efficiency (ROC AUC / kg CO2)")
 ax1.set_title("Pipeline Efficiency Ranking\n(Higher is Better)")
 ax1.grid(axis="x", alpha=0.3)
 
@@ -346,7 +320,7 @@ ax2.set_ylabel("Average CO2 Emissions (kg/eval)")
 ax2.set_title("Carbon Footprint per Pipeline\n(Lower is Better)")
 ax2.grid(axis="y", alpha=0.3)
 
-# Plot 3: Accuracy Distribution with Standard Deviation
+# Plot 3: ROC AUC Distribution with Standard Deviation
 ax3 = axes[1, 0]
 summary_sorted_score = summary.sort_values("avg_score", ascending=False)
 x_pos = np.arange(len(summary_sorted_score))
@@ -360,8 +334,8 @@ ax3.bar(
 )
 ax3.set_xticks(x_pos)
 ax3.set_xticklabels(summary_sorted_score.index, rotation=45, ha="right")
-ax3.set_ylabel("Average Score")
-ax3.set_title("Accuracy Performance with Variability\n(Higher is Better)")
+ax3.set_ylabel("Mean ROC AUC")
+ax3.set_title("ROC AUC with Variability\n(Higher is Better)")
 ax3.set_ylim([0, 1.0])
 ax3.grid(axis="y", alpha=0.3)
 
@@ -386,62 +360,39 @@ plt.tight_layout()
 # Pareto Frontier for Decision Making
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 #
-# The Pareto frontier visualization helps identify the best trade-off
-# between accuracy and environmental impact. Points on the frontier are
-# Pareto-optimal: you cannot improve accuracy without increasing emissions
-# or vice versa.
+# A pipeline is on the frontier if no other pipeline achieves a higher ROC AUC
+# with the same or lower emissions, or the same ROC AUC with lower emissions.
 
 fig_pareto, ax = plt.subplots(figsize=(10, 8))
 
-# Calculate Pareto frontier
-points = summary[["avg_score", "avg_emissions"]].values
-hull = ConvexHull(points)
-frontier_indices = hull.vertices
+# At each emissions level, keep the best score only if it improves on all
+# scores at lower emissions. Grouping sorts the emissions in ascending order.
+best_scores = summary.groupby("avg_emissions")["avg_score"].max().dropna()
+previous_best = best_scores.cummax().shift(fill_value=-np.inf)
+frontier = best_scores[best_scores > previous_best]
 
-# Plot all pipelines
-for idx, pipeline in enumerate(summary.index):
-    if idx in frontier_indices:
-        ax.scatter(
-            summary.loc[pipeline, "avg_emissions"],
-            summary.loc[pipeline, "avg_score"],
-            s=300,
-            alpha=0.8,
-            edgecolors="darkgreen",
-            linewidth=2,
-            label=pipeline if idx < 3 else "",
-        )
-    else:
-        ax.scatter(
-            summary.loc[pipeline, "avg_emissions"],
-            summary.loc[pipeline, "avg_score"],
-            s=200,
-            alpha=0.5,
-            color="gray",
-        )
+for pipeline, row in summary.iterrows():
+    emissions, score = row["avg_emissions"], row["avg_score"]
+    on_frontier = frontier.get(emissions) == score
+    ax.scatter(
+        emissions,
+        score,
+        s=300 if on_frontier else 200,
+        color="darkgreen" if on_frontier else "gray",
+        alpha=0.8,
+    )
     ax.annotate(
         pipeline,
-        (summary.loc[pipeline, "avg_emissions"], summary.loc[pipeline, "avg_score"]),
+        (emissions, score),
         xytext=(5, 5),
         textcoords="offset points",
         fontsize=9,
     )
 
-# Highlight Pareto frontier
-frontier_points = points[frontier_indices]
-frontier_points = frontier_points[np.argsort(frontier_points[:, 0])]
-ax.plot(
-    frontier_points[:, 0],
-    frontier_points[:, 1],
-    "g--",
-    linewidth=2,
-    label="Pareto Frontier",
-)
-
+ax.plot(frontier.index, frontier.values, "g--", linewidth=2, label="Pareto Frontier")
 ax.set_xlabel("Average CO2 Emissions (kg/eval)", fontsize=12)
-ax.set_ylabel("Average Accuracy Score", fontsize=12)
-ax.set_title(
-    "Pareto Frontier: Accuracy vs Emissions Trade-off", fontsize=14, fontweight="bold"
-)
+ax.set_ylabel("Mean ROC AUC", fontsize=12)
+ax.set_title("Pareto Frontier: ROC AUC vs Emissions", fontsize=14, fontweight="bold")
 ax.grid(True, alpha=0.3)
 ax.legend(loc="best")
 
