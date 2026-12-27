@@ -13,6 +13,7 @@ from moabb.datasets.fake import FakeDataset
 from moabb.paradigms import SSVEP
 from moabb.pipelines import (
     SSVEP_CCA,
+    SSVEP_MSI,
     SSVEP_SSCOR,
     SSVEP_TDCA,
     SSVEP_TRCA,
@@ -256,6 +257,18 @@ def test_ssvep_cca_frequency_mapping_override_for_encoded_labels(
     assert inferred_freqs == {13.0, 17.0, 21.0}
     y_pred = np.asarray(clf.predict(X))
     assert set(y_pred).issubset(set(clf.classes_))
+
+
+def test_msi_counts_independent_synchronized_components(ssvep_epochs_data):
+    X, y, _ = ssvep_epochs_data
+    clf = SSVEP_MSI(n_harmonics=1).fit(X.copy().crop(tmax=X.times[0] + 255 / 256), y)
+    t = 2 * np.pi * np.arange(256) / 256
+    # One matched direction at 13 Hz, two at 17 Hz, none at 21 Hz.
+    trial = np.array([np.sin(13 * t), np.sin(13 * t), np.sin(17 * t), np.cos(17 * t)])
+    np.testing.assert_allclose(
+        clf.predict_proba(trial[None]), [[1 / 3, 2 / 3, 0]], atol=1e-9
+    )
+    assert clf.predict(trial[None]) == ["17"]
 
 
 class TestSSVEP_TRCA(unittest.TestCase):
