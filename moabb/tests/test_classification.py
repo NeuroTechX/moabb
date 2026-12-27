@@ -163,6 +163,17 @@ _EXPECTED_FIT_ATTRIBUTES = {
 }
 
 
+def test_cca_duplicate_channel_order():
+    X, y = _correlated_noise_ssvep(9, 1e-6, seed=1)
+    clf = SSVEP_CCA(n_harmonics=2).fit(X, y)
+    trial = np.random.default_rng(1).normal(size=(1, 2, 128))
+    np.testing.assert_allclose(
+        clf.predict_proba(trial[:, [0, 0, 1]]),
+        clf.predict_proba(trial[:, [0, 1, 0]]),
+        atol=1e-10,
+    )
+
+
 @pytest.mark.parametrize("clf_name", _CCA_STYLE_CLASSIFIERS)
 def test_ssvep_cca_style_fit_attributes(clf_name, ssvep_epochs_data):
     X, y, _ = ssvep_epochs_data

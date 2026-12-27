@@ -268,8 +268,10 @@ def _cca_qr_basis(M):
     max_d = diag.max()
     if max_d <= 0 or not np.isfinite(max_d):
         return None
-    keep = diag > (max_d * 1e-12)
-    return Q[:, keep] if np.any(keep) else None
+    if np.all(diag > max_d * 1e-12):
+        return Q
+    # An arbitrary QR direction for a dependent column can skew later columns.
+    return linalg.orth(M_c[:, nz], rcond=1e-12)
 
 
 def _cca_max_corr_from_qr(Q_x, Q_y):
