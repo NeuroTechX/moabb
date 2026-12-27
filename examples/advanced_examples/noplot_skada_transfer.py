@@ -1,10 +1,11 @@
 """
-Cross-system motor imagery with unlabeled calibration
+Cross-system calibration with and without labels
 =====================================================
 
 Train on Cho2017 and Lee2019_MI, then test on PhysionetMI. Compare a
 source-only classifier with correlation alignment (CORAL) using the first
-target run without labels. Both models predict the two remaining runs.
+target run without labels. Also give LDA one, two or five labeled trials
+per class from the first run. Test every model on the same later runs.
 
 Install the optional dependency with ``pip install skada==0.6.0``. This
 example uses one participant per dataset to illustrate the protocol.
@@ -49,6 +50,18 @@ X, y, domains = source_target_merge(source, target[calibration], labels, None)
 assert np.all(y[domains < 0] == -1) and len(test) > 0
 baseline = LinearDiscriminantAnalysis().fit(source, labels)
 adapted = CORAL(LinearDiscriminantAnalysis()).fit(X, y, sample_domain=domains)
-for name, model in [("Source only", baseline), ("CORAL", adapted)]:
+models = {"Source only": baseline, "Unlabeled CORAL": adapted}
+for n in (1, 2, 5):
+    selected = np.concatenate(
+        [
+            np.flatnonzero(calibration & (truth == label))[:n]
+            for label in np.unique(labels)
+        ]
+    )
+    assert len(selected) == 2 * n
+    models[f"{n} per class"] = LinearDiscriminantAnalysis().fit(
+        np.vstack([source, target[selected]]), np.r_[labels, truth[selected]]
+    )
+for name, model in models.items():
     score = balanced_accuracy_score(truth[~calibration], model.predict(test))
     print(f"{name} balanced accuracy {score:.1%}")
