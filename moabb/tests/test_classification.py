@@ -344,6 +344,23 @@ def test_msi_counts_independent_synchronized_components(ssvep_epochs_data):
     assert clf.predict(trial[None]) == ["17"]
 
 
+def test_ssvep_ecca_template_filter_reaches_canonical_correlation(ssvep_epochs_data):
+    X, y, _ = ssvep_epochs_data
+    X = X.copy().load_data()
+    X._data *= np.geomspace(1, 100, X._data.shape[1])[:, None]  # unequal channels
+    clf = SSVEP_eCCA(n_harmonics=3).fit(X, y)
+    for label in clf.classes_:
+        template = clf.templates_[label].T
+        Q_x, Q_y = (
+            np.linalg.qr(M - M.mean(axis=0))[0] for M in (template, clf.Yf[label].T)
+        )
+        expected = np.linalg.norm(Q_x.T @ Q_y, ord=2)
+        filtered = (template @ clf.w_template_[label]).ravel()
+        filtered -= filtered.mean()
+        r = np.linalg.norm(Q_y.T @ filtered) / np.linalg.norm(filtered)
+        np.testing.assert_allclose(r, expected, rtol=0.01)
+
+
 class TestSSVEP_TRCA(unittest.TestCase):
     def setUp(self):
         # Use moabb generated dataset for test with SSVEP frequencies as event names
