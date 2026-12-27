@@ -7,6 +7,7 @@ from mne import BaseEpochs
 from pyriemann.estimation import Covariances, Shrinkage
 from pyriemann.geometry.covariance import covariances, normalize
 from pyriemann.geometry.mean import gmean
+from scipy.special import xlogy
 from sklearn.base import BaseEstimator, ClassifierMixin
 from sklearn.cross_decomposition import CCA
 from sklearn.preprocessing import LabelEncoder
@@ -1434,6 +1435,70 @@ class SSVEP_MsetCCA(ClassifierMixin, BaseEstimator):
         class_indices = np.arange(len(self.classes_))
         scores = _cca_scores_from_trials(X, class_indices, self.Ym, whiten=True)
         return _normalize_score_matrix(scores)
+
+
+class SSVEP_MSI(SSVEP_CCA):
+    """Multivariate synchronization index for SSVEP recognition [1]_.
+
+    Compare EEG with each sinusoidal reference using the normalized entropy
+    of the joint covariance after whitening EEG and references separately.
+    All canonical correlations between independent directions enter the score.
+
+    Parameters
+    ----------
+    n_harmonics : int
+        Number of harmonics per frequency. Defaults to 3.
+    freq_map : dict or None
+        Mapping from labels to stimulus frequencies in Hz. By default,
+        infer frequencies as in :class:`SSVEP_CCA`.
+
+    References
+    ----------
+    .. [1] Zhang et al. (2014). Multivariate synchronization index for
+           frequency recognition of SSVEP-based brain–computer interface.
+           https://doi.org/10.1016/j.jneumeth.2013.07.018
+    """
+
+    def __init__(self, n_harmonics=3, freq_map=None):
+        super().__init__(n_harmonics=n_harmonics, freq_map=freq_map)
+
+    def fit(self, X, y, sample_weight=None):
+        """Build harmonic references from MNE epochs and frequency labels."""
+        super().fit(X, y, sample_weight)
+        refs = [
+            linalg.orth((ref - ref.mean(axis=1, keepdims=True)).T, rcond=1e-12)
+            for ref in self.Yf.values()
+        ]
+        if any(not ref.size for ref in refs):
+            raise ValueError("MSI requires a nonconstant reference for every class")
+        self._refs = refs
+        return self
+
+    def _scores(self, X):
+        check_is_fitted(self, "_refs")
+
+        def score(trial):
+            basis = linalg.orth((trial - trial.mean(axis=1, keepdims=True)).T)
+            scores = []
+            for ref in self._refs:
+                # Eigenvalues are 1 ± s. Unpaired directions contribute log(1) = 0.
+                s = np.minimum(linalg.svdvals(basis.T @ ref), 1)
+                d = basis.shape[1] + ref.shape[1]
+                values = np.concatenate((1 + s, 1 - s))
+                scores.append(
+                    xlogy(values, values).sum() / (d * np.log(d)) if s.size else 0
+                )
+            return scores
+
+        return _score_matrix_from_trials(X, self.classes_, score)
+
+    def predict(self, X):
+        """Predict the label with maximum synchronization."""
+        return _predict_labels_from_scores(self._scores(X), self.classes_)
+
+    def predict_proba(self, X):
+        """Normalize synchronization scores across classes."""
+        return _normalize_score_matrix(self._scores(X))
 
 
 class SSVEP_itCCA(ClassifierMixin, BaseEstimator):
