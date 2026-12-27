@@ -346,12 +346,6 @@ def _cca_corr_and_x_weight(X_c, Q_x, R_x, nz_x, Q_y):
     return r, w_x
 
 
-def _transfer_basis(matrix):
-    """Drop dependent directions before solving for the channel weights."""
-    basis = linalg.orth(matrix - matrix.mean(axis=0), rcond=1e-12)
-    return basis if basis.size else None
-
-
 def _ecca_scores_from_trials(
     X, classes, templates, references, template_weights, *, transfer=False
 ):
@@ -362,8 +356,7 @@ def _ecca_scores_from_trials(
     if n_trials == 0:
         return np.zeros((0, n_classes))
 
-    make_basis = _transfer_basis if transfer else _cca_qr_basis
-    ref_qrs = [make_basis(references[cls].T) for cls in classes]
+    ref_qrs = [_cca_qr_basis(references[cls].T) for cls in classes]
     if not transfer:
         tpl_qrs = [_cca_qr_basis(templates[cls].T) for cls in classes]
     tpl_Ts = [templates[cls].T for cls in classes]
@@ -1678,8 +1671,8 @@ class SSVEP_ttCCA(SSVEP_CCA):
             template = np.average(data[mask], axis=0, weights=1 / counts[ids])
             self.templates_[label] = template
             centered = (template - template.mean(axis=1, keepdims=True)).T
-            basis = _transfer_basis(template.T)
-            reference = _transfer_basis(ref.T)
+            basis = _cca_qr_basis(template.T)
+            reference = _cca_qr_basis(ref.T)
             if basis is None or reference is None:
                 raise ValueError(f"No signal for class {label!r}")
             _, self.w_template_[label] = _cca_corr_and_x_weight(
