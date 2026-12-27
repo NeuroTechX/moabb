@@ -2023,22 +2023,38 @@ def test_oas_grid_preserves_inner_scores_and_held_out_decisions(spatial_name):
     )
 
 
+def _custom_score(estimator, X, y):
+    return _custom_score.value
+
+
 class TestBatchNotYetComputed:
     """Tests for Results.batch_not_yet_computed()."""
 
-    def test_named_grids(self, tmp_path):
+    @pytest.fixture
+    def single_session(self, tmp_path):
         ds = FakeDataset(["left_hand", "right_hand"], n_subjects=1, n_sessions=1, seed=1)
-        evl = ev.WithinSessionEvaluation(
+        return ev.WithinSessionEvaluation(
             paradigm=FakeImageryParadigm(),
-            datasets=[ds],
             random_state=1,
+            datasets=[ds],
             hdf5_path=str(tmp_path),
         )
+
+    @pytest.mark.parametrize("scorer", [_custom_score, {"custom": _custom_score}])
+    def test_callable_scorer_changes(self, single_session, monkeypatch, scorer):
+        single_session.paradigm.scorer = scorer
+        for value in (0.1, 0.9):
+            monkeypatch.setattr(_custom_score, "value", value, raising=False)
+            assert single_session.process({"A": Dummy()}).score.item() == pytest.approx(
+                value
+            )
+
+    def test_named_grids(self, single_session):
         pipes = {"A": Dummy(), "B/C": Dummy()}
         grid = {"A": {"strategy": ["prior"]}, "B/C": {"strategy": ["most_frequent"]}}
-        cold = evl.process(pipes, param_grid=grid)
+        cold = single_session.process(pipes, param_grid=grid)
         assert sorted(cold.pipeline) == ["A", "B/C"]
-        warm = evl.process(pipes, param_grid=grid)
+        warm = single_session.process(pipes, param_grid=grid)
         pd.testing.assert_series_equal(
             cold.set_index("pipeline").score.sort_index(),
             warm.set_index("pipeline").score.sort_index(),

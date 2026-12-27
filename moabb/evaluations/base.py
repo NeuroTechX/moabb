@@ -776,7 +776,12 @@ class BaseEvaluation(ABC):
         cohort = [d.subject_list for d in self.datasets if self._needs_all_subjects]
         filters = getattr(self.paradigm, "filters", None)
         config = self._build_eval_config(param_grid)
+        scoring = config["scoring"]
+        scorers = scoring.values() if isinstance(scoring, dict) else (scoring,)
         try:
+            # Pickle stores a function's name, which can outlive its implementation.
+            if any(map(callable, scorers)):
+                raise PicklingError("Callable scorer")
             settings = (config, cv, protocol, sessions, cohort, filters, param_grid or {})
             self.results._score_key = sha256(dumps(settings)).hexdigest()
         except (PicklingError, TypeError, AttributeError):
