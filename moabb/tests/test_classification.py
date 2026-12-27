@@ -186,11 +186,18 @@ def test_fbcca_weights_raw_correlations(ssvep_epochs_data):
     )
 
 
-@pytest.mark.parametrize("count", [0, 1.5, 4])
+@pytest.mark.parametrize("count", [0, True, 1.5, 4])
 def test_fbcca_invalid_band_count(ssvep_epochs_data, count):
     X, y, _ = ssvep_epochs_data
     with pytest.raises(ValueError, match="n_fbands"):
         SSVEP_CCA(n_fbands=count).fit(X, y)
+
+
+@pytest.mark.parametrize("freq", [13, 128])
+def test_fbcca_distinct_frequencies(ssvep_epochs_data, freq):
+    X, y, _ = ssvep_epochs_data
+    with pytest.raises(ValueError, match="distinct"):
+        SSVEP_CCA(n_fbands=3, freq_map={"13": 13, "17": freq, "21": 21}).fit(X, y)
 
 
 def _build_ssvep_classifier(name):
