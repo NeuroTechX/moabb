@@ -346,45 +346,26 @@ def _cca_corr_and_x_weight(X_c, Q_x, R_x, nz_x, Q_y):
     return r, w_x
 
 
-def _ecca_trial_scores(trial, classes, templates, references, template_weights):
-    """Compute eCCA fused scores for one trial across all classes."""
-    X_T = trial.T
-    X_c = X_T - X_T.mean(axis=0, keepdims=True)
-    norms_x = np.linalg.norm(X_c, axis=0)
-    nz_x = norms_x > 0
-    if np.any(nz_x):
-        Q_x, R_x = np.linalg.qr(X_c[:, nz_x], mode="reduced")
-    else:
-        Q_x, R_x = None, None
-
-    scores = np.zeros(len(classes))
-    for class_idx, class_label in enumerate(classes):
-        template = templates[class_label]
-        reference = references[class_label]
-
-        Q_ref = _cca_qr_basis(reference.T)
-        r1, w_xy = _cca_corr_and_x_weight(X_c, Q_x, R_x, nz_x, Q_ref)
-
-        Q_tpl = _cca_qr_basis(template.T)
-        r2 = _cca_max_corr_from_qr(Q_x, Q_tpl)
-
-        r3 = _safe_corrcoef((X_T @ w_xy).ravel(), (template.T @ w_xy).ravel())
-        w_template = template_weights[class_label]
-        r4 = _safe_corrcoef((X_T @ w_template).ravel(), (template.T @ w_template).ravel())
-        scores[class_idx] = _signed_squared_fusion([r1, r2, r3, r4])
-    return scores
+def _transfer_basis(matrix):
+    """Drop dependent directions before solving for the channel weights."""
+    basis = linalg.orth(matrix - matrix.mean(axis=0), rcond=1e-12)
+    return basis if basis.size else None
 
 
-def _ecca_scores_from_trials(X, classes, templates, references, template_weights):
-    """Vectorized eCCA score matrix with precomputed reference and template QR bases."""
+def _ecca_scores_from_trials(
+    X, classes, templates, references, template_weights, *, transfer=False
+):
+    """Score eCCA or omit the direct template CCA term for transfer."""
     X_trials = X.get_data(copy=False) if isinstance(X, BaseEpochs) else X
     n_trials = len(X_trials)
     n_classes = len(classes)
     if n_trials == 0:
         return np.zeros((0, n_classes))
 
-    ref_qrs = [_cca_qr_basis(references[cls].T) for cls in classes]
-    tpl_qrs = [_cca_qr_basis(templates[cls].T) for cls in classes]
+    make_basis = _transfer_basis if transfer else _cca_qr_basis
+    ref_qrs = [make_basis(references[cls].T) for cls in classes]
+    if not transfer:
+        tpl_qrs = [_cca_qr_basis(templates[cls].T) for cls in classes]
     tpl_Ts = [templates[cls].T for cls in classes]
     w_tpls = [template_weights[cls] for cls in classes]
     tpl_proj_r4 = [(tpl_T @ w_t).ravel() for tpl_T, w_t in zip(tpl_Ts, w_tpls)]
@@ -403,15 +384,10 @@ def _ecca_scores_from_trials(X, classes, templates, references, template_weights
 
         for c_idx in range(n_classes):
             r1, w_xy = _cca_corr_and_x_weight(X_c, Q_x, R_x, nz_x, ref_qrs[c_idx])
-            r2 = _cca_max_corr_from_qr(Q_x, tpl_qrs[c_idx])
+            r2 = 0.0 if transfer else _cca_max_corr_from_qr(Q_x, tpl_qrs[c_idx])
             r3 = _safe_corrcoef((X_T @ w_xy).ravel(), (tpl_Ts[c_idx] @ w_xy).ravel())
             r4 = _safe_corrcoef((X_T @ w_tpls[c_idx]).ravel(), tpl_proj_r4[c_idx])
-            scores[t_idx, c_idx] = (
-                np.sign(r1) * r1 * r1
-                + np.sign(r2) * r2 * r2
-                + np.sign(r3) * r3 * r3
-                + np.sign(r4) * r4 * r4
-            )
+            scores[t_idx, c_idx] = _signed_squared_fusion([r1, r2, r3, r4])
     return scores
 
 
@@ -1654,6 +1630,76 @@ class SSVEP_itCCA(ClassifierMixin, BaseEstimator):
         check_is_fitted(self, ["freqs_", "classes_", "one_hot_", "le_", "templates_"])
         scores = _cca_scores_from_trials(X, self.classes_, self.templates_)
         return _normalize_score_matrix(scores)
+
+
+class SSVEP_ttCCA(SSVEP_CCA):
+    """Transfer template CCA for cross-subject SSVEP detection [1]_.
+
+    Average templates equally across training subjects, using the
+    ``subject`` column in the epochs metadata. Hold out the target subject
+    before fitting. The three signed squared correlations correspond to
+    the first, third and fourth terms of :class:`SSVEP_eCCA`.
+
+    Parameters
+    ----------
+    n_harmonics : int
+        Number of harmonics per stimulus frequency. Defaults to 3.
+    freq_map : dict or None
+        Mapping from labels to frequencies in Hz, as in :class:`SSVEP_CCA`.
+
+    References
+    ----------
+    .. [1] Yuan et al. (2015). Enhancing performances of SSVEP-based
+           brain–computer interfaces via exploiting inter-subject information.
+           https://doi.org/10.1088/1741-2560/12/4/046006
+    """
+
+    def __init__(self, n_harmonics=3, freq_map=None):
+        super().__init__(n_harmonics=n_harmonics, freq_map=freq_map)
+
+    def fit(self, X, y, sample_weight=None):
+        """Fit one template per frequency using only the source subjects."""
+        super().fit(X, y, sample_weight)
+        if (
+            X.metadata is None
+            or "subject" not in X.metadata
+            or X.metadata.subject.isna().any()
+        ):
+            raise ValueError("ttCCA requires subject metadata for every epoch")
+        y = np.asarray(y)
+        subjects = X.metadata.subject.to_numpy()
+        data = X.get_data(copy=False)
+        self.templates_, self.w_template_ = {}, {}
+        for label, ref in self.Yf.items():
+            mask = y == label
+            _, ids, counts = np.unique(
+                subjects[mask], return_inverse=True, return_counts=True
+            )
+            template = np.average(data[mask], axis=0, weights=1 / counts[ids])
+            self.templates_[label] = template
+            centered = (template - template.mean(axis=1, keepdims=True)).T
+            basis = _transfer_basis(template.T)
+            reference = _transfer_basis(ref.T)
+            if basis is None or reference is None:
+                raise ValueError(f"No signal for class {label!r}")
+            _, self.w_template_[label] = _cca_corr_and_x_weight(
+                centered, basis, basis.T @ centered, slice(None), reference
+            )
+        return self
+
+    def _scores(self, X):
+        check_is_fitted(self, "templates_")
+        return _ecca_scores_from_trials(
+            X, self.classes_, self.templates_, self.Yf, self.w_template_, transfer=True
+        )
+
+    def predict(self, X):
+        """Predict the label with the highest transfer score."""
+        return _predict_labels_from_scores(self._scores(X), self.classes_)
+
+    def predict_proba(self, X):
+        """Normalize transfer scores across classes."""
+        return _normalize_score_matrix(self._scores(X))
 
 
 class SSVEP_eCCA(ClassifierMixin, BaseEstimator):
