@@ -1915,7 +1915,7 @@ class SSVEP_eCCA(ClassifierMixin, BaseEstimator):
         for class_label in self.classes_:
             # Spatial filter from CCA(template, sinusoidal reference). It is applied to
             # unscaled signals, so the channels must not be standardized here.
-            cca_tmp = CCA(n_components=1, scale=False)
+            cca_tmp = CCA(n_components=1, scale=False, tol=1e-10)
             cca_tmp.fit(self.templates_[class_label].T, self.Yf[class_label].T)
             self.w_template_[class_label] = cca_tmp.x_weights_
 

@@ -344,11 +344,9 @@ def test_msi_counts_independent_synchronized_components(ssvep_epochs_data):
     assert clf.predict(trial[None]) == ["17"]
 
 
-def test_ssvep_ecca_template_filter_reaches_canonical_correlation(ssvep_epochs_data):
-    X, y, _ = ssvep_epochs_data
-    X = X.copy().load_data()
-    X._data *= np.geomspace(1, 100, X._data.shape[1])[:, None]  # unequal channels
-    clf = SSVEP_eCCA(n_harmonics=3).fit(X, y)
+def test_ssvep_ecca_template_filter_reaches_canonical_correlation():
+    X, y = _correlated_noise_ssvep(18, np.geomspace(1e-6, 1e-4, 6)[:, None], seed=0)
+    clf = SSVEP_eCCA().fit(X, y)
     for label in clf.classes_:
         template = clf.templates_[label].T
         Q_x, Q_y = (
