@@ -278,6 +278,7 @@ def test_reports_and_saved_scores_keep_all_pipeline_groups(
         "SSVEP_MSI",
         "SSVEP_TRCA",
         "SSVEP_MsetCCA",
+        "SSVEP_MsetCCA_R",
         "SSVEP_itCCA",
         "SSVEP_eCCA",
         "SSVEP_ttCCA",
