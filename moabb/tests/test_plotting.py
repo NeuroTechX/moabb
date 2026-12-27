@@ -379,7 +379,7 @@ def test_dataset_bubble_plot_is_reproducible():
     np.testing.assert_array_equal(image1, image2)
 
 
-def test_emissions_summary_counts_each_session():
+def test_emissions_summary_counts_each_measurement():
     from moabb.analysis.plotting import emissions_summary
 
     rows = pd.DataFrame(
@@ -388,6 +388,12 @@ def test_emissions_summary_counts_each_session():
     ).assign(dataset="D", pipeline="A", score=0.7)
     stats = emissions_summary(rows).loc["A"]
     assert (stats.total_emissions, stats.n_evaluations, stats.avg_emissions) == (10, 3, 4)
+
+    # One fit can score two sessions. Blank task names are independent.
+    rows["codecarbon_task_name"] = ["", "", "fit", "fit"]
+    rows.loc[3, "carbon_emission"] = 6.0
+    stats = emissions_summary(rows).loc["A"]
+    assert (stats.total_emissions, stats.n_evaluations) == (10, 3)
 
 
 @pytest.mark.parametrize("include_efficiency", [False, True])

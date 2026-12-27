@@ -997,7 +997,7 @@ def codecarbon_plot(
     ----------
     data : :class:`pandas.DataFrame`
         Output of Results.to_dataframe() containing benchmark results.
-        Should include 'carbon_emission' and 'score' columns for enhanced analysis.
+        Include 'carbon_emission' in kilograms and 'score'.
     order_list : list of str or None
         Order of pipelines to include in the plot. If None, uses default order.
         Defaults to ``None``.
@@ -1036,6 +1036,7 @@ def codecarbon_plot(
     >>> results = benchmark(
     ...     pipelines="./pipelines/", codecarbon_config={"output_methods": ["csv"]}
     ... )
+    >>> results["carbon_emission"] /= 1000  # grams to kilograms
     >>> fig = codecarbon_plot(results)
 
     With efficiency metrics:
@@ -1208,7 +1209,7 @@ def emissions_summary(data, order_list=None, pipelines=None):
     ----------
     data : :class:`pandas.DataFrame`
         Output of Results.to_dataframe() containing benchmark results.
-        Must include 'carbon_emission' and 'score' columns.
+        Include 'carbon_emission' in kilograms and 'score'.
     order_list : list of str or None
         Order of pipelines to include in the summary. Defaults to ``None``.
     pipelines : list of str or None
@@ -1228,6 +1229,7 @@ def emissions_summary(data, order_list=None, pipelines=None):
     Examples
     --------
     >>> results = benchmark(pipelines="./pipelines/", ...)
+    >>> results["carbon_emission"] /= 1000  # grams to kilograms
     >>> summary = emissions_summary(results)
     >>> print(summary.sort_values("efficiency", ascending=False))
     """
@@ -1243,6 +1245,11 @@ def emissions_summary(data, order_list=None, pipelines=None):
 
     # Calculate summary statistics per pipeline
     grouped = collapse_session_scores(data).groupby("pipeline", observed=True)
+    # One measured fit may supply scores for several held-out sessions.
+    if "codecarbon_task_name" in data:
+        task = data["codecarbon_task_name"]
+        duplicate = data.duplicated(["pipeline", "codecarbon_task_name"])
+        data = data[~duplicate | task.isna() | (task == "")]
     emissions = data.groupby("pipeline", observed=True)["carbon_emission"]
     summary = pd.DataFrame(
         {

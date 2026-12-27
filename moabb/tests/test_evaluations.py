@@ -2793,6 +2793,22 @@ class TestAggregateFoldResults:
         # Average of 0.9 and 0.0 = 0.45, not 0.9 (old behavior dropped errors)
         np.testing.assert_almost_equal(agg[0]["score"], 0.45)
 
+    def test_shared_and_unmeasured_folds(self):
+        from moabb.evaluations.base import BaseEvaluation
+
+        rows = [
+            self._make_fold(
+                1,
+                session,
+                "csp",
+                0.7,
+                {"carbon_emission": g, "codecarbon_task_name": task},
+            )
+            for session, g, task in [(0, 2, "fit"), (1, 2, "fit"), (2, np.nan, "")]
+        ]
+        totals = BaseEvaluation._aggregate_fold_results(rows)
+        np.testing.assert_allclose([r["carbon_emission"] for r in totals], [1, 1, np.nan])
+
     def test_all_folds_errored_still_produces_result(self):
         """When every fold errors, the group still appears with error_score."""
         from moabb.evaluations.base import BaseEvaluation
