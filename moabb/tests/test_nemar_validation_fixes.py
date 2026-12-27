@@ -381,3 +381,33 @@ def test_thielen2021_montage_fpz_and_legacy_fz_fallback(tmp_path):
     )
     Thielen2021._apply_montage(raw_fz, mne.channels.read_custom_montage(fz_loc))
     assert raw_fz.ch_names == ["Fz", "T7", "O1", "POz", "Oz", "Iz", "O2", "T8"]
+
+
+@pytest.mark.parametrize("provider", ["upstream", "nemar"])
+def test_kalunga_independent_runs(monkeypatch, provider):
+    from moabb.datasets import ssvep_exo
+
+    def raw(*args, **kwargs):
+        return mne.io.RawArray(np.zeros((1, 256)), mne.create_info(1, 256, "eeg"))
+
+    def paths(subject, **kwargs):
+        return range(3 if subject == 7 else 2)
+
+    monkeypatch.setenv("MOABB_DOWNLOAD_PROVIDER", provider)
+    ds = ssvep_exo.Kalunga2016()
+    monkeypatch.setattr(ds, "_seed_loader_cache", lambda subject: None)
+    monkeypatch.setattr(ds, "data_path", paths)
+    monkeypatch.setattr(ssvep_exo, "Raw", raw)
+    monkeypatch.setattr(
+        ssvep_exo.BaseDataset,
+        "_get_single_subject_data_from_nemar",
+        lambda self, subject, path=None: {"0": {str(i): raw() for i in paths(subject)}},
+    )
+    data = ds.get_data([1, 3, 7], cache_config={"use": False})
+    assert {s: list(v["0"]) for s, v in data.items()} == {
+        1: ["0", "1"],
+        3: ["1"],
+        7: ["1", "2"],
+    }
+    assert ds.code == "Kalunga-clean2016"
+    assert ds._nemar_dataset_code == "Kalunga2016"

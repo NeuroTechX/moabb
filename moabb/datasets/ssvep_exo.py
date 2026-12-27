@@ -59,7 +59,10 @@ class Kalunga2016(BaseDataset):
     The events notation 17Hz and 21Hz were swapped after an investigation conducted
     by ponpopon at Github.
 
-    The dataset includes recordings from 12 healthy subjects.
+    Subjects 3 and 7 share identical EEG and triggers in their first run on
+    Zenodo and NEMAR. Ownership is unknown, so both copies are excluded to
+    prevent leakage across subjects. Original run IDs are preserved. All 12
+    subjects remain, with 32 to 160 trials each.
 
     .. versionadded:: 1.2.0
 
@@ -73,6 +76,8 @@ class Kalunga2016(BaseDataset):
 
     nemar_id = "nm000123"
     nemar_use_bids = True
+    _nemar_dataset_code = "Kalunga2016"
+    _shared_run_subjects = (3, 7)
     METADATA = DatasetMetadata(
         acquisition=AcquisitionMetadata(
             sampling_rate=256.0,
@@ -158,8 +163,8 @@ class Kalunga2016(BaseDataset):
             stimulus_frequencies_hz=[13.0, 17.0, 21.0],
         ),
         data_structure=DataStructureMetadata(
-            n_trials="32 trials per session (8 per visual stimulus, 8 for resting class)",
-            trials_context="per session",
+            n_trials="32 to 160 per subject (32 per run, 8 per class)",
+            trials_context="per subject",
         ),
         sessions_per_subject=1,
         runs_per_session=2,
@@ -172,7 +177,7 @@ class Kalunga2016(BaseDataset):
             subjects=list(range(1, 13)),
             sessions_per_subject=1,
             events={"13": 2, "17": 4, "21": 3, "rest": 1},
-            code="Kalunga2016",
+            code="Kalunga-clean2016",
             interval=[2, 4],
             paradigm="ssvep",
             doi="10.1016/j.neucom.2016.01.007",
@@ -186,9 +191,17 @@ class Kalunga2016(BaseDataset):
         out = {}
         paths = self.data_path(subject, update_path=True, verbose=False)
         for ii, path in enumerate(paths):
+            if ii == 0 and subject in self._shared_run_subjects:
+                continue
             raw = Raw(path, preload=True, verbose="ERROR")
             out[str(ii)] = raw
         return {"0": out}
+
+    def _get_single_subject_data_from_nemar(self, subject, path=None):
+        data = super()._get_single_subject_data_from_nemar(subject, path)
+        if subject in self._shared_run_subjects:
+            del data["0"]["0"]
+        return data
 
     def data_path(
         self, subject, path=None, force_update=False, update_path=None, verbose=None
