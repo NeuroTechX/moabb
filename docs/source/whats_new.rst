@@ -26,6 +26,7 @@ Enhancements
 - Add :class:`~moabb.pipelines.classification.SSVEP_MSI` for SSVEP frequency recognition using the multivariate synchronization index.
 - Add ``on_few_trials="clip"`` to :class:`~moabb.evaluations.splitters.LearningCurveSplitter`: a ``per_class`` size above a session's smallest class is lowered to it instead of raising, and learning-curve results gain a ``data_size_value`` column with the requested size, which ``plot_critical_difference`` compares (:gh:`1371` by `Bhargav Kowshik`_).
 - Measure cell accuracy across repetitions in :ref:`the P300 speller example <sphx_glr_auto_examples_advanced_examples_noplot_speller.py>`.
+- Measure transfer accuracy and inference energy in :ref:`the Braindecode CBraMod example <sphx_glr_auto_examples_advanced_examples_noplot_foundation_transfer.py>`.
 - Add ``Average`` and ``Mean rank`` columns to the tables of the benchmark results page (:doc:`paper_results`): the mean of a pipeline's scores over the datasets of the table, each dataset counting once, and its mean rank across them. The tables now open sorted by ``Average`` (:gh:`1481` by `Bhargav Kowshik`_).
 - Compare LST, similarity-constrained TRCA and MOABB classifiers at :ref:`matched calibration budgets <sphx_glr_auto_examples_advanced_examples_noplot_ssvep_calibration.py>`.
 
