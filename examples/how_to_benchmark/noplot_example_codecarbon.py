@@ -86,42 +86,10 @@ datasets = [dataset, dataset2]
 # Configuring CodeCarbon Tracking
 # --------------------------------
 #
-# The ``benchmark`` function supports CodeCarbon configuration through the
-# ``codecarbon_config`` parameter. This allows fine-grained control over how
-# emissions are tracked and reported.
-#
-# CodeCarbon provides many configuration options:
-#
-# **Output Options:**
-#  - ``output_methods`` (list): Output methods, e.g. ['csv'] to save results to a CSV file
-#  - ``log_level`` (str): Logging verbosity (default: 'error')
-#  - ``output_dir`` (str): Directory for output files (default: '.')
-#  - ``output_file`` (str): CSV filename (default: 'emissions.csv')
-#
-# **Tracking Options:**
-#  - ``tracking_mode`` (str): 'machine' for system-wide, 'process' for isolated
-#  - ``measure_power_secs`` (int): Power measurement interval in seconds
-#  - ``experiment_name`` (str): Label for the experiment
-#  - ``project_name`` (str): Project identifier
-#
-# **Hardware Options:**
-#  - ``gpu_ids`` (str): Comma-separated GPU IDs to track
-#  - ``force_cpu_power`` (float): Manual CPU power in watts
-#  - ``force_ram_power`` (float): Manual RAM power in watts
-#
-# **API & Output Backends:**
-#  - ``output_methods`` can also include 'api' to send data to the CodeCarbon API
-#  - ``api_endpoint`` (str): Custom API endpoint
-#  - 'prometheus' in ``output_methods`` pushes to Prometheus
-#  - ``prometheus_url`` (str): Prometheus server address
-#
-# **Location & Electricity:**
-#  - ``country_2letter_iso_code`` (str): Country code for carbon intensity
-#  - ``electricitymaps_api_token`` (str): API token for real-time data
-#  - ``pue`` (float): Power Usage Effectiveness of data center
-#
-# Example 1: Basic configuration with CSV output and verbose logging
-# Note: Using 'process' tracking mode requires fewer system permissions than 'machine' mode
+# Pass ``codecarbon_config`` to ``benchmark`` to track this process and save a CSV.
+# See the `CodeCarbon configuration guide <https://mlco2.github.io/codecarbon/latest/how-to/configuration/>`_
+# for other output methods and hardware settings.
+
 codecarbon_config = {
     "output_methods": ["csv"],
     "log_level": "error",
@@ -196,76 +164,6 @@ fig2 = codecarbon_plot(results, order_list, include_efficiency=True)
 fig3 = codecarbon_plot(
     results, order_list, include_efficiency=True, include_power_vs_score=True
 )
-
-###############################################################################
-# CodeCarbon Configuration Examples
-# ----------------------------------
-#
-# Below are additional configuration examples for different use cases:
-#
-# **Example 2: Process-level tracking with custom tracking interval**
-#
-# .. code-block:: python
-#
-#     codecarbon_config = {
-#         'tracking_mode': 'process',
-#         'measure_power_secs': 30,
-#         'output_methods': ['csv'],
-#         'log_level': 'debug'
-#     }
-#
-# **Example 3: GPU tracking with specific IDs**
-#
-# .. code-block:: python
-#
-#     codecarbon_config = {
-#         'gpu_ids': '0,1,2',  # Track GPUs 0, 1, 2
-#         'output_methods': ['csv'],
-#         'experiment_name': 'multi_gpu_benchmark'
-#     }
-#
-# **Example 4: Real-time carbon intensity data with Electricity Maps API**
-#
-# .. code-block:: python
-#
-#     codecarbon_config = {
-#         'electricitymaps_api_token': 'your-token-here',
-#         'country_2letter_iso_code': 'FR',
-#         'output_methods': ['csv'],
-#         'output_file': 'emissions_real_time.csv'
-#     }
-#
-# **Example 5: API-based tracking and reporting**
-#
-# .. code-block:: python
-#
-#     codecarbon_config = {
-#         'output_methods': ['api'],
-#         'api_endpoint': 'https://api.codecarbon.io',
-#         'api_key': 'your-api-key',
-#         'project_name': 'MOABB_Project'
-#     }
-#
-# **Example 6: Prometheus metrics export**
-#
-# .. code-block:: python
-#
-#     codecarbon_config = {
-#         'output_methods': ['prometheus'],
-#         'prometheus_url': 'http://localhost:9091',
-#         'experiment_name': 'moabb_metrics'
-#     }
-#
-# **Example 7: Custom data center with manual power specifications**
-#
-# .. code-block:: python
-#
-#     codecarbon_config = {
-#         'force_cpu_power': 150.0,  # Watts
-#         'force_ram_power': 20.0,   # Watts
-#         'pue': 1.2,                # Data center PUE
-#         'output_methods': ['csv']
-#     }
 
 ###############################################################################
 # Emissions Summary Report and Analysis
