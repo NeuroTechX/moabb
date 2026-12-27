@@ -203,14 +203,15 @@ def test_ssvep_cca_style_raises_when_not_fitted(clf_name, ssvep_epochs_data):
 
 
 @pytest.mark.parametrize("clf_name", ("SSVEP_CCA", "SSVEP_eCCA"))
-@pytest.mark.parametrize("events", [None, ["2", "3"]])
+@pytest.mark.parametrize("events", [None, ["2", "3", "4"], ["left", "right", "up"]])
 def test_ssvep_cca_frequency_mapping_required_for_encoded_labels(
     clf_name, ssvep_epochs_data, events
 ):
     X, y, _ = ssvep_epochs_data
-    if events:  # Trigger codes need not start at 0 or 1.
-        X = X[events]
-        y = y[X.selection]
+    if events:
+        X = X.copy()
+        X.events[:, -1] += 1
+        X.event_id = dict(zip(events, np.unique(X.events[:, -1])))
     y_encoded = LabelEncoder().fit_transform(y)
     clf = _build_ssvep_classifier(clf_name)
     with pytest.raises(ValueError):

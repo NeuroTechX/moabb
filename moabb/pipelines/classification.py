@@ -123,9 +123,6 @@ def _infer_label_frequencies(X, y, classes, freq_map=None):
         if event_float is not None:
             inferred[cls] = event_float
             continue
-        if cls_float is not None:
-            inferred[cls] = cls_float
-            continue
 
         raise ValueError(
             "Could not infer numeric stimulus frequency for class label "
