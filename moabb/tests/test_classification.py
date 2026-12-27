@@ -202,6 +202,15 @@ def test_ssvep_cca_style_raises_when_not_fitted(clf_name, ssvep_epochs_data):
         clf.predict_proba(X)
 
 
+def test_cca_trigger_labels_use_frequency_names(ssvep_epochs_data):
+    X, _, _ = ssvep_epochs_data
+    X = X.copy()
+    X.events[:, -1] += 1
+    X.event_id = {"13": 2, "17": 3, "21": 4}
+    clf = SSVEP_CCA().fit(X, X.events[:, -1])
+    assert clf.class_freqs_ == {2: 13, 3: 17, 4: 21}
+
+
 @pytest.mark.parametrize("clf_name", ("SSVEP_CCA", "SSVEP_eCCA"))
 @pytest.mark.parametrize("events", [None, ["2", "3", "4"], ["left", "right", "up"]])
 def test_ssvep_cca_frequency_mapping_required_for_encoded_labels(
