@@ -38,6 +38,7 @@ Enhancements
 - Show how to compare source-only learning with unlabeled calibration on a separate target run in :ref:`the SKADA example <sphx_glr_auto_examples_advanced_examples_noplot_skada_transfer.py>`.
 - Show how to compare source-only learning with labeled and unlabeled calibration on a separate target run in :ref:`the SKADA example <sphx_glr_auto_examples_advanced_examples_noplot_skada_transfer.py>`.
 - Check for duplicate EEG and compare event timing across providers in :ref:`the recording audit <sphx_glr_auto_examples_advanced_examples_noplot_recording_integrity.py>`.
+- Add optional filter-bank scoring to :class:`~moabb.pipelines.classification.SSVEP_CCA`. Set ``n_fbands`` to combine raw canonical correlations across sub-bands before normalization. This new parameter changes the cache key even for plain CCA, so the first run recomputes scores (:gh:`1493` by `Bruno Aristimunha`_).
 
 Bugs
 ~~~~

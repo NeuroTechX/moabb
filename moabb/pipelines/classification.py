@@ -1,5 +1,6 @@
 import logging
 import warnings
+from numbers import Integral
 
 import numpy as np
 import scipy.linalg as linalg
@@ -168,6 +169,10 @@ def _score_matrix_from_trials(X, classes, score_trial_fn):
     for trial_idx, trial in enumerate(X_trials):
         scores[trial_idx, :] = score_trial_fn(trial)
     return scores
+
+
+def _fb_weights(n_fbands):
+    return [(i + 1) ** -1.25 + 0.25 for i in range(n_fbands)]
 
 
 def _fb_corr_scores(
@@ -450,6 +455,12 @@ class SSVEP_CCA(ClassifierMixin, BaseEstimator):
         If None, use numeric stimulus labels. Encoded classes require frequency
         names in ``X.event_id`` distinct from the trigger codes.
         Defaults to ``None``.
+    n_fbands : int or None
+        By default, apply CCA without additional filtering. Set e.g.
+        ``n_fbands=3`` for filter-bank CCA on broadband epochs with at
+        least three stimulus frequencies. This variant averages raw
+        correlations across the TRCA sub-bands with weights
+        :math:`m^{-1.25} + 0.25` for bands starting at :math:`m=1`.
 
     Attributes
     ----------
@@ -482,7 +493,8 @@ class SSVEP_CCA(ClassifierMixin, BaseEstimator):
        Use MNE Epochs object as input data instead of numpy array, fix label encoding.
     """
 
-    def __init__(self, n_harmonics=3, freq_map=None):
+    def __init__(self, n_harmonics=3, freq_map=None, n_fbands=None):
+        self.n_fbands = n_fbands
         self.Yf = {}
         self.cca = CCA(n_components=1)
         self.n_harmonics = n_harmonics
@@ -526,10 +538,34 @@ class SSVEP_CCA(ClassifierMixin, BaseEstimator):
         self.le_ = LabelEncoder().fit(self.freqs_)
         self.one_hot_ = {label: idx for idx, label in enumerate(self.classes_)}
         self.class_freqs_ = _infer_label_frequencies(X, y, self.classes_, self.freq_map)
+        if self.n_fbands is not None:
+            n_classes = len(self.classes_)
+            if (
+                not isinstance(self.n_fbands, Integral)
+                or not 1 <= self.n_fbands <= n_classes
+            ):
+                raise ValueError("n_fbands must be an integer from 1 to n_classes")
+            self.sfreq_ = X.info["sfreq"]
         self.Yf = _build_sinusoidal_references(
             self.class_freqs_, self.n_harmonics, self.slen_, n_times
         )
         return self
+
+    def _scores(self, X):
+        check_is_fitted(
+            self, ["freqs_", "classes_", "one_hot_", "slen_", "le_", "class_freqs_"]
+        )
+        if getattr(self, "n_fbands", None) is None:
+            return _cca_scores_from_trials(X, self.classes_, self.Yf)
+        data = X.get_data(copy=False) if isinstance(X, BaseEpochs) else X
+        peaks = list(self.class_freqs_.values())
+        bands = [
+            _cca_scores_from_trials(
+                filterbank(data, self.sfreq_, i, peaks), self.classes_, self.Yf
+            )
+            for i in range(self.n_fbands)
+        ]
+        return np.average(bands, axis=0, weights=_fb_weights(self.n_fbands))
 
     def predict(self, X):
         """Predict is made by taking the maximum correlation coefficient.
@@ -544,11 +580,7 @@ class SSVEP_CCA(ClassifierMixin, BaseEstimator):
         y : list of int
             Predicted labels.
         """
-        check_is_fitted(
-            self, ["freqs_", "classes_", "one_hot_", "slen_", "le_", "class_freqs_"]
-        )
-        scores = _cca_scores_from_trials(X, self.classes_, self.Yf)
-        return _predict_labels_from_scores(scores, self.classes_)
+        return _predict_labels_from_scores(self._scores(X), self.classes_)
 
     def predict_proba(self, X):
         """Probability could be computed from the correlation coefficient.
@@ -564,11 +596,7 @@ class SSVEP_CCA(ClassifierMixin, BaseEstimator):
             Probability of each class for each trial,
             of shape ``(n_trials, n_classes)``.
         """
-        check_is_fitted(
-            self, ["freqs_", "classes_", "one_hot_", "slen_", "le_", "class_freqs_"]
-        )
-        scores = _cca_scores_from_trials(X, self.classes_, self.Yf)
-        return _normalize_score_matrix(scores)
+        return _normalize_score_matrix(self._scores(X))
 
 
 class SSVEP_TRCA(ClassifierMixin, BaseEstimator):
@@ -739,7 +767,7 @@ class SSVEP_TRCA(ClassifierMixin, BaseEstimator):
         self.estimator = estimator
         self.method = method
         self.n_fbands = n_fbands
-        self.fb_coefs = [(x + 1) ** (-1.25) + 0.25 for x in range(self.n_fbands)]
+        self.fb_coefs = _fb_weights(self.n_fbands)
         self.one_hot_, self.one_inv_ = {}, {}
         self.sfreq_, self.freqs_, self.peaks_ = None, None, None
         self.le_, self.classes_, self.n_classes = None, None, None
@@ -947,7 +975,7 @@ class SSVEP_TRCA(ClassifierMixin, BaseEstimator):
         self.sfreq_ = X.info["sfreq"]
         self.freqs_ = list(np.unique(y))
         self.peaks_ = np.array([float(f) for f in self.freqs_])
-        self.fb_coefs = [(x + 1) ** (-1.25) + 0.25 for x in range(self.n_fbands)]
+        self.fb_coefs = _fb_weights(self.n_fbands)
         self.le_ = LabelEncoder().fit(self.freqs_)
         self.classes_ = np.asarray(self.freqs_)
         self.n_classes = len(self.classes_)
@@ -1970,7 +1998,7 @@ class SSVEP_TRCA_R(ClassifierMixin, BaseEstimator):
         self.method = method
         self.estimator = estimator
         self.freq_map = freq_map
-        self.fb_coefs = [(x + 1) ** (-1.25) + 0.25 for x in range(self.n_fbands)]
+        self.fb_coefs = _fb_weights(self.n_fbands)
         self.one_hot_, self.one_inv_ = {}, {}
         self.sfreq_, self.freqs_, self.peaks_ = None, None, None
         self.le_, self.classes_, self.n_classes = None, None, None
@@ -2006,7 +2034,7 @@ class SSVEP_TRCA_R(ClassifierMixin, BaseEstimator):
         n_channels, n_samples = X.info["nchan"], len(X.times)
         self.sfreq_ = X.info["sfreq"]
         self.freqs_ = list(np.unique(y))
-        self.fb_coefs = [(x + 1) ** (-1.25) + 0.25 for x in range(self.n_fbands)]
+        self.fb_coefs = _fb_weights(self.n_fbands)
         self.le_ = LabelEncoder().fit(self.freqs_)
         frequencies = _infer_label_frequencies(X, y, self.freqs_, self.freq_map)
         self.peaks_ = np.array(list(frequencies.values()))
@@ -2176,7 +2204,7 @@ class SSVEP_SSCOR(ClassifierMixin, BaseEstimator):
         self.n_fbands = n_fbands
         self.is_ensemble = is_ensemble
         self.estimator = estimator
-        self.fb_coefs = [(x + 1) ** (-1.25) + 0.25 for x in range(self.n_fbands)]
+        self.fb_coefs = _fb_weights(self.n_fbands)
         self.one_hot_, self.one_inv_ = {}, {}
         self.sfreq_, self.freqs_, self.peaks_ = None, None, None
         self.le_, self.classes_, self.n_classes = None, None, None
@@ -2244,7 +2272,7 @@ class SSVEP_SSCOR(ClassifierMixin, BaseEstimator):
         self.sfreq_ = X.info["sfreq"]
         self.freqs_ = list(np.unique(y))
         self.peaks_ = np.array([float(f) for f in self.freqs_])
-        self.fb_coefs = [(x + 1) ** (-1.25) + 0.25 for x in range(self.n_fbands)]
+        self.fb_coefs = _fb_weights(self.n_fbands)
         self.le_ = LabelEncoder().fit(self.freqs_)
         self.classes_ = np.asarray(self.freqs_)
         self.n_classes = len(self.classes_)
@@ -2436,7 +2464,7 @@ class SSVEP_TDCA(ClassifierMixin, BaseEstimator):
         self.n_components = n_components
         self.n_delay = n_delay
         self.is_ensemble = is_ensemble
-        self.fb_coefs = [(x + 1) ** (-1.25) + 0.25 for x in range(self.n_fbands)]
+        self.fb_coefs = _fb_weights(self.n_fbands)
         self.one_hot_, self.one_inv_ = {}, {}
         self.sfreq_, self.freqs_, self.peaks_ = None, None, None
         self.le_, self.classes_, self.n_classes = None, None, None
@@ -2499,7 +2527,7 @@ class SSVEP_TDCA(ClassifierMixin, BaseEstimator):
         self.sfreq_ = X.info["sfreq"]
         self.freqs_ = list(np.unique(y))
         self.peaks_ = np.array([float(f) for f in self.freqs_])
-        self.fb_coefs = [(x + 1) ** (-1.25) + 0.25 for x in range(self.n_fbands)]
+        self.fb_coefs = _fb_weights(self.n_fbands)
         self.le_ = LabelEncoder().fit(self.freqs_)
         self.classes_ = np.asarray(self.freqs_)
         self.n_classes = len(self.classes_)
