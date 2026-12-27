@@ -1,18 +1,14 @@
 import os
-import shutil
 import warnings
 from itertools import product
-from pathlib import Path
 
 import numpy as np
 import pandas as pd
 import pytest
 import scipy.stats as stats
-from matplotlib.pyplot import Figure
 from sklearn.dummy import DummyClassifier
 
 import moabb.analysis.meta_analysis as ma
-from moabb import benchmark
 from moabb.analysis import Results
 from moabb.datasets.fake import FakeDataset
 from moabb.evaluations.base import BaseEvaluation
@@ -21,8 +17,6 @@ from moabb.paradigms.base import BaseParadigm
 
 try:
     from codecarbon import EmissionsTracker  # noqa
-
-    from moabb.analysis.plotting import codecarbon_plot  # noqa
 
     _carbonfootprint = True
 except ImportError:
@@ -1150,52 +1144,6 @@ class TestResults:
         # codecarbon_task_name should not be in columns if not present in HDF5
         if _carbonfootprint and "codecarbon_task_name" not in str(df.columns):
             pass  # Expected for old files
-
-
-if _carbonfootprint:
-
-    class TestCodeCarbonPlot:
-        @classmethod
-        def setup_class(cls):
-            cls.pp_dir = Path.cwd() / Path("moabb/tests/test_pipelines/")
-
-        @classmethod
-        def teardown_class(cls):
-            rep_dir = Path.cwd() / Path("benchmark/")
-            shutil.rmtree(rep_dir)
-
-        def setup_method(self):
-            self.data = benchmark(
-                pipelines=str(self.pp_dir),
-                evaluations=["WithinSession"],
-                include_datasets=["FakeDataset"],
-                results="moabb/results",
-            )
-            self.country = "France"
-            self.pipelines = ["pipeline 1", "pipeline 2"]
-            self.order_list = ["pipeline 2", "pipeline 1"]
-
-        def test_codecarbon_plot_returns_figure(self):
-            fig = codecarbon_plot(self.data)
-            assert isinstance(fig, Figure)
-
-        def test_codecarbon_plot_title_includes_country(self):
-            fig = codecarbon_plot(self.data, country=self.country)
-            assert self.country in fig._suptitle.get_text()
-
-        def test_codecarbon_plot_filters_pipelines_correctly(self):
-            fig = codecarbon_plot(self.data, pipelines=self.pipelines)
-            pipelines_in_plot = set(fig.data["pipeline"].tolist())
-            assert pipelines_in_plot == set(self.pipelines)
-
-        def test_codecarbon_plot_orders_pipelines_correctly(self):
-            fig = codecarbon_plot(self.data, order_list=self.order_list)
-            hue_order_in_plot = fig._legend.get_lines()[0].get_data()[1].tolist()
-            assert hue_order_in_plot == self.order_list
-
-        def test_codecarbon_plot_uses_log_scale_y_axis(self):
-            fig = codecarbon_plot(self.data)
-            assert fig.axes[0].get_yscale() == "log"
 
 
 def test_perm_distinguishes_near_ties():

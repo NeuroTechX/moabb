@@ -402,19 +402,27 @@ def test_codecarbon_plot_draws_requested_scatter(include_efficiency):
 
     data = pd.DataFrame(
         {
-            "dataset": ["D", "D"],
-            "pipeline": ["A", "B"],
-            "subject": [1, 1],
-            "score": [0.8, 0.6],
-            "carbon_emission": [0.01, 0.02],
+            "pipeline": ["A", "B", "C"],
+            "score": [0.8, 0.6, 0.5],
+            "carbon_emission": [0.01, 0.02, 0.03],
         }
-    )
+    ).assign(dataset="D", subject=1)
     fig = codecarbon_plot(
-        data, include_efficiency=include_efficiency, include_power_vs_score=True
+        data,
+        pipelines=["A", "B"],
+        order_list=["B", "A"],
+        country="France",
+        include_efficiency=include_efficiency,
+        include_power_vs_score=True,
     )
     try:
+        assert isinstance(fig, Figure)
         assert len(fig.axes) == 2 + include_efficiency
-        left, right = fig.axes[0].patches
+        assert any("France" in text.get_text() for text in fig.texts)
+        ax = fig.axes[0]
+        assert ax.get_yscale() == "log"
+        assert ax.get_legend_handles_labels()[1] == ["B", "A"]
+        left, right = ax.patches
         assert left.get_x() + left.get_width() <= right.get_x()
         if include_efficiency:
             assert len(fig.axes[1].patches) == 2
