@@ -28,6 +28,7 @@ Enhancements
 - Measure cell accuracy across repetitions in :ref:`the P300 speller example <sphx_glr_auto_examples_advanced_examples_noplot_speller.py>`.
 - Add ``Average`` and ``Mean rank`` columns to the tables of the benchmark results page (:doc:`paper_results`): the mean of a pipeline's scores over the datasets of the table, each dataset counting once, and its mean rank across them. The tables now open sorted by ``Average`` (:gh:`1481` by `Bhargav Kowshik`_).
 - Compare LST, similarity-constrained TRCA and MOABB classifiers at :ref:`matched calibration budgets <sphx_glr_auto_examples_advanced_examples_noplot_ssvep_calibration.py>`.
+- Show how to compare source-only learning with unlabeled calibration on a separate target run in :ref:`the SKADA example <sphx_glr_auto_examples_advanced_examples_noplot_skada_transfer.py>`.
 
 Bugs
 ~~~~
