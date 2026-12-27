@@ -142,16 +142,18 @@ def ssvep_epochs_data():
     return X, np.asarray(y), paradigm.used_events(dataset)
 
 
-def test_fbcca_weights_raw_correlations(ssvep_epochs_data):
+@pytest.mark.parametrize(
+    "estimator,seed,expected", [(SSVEP_CCA, 14, 0.17694789), (SSVEP_MSI, 2, 0.26974191)]
+)
+def test_filterbank_weights_raw_scores(ssvep_epochs_data, estimator, seed, expected):
     X, y, _ = ssvep_epochs_data
     X = X.copy().crop(tmax=2)
-    trial = np.random.default_rng(14).standard_normal((1, 3, 513))
-    clf = SSVEP_CCA(n_fbands=3).fit(X, y)
-    # From cosines of the smallest SciPy subspace angles. Band 1 picks
-    # 13 Hz and equal weights pick 21 Hz.
+    trial = np.random.default_rng(seed).standard_normal((1, 3, 513))
+    clf = estimator(n_fbands=3).fit(X, y)
+    # From subspace angles for CCA and block covariance eigenvalues for MSI.
     assert clf.predict(trial) == ["17"]
     np.testing.assert_allclose(
-        clf.predict_proba(trial), [[0.17694789, 0.82305211, 0]], atol=1e-7
+        clf.predict_proba(trial), [[expected, 1 - expected, 0]], atol=1e-7
     )
 
 

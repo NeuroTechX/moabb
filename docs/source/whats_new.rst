@@ -27,6 +27,7 @@ Enhancements
 - Add :class:`~moabb.pipelines.classification.SSVEP_MSI` for SSVEP frequency recognition using the multivariate synchronization index.
 - Add ``on_few_trials="clip"`` to :class:`~moabb.evaluations.splitters.LearningCurveSplitter`: a ``per_class`` size above a session's smallest class is lowered to it instead of raising, and learning-curve results gain a ``data_size_value`` column with the requested size, which ``plot_critical_difference`` compares (:gh:`1371` by `Bhargav Kowshik`_).
 - Add ``Average`` and ``Mean rank`` columns to the tables of the benchmark results page (:doc:`paper_results`): the mean of a pipeline's scores over the datasets of the table, each dataset counting once, and its mean rank across them. The tables now open sorted by ``Average`` (:gh:`1481` by `Bhargav Kowshik`_).
+- Set ``n_fbands`` on :class:`~moabb.pipelines.classification.SSVEP_MSI` to combine synchronization indices across sub-bands before normalization.
 
 Bugs
 ~~~~

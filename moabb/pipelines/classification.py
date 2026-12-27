@@ -578,24 +578,25 @@ class SSVEP_CCA(ClassifierMixin, BaseEstimator):
         )
         return self
 
+    def _band_scores(self, X):
+        return _cca_scores_from_trials(X, self.classes_, self.Yf)
+
     def _scores(self, X):
         check_is_fitted(
             self, ["freqs_", "classes_", "one_hot_", "slen_", "le_", "class_freqs_"]
         )
         if self.n_fbands is None:
-            return _cca_scores_from_trials(X, self.classes_, self.Yf)
+            return self._band_scores(X)
         data = X.get_data(copy=False) if isinstance(X, BaseEpochs) else X
         peaks = list(self.class_freqs_.values())
         bands = [
-            _cca_scores_from_trials(
-                filterbank(data, self.sfreq_, i, peaks), self.classes_, self.Yf
-            )
+            self._band_scores(filterbank(data, self.sfreq_, i, peaks))
             for i in range(self.n_fbands)
         ]
         return np.average(bands, axis=0, weights=_fb_weights(self.n_fbands))
 
     def predict(self, X):
-        """Predict is made by taking the maximum correlation coefficient.
+        """Predict the class with the largest reference score.
 
         Parameters
         ----------
@@ -610,7 +611,7 @@ class SSVEP_CCA(ClassifierMixin, BaseEstimator):
         return _predict_labels_from_scores(self._scores(X), self.classes_)
 
     def predict_proba(self, X):
-        """Probability could be computed from the correlation coefficient.
+        """Normalize reference scores across classes.
 
         Parameters
         ----------
@@ -1487,6 +1488,9 @@ class SSVEP_MSI(SSVEP_CCA):
     freq_map : dict or None
         Mapping from labels to stimulus frequencies in Hz. By default,
         infer frequencies as in :class:`SSVEP_CCA`.
+    n_fbands : int or None
+        Set e.g. ``n_fbands=3`` to average raw synchronization indices with
+        the sub-bands and weights of :class:`SSVEP_CCA`. Defaults to no bank.
 
     References
     ----------
@@ -1494,9 +1498,6 @@ class SSVEP_MSI(SSVEP_CCA):
            frequency recognition of SSVEP-based brain–computer interface.
            https://doi.org/10.1016/j.jneumeth.2013.07.018
     """
-
-    def __init__(self, n_harmonics=3, freq_map=None):
-        super().__init__(n_harmonics=n_harmonics, freq_map=freq_map)
 
     def fit(self, X, y, sample_weight=None):
         """Build harmonic references from MNE epochs and frequency labels."""
@@ -1510,7 +1511,7 @@ class SSVEP_MSI(SSVEP_CCA):
         self._refs = refs
         return self
 
-    def _scores(self, X):
+    def _band_scores(self, X):
         check_is_fitted(self, "_refs")
 
         def score(trial):
@@ -1527,14 +1528,6 @@ class SSVEP_MSI(SSVEP_CCA):
             return scores
 
         return _score_matrix_from_trials(X, self.classes_, score)
-
-    def predict(self, X):
-        """Predict the label with maximum synchronization."""
-        return _predict_labels_from_scores(self._scores(X), self.classes_)
-
-    def predict_proba(self, X):
-        """Normalize synchronization scores across classes."""
-        return _normalize_score_matrix(self._scores(X))
 
 
 class SSVEP_itCCA(ClassifierMixin, BaseEstimator):
