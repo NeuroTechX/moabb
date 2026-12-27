@@ -11,6 +11,7 @@ from warnings import warn
 
 _LAZY_IMPORTS = {
     "SSVEP_CCA": ".classification",
+    "SSVEP_MSI": ".classification",
     "SSVEP_SSCOR": ".classification",
     "SSVEP_TDCA": ".classification",
     "SSVEP_TRCA": ".classification",

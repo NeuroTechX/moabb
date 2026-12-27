@@ -590,6 +590,7 @@ for more info.
     features.StandardScaler_Epoch
     csp.TRCSP
     classification.SSVEP_CCA
+    classification.SSVEP_MSI
     classification.SSVEP_TRCA
     classification.SSVEP_MsetCCA
     classification.SSVEP_itCCA
