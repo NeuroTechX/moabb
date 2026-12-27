@@ -11,13 +11,15 @@ from pickle import HIGHEST_PROTOCOL, PicklingError, dump
 from typing import Sequence
 
 import numpy as np
+import pandas as pd
 from mne.utils.config import _open_lock
 from numpy import argmax
-from sklearn.base import ClassifierMixin
+from sklearn.base import ClassifierMixin, clone
 from sklearn.metrics import check_scoring
 from sklearn.model_selection import GridSearchCV
 from sklearn.pipeline import Pipeline
 from sklearn.utils.metaestimators import available_if
+from sklearn.utils.validation import check_consistent_length
 
 
 log = logging.getLogger(__name__)
@@ -672,3 +674,67 @@ class Emissions:
         else:
             tracker = EmissionsTracker(**config)
         return tracker
+
+
+def trial_predictions(estimator, X, y, metadata, splits, *, method="predict"):
+    """Collect held-out responses with their original trial metadata.
+
+    Parameters
+    ----------
+    estimator : estimator
+        Classifier cloned and fitted once per split.
+    X : ndarray or mne.Epochs
+        Trials in paradigm order. For Epochs, use an estimator that ignores
+        event codes and metadata containing the true labels.
+    y : array-like
+        Class labels.
+    metadata : pandas.DataFrame
+        One row per trial, in the same order as X.
+    splits : iterable of pairs of integer arrays
+        Positional train and test indices. MOABB splitters use index labels,
+        so pass ``metadata.reset_index(drop=True)`` to their ``split`` method.
+        Keep related trials together when constructing the splits.
+    method : {'predict', 'predict_proba', 'decision_function'}
+        Collect labels, class probabilities, or binary decision scores.
+
+    Returns
+    -------
+    pandas.DataFrame
+        One row per test appearance, with metadata, zero-based trial and fold,
+        truth, and either prediction or score_<class> columns. Binary margins
+        refer to the second fitted class. No result cache is read or written.
+    """
+    check_consistent_length(X, y, metadata)
+    if method not in ("predict", "predict_proba", "decision_function"):
+        raise ValueError(f"Unsupported prediction method {method!r}")
+    y = np.asarray(y)
+    frames = []
+    for fold, (train, test) in enumerate(splits):
+        train, test = np.asarray(train), np.asarray(test)
+        for idx in (train, test):
+            if (
+                idx.ndim != 1
+                or idx.dtype.kind not in "iu"
+                or np.any(idx < 0)
+                or np.any(idx >= len(y))
+            ):
+                raise ValueError("Expected in-range integer trial indices")
+        if np.intersect1d(train, test).size:
+            raise ValueError("Training and test trials overlap")
+        model = clone(estimator).fit(X[train], y[train])
+        response = np.asarray(getattr(model, method)(X[test]))
+        rows = metadata.iloc[test].copy()
+        rows.insert(0, "trial", test)
+        rows.insert(1, "fold", fold)
+        rows.insert(2, "truth", y[test])
+        if method == "predict":
+            rows.insert(3, "prediction", response)
+        elif method == "decision_function":
+            if len(model.classes_) != 2:
+                raise ValueError("Use predict_proba for multiclass scores")
+            rows.insert(3, f"score_{model.classes_[1]}", response)
+        else:
+            for label, scores in zip(model.classes_, response.T, strict=True):
+                rows.insert(len(rows.columns), f"score_{label}", scores)
+        frames.append(rows)
+    return pd.concat(frames, ignore_index=True)

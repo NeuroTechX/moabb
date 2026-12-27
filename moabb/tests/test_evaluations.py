@@ -3887,3 +3887,37 @@ def test_cross_subject_splitter_keeps_custom_cv_seed():
         cv_class=ShufflingGroupKFold, shuffle=False, random_state=42
     )
     assert "random_state" not in unshuffled._cv_kwargs
+
+
+def test_trial_predictions():
+    from moabb.evaluations import trial_predictions
+
+    y = np.array(["a", "b", "b", "a"])
+    X = np.arange(4)[:, None]
+    meta = pd.DataFrame({"run": list("abcd")}, index=[4, 6, 8, 9])
+    folds = [([0, 1, 2], [3]), ([0, 3, 2], [1])]
+    pred = trial_predictions(
+        Dummy(strategy="prior"), X, y, meta, folds, method="predict_proba"
+    )
+    assert pred.run.tolist() == ["d", "b"]
+    assert pred.trial.tolist() == [3, 1]
+    assert pred.fold.tolist() == [0, 1]
+    assert pred.truth.tolist() == ["a", "b"]
+    np.testing.assert_allclose(
+        pred[["score_a", "score_b"]], np.array([[1, 2], [2, 1]]) / 3
+    )
+    with pytest.raises(ValueError, match="overlap"):
+        trial_predictions(Dummy(), X, y, meta, [([0, 1], [1, 2])])
+
+
+def test_trial_prediction_series_is_positional():
+    from moabb.evaluations import trial_predictions
+
+    class IndexedPredictor(Dummy):
+        def predict(self, X):
+            return pd.Series(X[:, 0])
+
+    X = np.arange(4)[:, None]
+    meta = pd.DataFrame({"run": list("abcd")})
+    out = trial_predictions(IndexedPredictor(), X, X[:, 0], meta, [([0, 1], [3, 2])])
+    assert out.prediction.tolist() == [3, 2]
