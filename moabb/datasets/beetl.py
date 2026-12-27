@@ -104,8 +104,6 @@ class Beetl2021_A(BaseDataset):
     includes both training and testing data. To learn more about the datasets in detail see [1]_.
     To learn more about the competition see [2]_.
 
-    For benchmarking the BEETL competition use phase "final", train on training data benchmark on testing data.
-
     Data is sampled at 500 Hz and contains 63 EEG channels. The data underwent frequency-domain preprocessing
     using a bandpass filter (1-100 Hz) and a 50 Hz notch filter to attenuate power line interference.
 
@@ -115,7 +113,7 @@ class Beetl2021_A(BaseDataset):
     - Right hand (label 2)
     - Feet (label 3)
 
-    For final competition scoring, use ``MotorImagery().get_data(dataset)``
+    For ``phase="final"``, use ``MotorImagery().get_data(dataset)``
     with all events. Split by ``metadata.run`` before mapping labels. Selecting
     only the three test names drops every training example of class 2.
 
@@ -648,8 +646,6 @@ class Beetl2021_B(BaseDataset):
     includes both training and testing data. To learn more about the datasets in detail see [1]_.
     To learn more about the competition see [2]_.
 
-    For benchmarking the BEETL competition use phase "final", train on training data benchmark on testing data.
-
     The data was filtered using a highpass filter with a cutoff frequency of 1 Hz and a
     lowpass filter with a cutoff frequency of 100 Hz.
 
@@ -662,16 +658,19 @@ class Beetl2021_B(BaseDataset):
     - Feet (label 2)
     - Rest (label 3)
 
-    Follow the final scoring procedure in :class:`~moabb.datasets.Beetl2021_A`
-    with the labels for dataset B. In both runs, map ``left_hand`` to 0 and
+    For ``phase="final"``, keep all events and split by run before mapping
+    labels as in ``Beetl2021_A``. In both runs, map ``left_hand`` to 0 and
     ``right_hand`` to 1. Class 2 comprises ``feet`` and ``rest`` in training
-    and only ``feet_or_rest`` in the test run. The leaderboard phase provides
-    training labels only.
+    and only ``feet_or_rest`` in the test run.
 
     Attributes
     ----------
     phase : str
         Either "leaderboard" or "final"
+
+    See Also
+    --------
+    moabb.datasets.Beetl2021_A : Final competition scoring and trial order.
 
     References
     ----------
