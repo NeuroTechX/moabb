@@ -476,9 +476,11 @@ class SSVEP_CCA(ClassifierMixin, BaseEstimator):
     n_fbands : int or None
         By default, apply CCA without additional filtering. Set e.g.
         ``n_fbands=3`` for filter-bank CCA on broadband epochs with at
-        least three stimulus frequencies. This variant averages raw
-        correlations across the TRCA sub-bands with weights
-        :math:`m^{-1.25} + 0.25` for bands starting at :math:`m=1`.
+        least three distinct frequencies below Nyquist. Average raw
+        correlations across TRCA sub-bands with weights
+        :math:`m^{-1.25} + 0.25` starting at :math:`m=1`. Use at most
+        one band per class. Large counts can repeat the highest band
+        when the filter reaches its upper cutoff.
 
     Attributes
     ----------
@@ -510,6 +512,8 @@ class SSVEP_CCA(ClassifierMixin, BaseEstimator):
     .. versionchanged:: 1.1.0
        Use MNE Epochs object as input data instead of numpy array, fix label encoding.
     """
+
+    n_fbands = None  # Models saved before filter-bank support.
 
     def __init__(self, n_harmonics=3, freq_map=None, n_fbands=None):
         self.n_fbands = n_fbands
@@ -558,12 +562,16 @@ class SSVEP_CCA(ClassifierMixin, BaseEstimator):
         self.class_freqs_ = _infer_label_frequencies(X, y, self.classes_, self.freq_map)
         if self.n_fbands is not None:
             n_classes = len(self.classes_)
+            self.sfreq_ = X.info["sfreq"]
+            peaks = set(self.class_freqs_.values())
+            if len(peaks) != n_classes or not all(0 < f < self.sfreq_ / 2 for f in peaks):
+                raise ValueError("Expected distinct frequencies between 0 and Nyquist")
             if (
-                not isinstance(self.n_fbands, Integral)
+                isinstance(self.n_fbands, bool)
+                or not isinstance(self.n_fbands, Integral)
                 or not 1 <= self.n_fbands <= n_classes
             ):
                 raise ValueError("n_fbands must be an integer from 1 to n_classes")
-            self.sfreq_ = X.info["sfreq"]
         self.Yf = _build_sinusoidal_references(
             self.class_freqs_, self.n_harmonics, self.slen_, n_times
         )
@@ -573,7 +581,7 @@ class SSVEP_CCA(ClassifierMixin, BaseEstimator):
         check_is_fitted(
             self, ["freqs_", "classes_", "one_hot_", "slen_", "le_", "class_freqs_"]
         )
-        if getattr(self, "n_fbands", None) is None:
+        if self.n_fbands is None:
             return _cca_scores_from_trials(X, self.classes_, self.Yf)
         data = X.get_data(copy=False) if isinstance(X, BaseEpochs) else X
         peaks = list(self.class_freqs_.values())
