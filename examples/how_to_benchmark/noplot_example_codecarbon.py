@@ -295,11 +295,13 @@ ax.grid(True, alpha=0.3)
 ax.legend(loc="best")
 
 ###############################################################################
-# The result expected will be the following image, but varying depending on the
-# machine and the country used to run the example.
+# This reference run adds Braindecode's EEGNet to the four pipelines above.
+# We trained EEGNet for 10 epochs per fold with Adam (learning rate 0.000625,
+# batch size 32). Each bar shows the mean across sessions of the emissions
+# from five folds. CodeCarbon estimated CPU and RAM energy use on an Apple
+# M4 Pro and applied the French electricity mix.
 #
 # .. image:: ../../images/example_codecarbon.png
 #    :align: center
-#    :alt: carbon_example
-#
-###############################################################################
+#    :alt: EEGNet averaged 638 µg CO₂e per session on BNCI2014-001 and
+#          530 µg on Zhou2016, more than the four classical pipelines.
