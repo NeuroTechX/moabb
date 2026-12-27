@@ -66,6 +66,11 @@ def _trca_reference_S(X):
     return S
 
 
+def test_filterbank_rejects_short_trials():
+    with pytest.raises(ValueError, match="padlen"):
+        filterbank(np.ones((2, 3, 10)), 256, 0, [13, 17, 21])
+
+
 def test_trca_q_s_estim_does_not_modify_input():
     X = np.random.default_rng(0).standard_normal((4, 3, 50)) + 5.0
     X_before = X.copy()
