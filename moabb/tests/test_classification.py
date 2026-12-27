@@ -66,9 +66,13 @@ def _trca_reference_S(X):
     return S
 
 
-def test_filterbank_rejects_short_trials():
-    with pytest.raises(ValueError, match="padlen"):
-        filterbank(np.ones((2, 3, 10)), 256, 0, [13, 17, 21])
+@pytest.mark.parametrize("samples, error", [(10, "padlen"), (256, "NaN")])
+def test_filterbank_rejects_unusable_trials(samples, error):
+    trials = np.ones((2, 3, samples))
+    if samples == 256:
+        trials[0, :, 128] = np.nan
+    with pytest.raises(ValueError, match=error):
+        filterbank(trials, 256, 0, [13, 17, 21])
 
 
 def test_trca_q_s_estim_does_not_modify_input():

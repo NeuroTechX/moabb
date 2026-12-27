@@ -16,6 +16,7 @@ import scipy.signal as scp
 import yaml
 from sklearn.base import BaseEstimator, TransformerMixin
 from sklearn.pipeline import make_pipeline
+from sklearn.utils.validation import assert_all_finite
 
 from moabb.analysis.results import get_string_rep
 
@@ -493,9 +494,10 @@ def filterbank(X, sfreq, idx_fb, peaks):
     )
     if coeffs[0] == "ba":
         _, B, A = coeffs
-        if X.ndim == 2:
-            return scp.filtfilt(B, A, X, padlen=3 * (max(len(B), len(A)) - 1))
-        return scp.filtfilt(B, A, X)
-
-    _, sos = coeffs
-    return scp.sosfiltfilt(sos, X)
+        padlen = 3 * (max(len(B), len(A)) - 1) if X.ndim == 2 else None
+        filtered = scp.filtfilt(B, A, X, padlen=padlen)
+    else:
+        _, sos = coeffs
+        filtered = scp.sosfiltfilt(sos, X)
+    assert_all_finite(filtered)
+    return filtered

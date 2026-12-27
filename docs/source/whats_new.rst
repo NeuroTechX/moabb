@@ -33,6 +33,7 @@ Bugs
 ~~~~
 - Fix :class:`~moabb.pipelines.classification.SSVEP_TRCA_R` learning from the residual after removing the reference harmonics. It now maximizes power in the reference subspace. Refit saved models and recompute cached TRCA-R results.
 - Report filtering errors on short SSVEP trials. Previously the filter bank silently passed zeros or unfiltered data to the classifier. Recompute affected scores (by `Bruno Aristimunha`_).
+- Report SSVEP filter errors and nonfinite output. Previously the filter bank could pass zeros, NaNs or unfiltered data to the classifier. Recompute affected scores (by `Bruno Aristimunha`_).
 - Fix ``error_score`` being ignored when a pipeline fails during fitting: the error always stopped the whole evaluation, now the fold gets ``error_score`` and the error is logged, as documented (:gh:`1463` by `Ranjan Sharma`_).
 - Fix :class:`moabb.datasets.compound_dataset.CompoundDataset` bypassing the selected NEMAR BIDS provider and downloading the same data again from the upstream host.
 - Fix :class:`moabb.evaluations.CrossSessionEvaluation` and :class:`moabb.evaluations.CrossSubjectEvaluation` leaving the ``score_<metric>`` columns at ``NaN`` when a fold cannot be scored and the paradigm has several scorers: ``error_score`` is now assigned to every metric, as it already was to ``score`` and as the within-session and within-subject evaluations do (:gh:`1459` by `Egbertjing`_).
