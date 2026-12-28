@@ -10,13 +10,16 @@ Follow [CONTRIBUTING.md](CONTRIBUTING.md). Target `develop`. Keep one purpose pe
 3. Delete redundant work first. Reuse MOABB, MNE, scikit-learn or pyRiemann.
    Fix shared behavior once at its source. Name the caller for each new option,
    the repeated logic for each helper and the gap for each dependency.
+   For an external method, try an example with the upstream estimator first.
+   Keep it optional. Add a MOABB interface only for a concrete gap.
 4. Separate blockers (wrong result, leakage, broken API) from questions and style
    suggestions. Give a failing input and the smallest correction for each blocker.
 
 ## Make each test earn its place
 
 - Search `moabb/tests` first. Extend an existing case or parameterize shared
-  setup with `FakeDataset` or a tiny offline fixture. Keep distinct failures.
+  setup with `FakeDataset` or a tiny offline fixture. Name the defect each
+  case catches. Avoid tests that just repeat the implementation.
 - Run `python -m pytest -vv -rfEs NODEID` before and after a fix. Require the
   intended assertion to fail, then pass. Check the selected IDs and skips.
 - Use independent expectations. Forenzo LR target 1 means right per [KiltHub](https://doi.org/10.1184/R1/23677098.v1).
@@ -33,7 +36,7 @@ Follow [CONTRIBUTING.md](CONTRIBUTING.md). Target `develop`. Keep one purpose pe
 | Paradigm or splitter | Check labels and channel order in `test_paradigms.py`. Split on indices. Verify exact folds and held-out groups or time boundaries in `test_splits.py` or `test_purged_epoch_minimal.py`. |
 | Evaluation or cache | Change one setting. With that setting and a fixed seed, compare scores in the reused directory and an empty directory. Verify old results remain readable. See `test_evaluations.py`, `test_analysis.py`. |
 | Estimator | Check a non-default value, invalid input and a known numerical result in `test_classification.py` or the relevant pipeline tests. |
-| Docs or examples | Inspect rendered output with `make -C docs html-noplot`. It skips gallery execution. Run the changed example separately. |
+| Docs or examples | Run the changed example separately. Inspect rendered output with `make -C docs html-noplot`, which skips gallery execution. For comparisons, keep the test trials fixed and report exclusions, errors and abstentions. |
 
 Use `--dl-data` or `--run-slow` for relevant marked cases. Report unverified paths.
 Update the dataset summary when counts change and `docs/source/whats_new.rst` for user-visible changes.
@@ -43,10 +46,20 @@ Update the dataset summary when counts change and `docs/source/whats_new.rst` fo
 - Run `git fetch origin develop`. Read `git diff origin/develop...HEAD`, `git diff HEAD`
   and `git status --short`. Run `git diff --check origin/develop...HEAD` and
   `pre-commit run --from-ref origin/develop --to-ref HEAD`.
-- Report the reproducer, before/after results, commands, counts, skips and any
-  unreviewed files. Recheck the combined tree after updating the branch.
+- In the PR, pair each behavior claim with a reproducer, before/after results,
+  commands, counts and skips. Name unreviewed files. Keep exploratory results
+  separate from held-out evidence. Recheck the combined tree after updates.
+  For overlapping PRs use `git merge-tree --write-tree SHA1 SHA2` to find
+  conflicts before merging. Test resolved changes in a separate worktree.
+- Leave drafts to their authors. Inspect failed logs before retrying. A fork
+  awaiting permission can show only pre-commit and still exit zero from
+  `gh pr checks NUMBER --required`. Inspect the diff before starting fork CI.
+- From the reviewed checkout, run `python scripts/check_pr.py NUMBER` using a
+  trusted copy of the script and authenticated `gh`. It exits nonzero for
+  blockers or incomplete evidence. It never approves or merges.
 - Check `gh pr view NUMBER --json headRefOid,isDraft,reviewDecision,mergeStateStatus,reviews`.
-  Match `headRefOid` to `git rev-parse HEAD`. Approval can survive a push.
-  Review changes since the approving review’s `commit.oid`. Leave drafts to authors.
-- Require a current branch, independent approval and passing `gh pr checks NUMBER --required`.
-  Pin the merge with `--match-head-commit SHA`. Recheck after every push.
+  If approval survived a push, review `git diff APPROVED_SHA HEAD` using the
+  approving review's `commit.oid`. Resolve open threads with the author.
+- Require a current branch, independent approval and all required checks passing.
+  Match `git rev-parse HEAD` to the live PR and pin the merge with
+  `--match-head-commit SHA`. Recheck after every push.
