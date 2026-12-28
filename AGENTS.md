@@ -54,12 +54,13 @@ Update the dataset summary when counts change and `docs/source/whats_new.rst` fo
 - Leave drafts to their authors. Inspect failed logs before retrying. A fork
   awaiting permission can show only pre-commit and still exit zero from
   `gh pr checks NUMBER --required`. Inspect the diff before starting fork CI.
-- From the reviewed checkout, run `python scripts/check_pr.py NUMBER` using a
-  trusted copy of the script and authenticated `gh`. It exits nonzero for
-  blockers or incomplete evidence. It never approves or merges.
+- From the reviewed checkout, run `python -I /trusted/moabb/scripts/check_pr.py NUMBER`
+  with authenticated `gh`. Use the path to a trusted copy outside the PR.
+  It exits nonzero for blockers or incomplete evidence and never merges.
 - Check `gh pr view NUMBER --json headRefOid,isDraft,reviewDecision,mergeStateStatus,reviews`.
   If approval survived a push, review `git diff APPROVED_SHA HEAD` using the
   approving review's `commit.oid`. Resolve open threads with the author.
+  If you contributed a fix, leave approval to another maintainer.
 - Require a current branch, independent approval and all required checks passing.
   Match `git rev-parse HEAD` to the live PR and pin the merge with
   `--match-head-commit SHA`. Recheck after every push.

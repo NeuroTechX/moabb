@@ -11,7 +11,7 @@ query($n: Int!, $head: GitObjectID!) {
     pullRequest(number: $n) {
       state isDraft baseRefName baseRefOid headRefOid reviewDecision mergeStateStatus
       baseRef { branchProtectionRule { requiredStatusCheckContexts } }
-      latestOpinionatedReviews(last: 100) { nodes { state commit { oid } } }
+      latestOpinionatedReviews(last: 100, writersOnly: true) { nodes { state commit { oid } } }
       reviewThreads(first: 100) { nodes { isResolved } pageInfo { hasNextPage } }
     }
     object(oid: $head) { ... on Commit { statusCheckRollup { contexts(first: 100) {
@@ -86,7 +86,7 @@ if __name__ == "__main__":
     errors = list(blockers(pr, rollup["contexts"]))
     if run(["git", "merge-base", "--is-ancestor", pr["baseRefOid"], head]).returncode:
         errors.append("Fetch develop and update the branch before repeating validation")
-    if check_output(["git", "status", "--porcelain"]):
+    if check_output(["git", "status", "--porcelain", "--untracked-files=normal"]):
         errors.append("Review local changes outside the PR commit")
     if errors:
         sys.exit("\n".join(errors))
