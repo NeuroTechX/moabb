@@ -44,7 +44,7 @@ labels = np.full(len(X), "", dtype=object)
 for label, window in intervals(runs["0"], times):
     labels[window] = label
 train = labels != ""
-model = LogisticRegression(max_iter=1000).fit(X[train], labels[train])
+model = LogisticRegression(solver="newton-cholesky").fit(X[train], labels[train])
 times, X = stream(runs["1"])
 proba = model.predict_proba(X)
 commands = model.classes_[proba.argmax(1)]
