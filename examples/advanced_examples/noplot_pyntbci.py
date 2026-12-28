@@ -58,12 +58,12 @@ print("Fixed accuracy", (model.predict(test) == truth).mean())
 for method in ("bds0", "bds1"):
     stop.set_params(method=method)
     decision = np.full(len(test), -1)
-    seconds = np.full(len(test), 4.2)
-    for end in range(24, test.shape[-1] + 1, 24):
-        prediction = stop.predict(test[:, :, :end])
+    seconds = np.full(len(test), test.shape[-1] / stop.fs)
+    for i, chunk in enumerate(np.split(test, len(stop.eta_), axis=-1)):
+        prediction = stop.predict(chunk, running=True, reset=i == 0)
         new = (decision == -1) & (prediction != -1)
         decision[new] = prediction[new]
-        seconds[new] = end / 240
+        seconds[new] = (i + 1) * stop.segment_time
     accepted = decision != -1
     print(method, "coverage", accepted.mean(), "mean window (s)", seconds.mean())
     print("Correct among accepted", (decision == truth).sum(), "of", accepted.sum())
