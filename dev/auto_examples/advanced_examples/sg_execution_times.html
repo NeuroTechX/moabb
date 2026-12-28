@@ -11,10 +11,10 @@
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://moabb.neurotechx.com/docs/auto_examples/advanced_examples/sg_execution_times.html" />
 <meta property="og:site_name" content="MOABB - Mother of all BCI Benchmarks" />
-<meta property="og:description" content="13:28.504 total execution time for 17 files from auto_examples/advanced_examples:,,, Example, Time, Mem (MB),,, Time-Resolved Decoding with SlidingEstimator( plot_sliding_estimator.py), 05:02.086, ..." />
+<meta property="og:description" content="20:18.123 total execution time for 17 files from auto_examples/advanced_examples:,,, Example, Time, Mem (MB),,, Time-Resolved Decoding with SlidingEstimator( plot_sliding_estimator.py), 08:54.152, ..." />
 <meta property="og:image" content="https://moabb.neurotechx.com/docs/_static/moabb_og_card.png" />
 <meta property="og:image:alt" content="MOABB – reproducible EEG and BCI benchmarking in Python" />
-<meta name="description" content="13:28.504 total execution time for 17 files from auto_examples/advanced_examples:,,, Example, Time, Mem (MB),,, Time-Resolved Decoding with SlidingEstimator( plot_sliding_estimator.py), 05:02.086, ..." />
+<meta name="description" content="20:18.123 total execution time for 17 files from auto_examples/advanced_examples:,,, Example, Time, Mem (MB),,, Time-Resolved Decoding with SlidingEstimator( plot_sliding_estimator.py), 08:54.152, ..." />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:site" content="@NeuroTechX" />
 
@@ -36,9 +36,9 @@
     </style>
   </noscript>
   
-  <!-- Loaded before other Sphinx assets -->
-  <link href="../../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
-<link href="../../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+  
+  <link href="../../_static/styles/theme.css?digest=366ec14ee10bffa6bf17" rel=stylesheet>
+<link href="../../_static/styles/pydata-sphinx-theme.css?digest=366ec14ee10bffa6bf17" rel=stylesheet>
 
     <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=03e43079" />
     <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
@@ -49,11 +49,11 @@
     <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=6a604523" />
     <link rel="stylesheet" type="text/css" href="../../_static/css/custom.css?v=b0f9a19f" />
   
-  <!-- So that users can add custom icons -->
-  <script defer src="../../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
-  <!-- Pre-loaded scripts that we'll load fully later -->
-  <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
-<link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
+  
+  <script defer src="../../_static/scripts/fontawesome.js?digest=366ec14ee10bffa6bf17"></script>
+  
+  <link rel=preload as=script href="../../_static/scripts/bootstrap.js?digest=366ec14ee10bffa6bf17">
+<link rel=preload as=script href="../../_static/scripts/pydata-sphinx-theme.js?digest=366ec14ee10bffa6bf17">
 
     <script src="../../_static/jquery.js?v=5d32c60e"></script>
     <script src="../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
@@ -83,7 +83,7 @@
             </script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'auto_examples/advanced_examples/sg_execution_times';</script>
     <script>
-        DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
+        DOCUMENTATION_OPTIONS.theme_version = '0.26.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://moabb.neurotechx.com/dev/_static/versions.json';
         DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'dev';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
@@ -151,7 +151,8 @@
   
   
   
-  <dialog id="pst-search-dialog">
+  
+  <dialog id="pst-search-dialog" tabindex="-1">
     
 <form class="bd-search d-flex align-items-center"
       action="../../search.html"
@@ -166,7 +167,7 @@
          autocorrect="off"
          autocapitalize="off"
          spellcheck="false"/>
-  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+  <span class="search-button__kbd-shortcut" aria-hidden="true"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
 </form>
   </dialog>
 
@@ -294,10 +295,10 @@
         <div class="navbar-item navbar-persistent--container">
           
 
-<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-keyshortcuts="Control+K" data-bs-placement="bottom" data-bs-toggle="tooltip">
  <i class="fa-solid fa-magnifying-glass"></i>
  <span class="search-button__default-text">Search</span>
- <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+ <span class="search-button__kbd-shortcut" aria-hidden="true"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
 </button>
         </div>
       
@@ -310,15 +311,15 @@
     data-bs-toggle="dropdown"
     aria-haspopup="listbox"
     aria-controls="pst-version-switcher-list-2"
-    aria-label="Version switcher list"
+    aria-label="Documentation version: Choose version"
   >
-    Choose version  <!-- this text may get changed later by javascript -->
+    Choose version  <!-- this text may get changed later by JavaScript -->
     <span class="caret"></span>
   </button>
   <div id="pst-version-switcher-list-2"
     class="version-switcher__menu dropdown-menu list-group-flush py-0"
     role="listbox" aria-labelledby="pst-version-switcher-button-2">
-    <!-- dropdown will be populated by javascript on page load -->
+    <!-- dropdown will be populated by JavaScript on page load -->
   </div>
 </div></div>
       
@@ -370,10 +371,10 @@
   
     <div class="navbar-persistent--mobile">
 
-<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-keyshortcuts="Control+K" data-bs-placement="bottom" data-bs-toggle="tooltip">
  <i class="fa-solid fa-magnifying-glass"></i>
  <span class="search-button__default-text">Search</span>
- <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+ <span class="search-button__kbd-shortcut" aria-hidden="true"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
 </button>
     </div>
   
@@ -473,15 +474,15 @@
     data-bs-toggle="dropdown"
     aria-haspopup="listbox"
     aria-controls="pst-version-switcher-list-3"
-    aria-label="Version switcher list"
+    aria-label="Documentation version: Choose version"
   >
-    Choose version  <!-- this text may get changed later by javascript -->
+    Choose version  <!-- this text may get changed later by JavaScript -->
     <span class="caret"></span>
   </button>
   <div id="pst-version-switcher-list-3"
     class="version-switcher__menu dropdown-menu list-group-flush py-0"
     role="listbox" aria-labelledby="pst-version-switcher-button-3">
-    <!-- dropdown will be populated by javascript on page load -->
+    <!-- dropdown will be populated by JavaScript on page load -->
   </div>
 </div></div>
         
@@ -582,7 +583,7 @@
   
   <section id="computation-times">
 <span id="sphx-glr-auto-examples-advanced-examples-sg-execution-times"></span><h1>Computation times<a class="headerlink" href="#computation-times" title="Link to this heading">#</a></h1>
-<p><strong>13:28.504</strong> total execution time for 17 files <strong>from auto_examples/advanced_examples</strong>:</p>
+<p><strong>20:18.123</strong> total execution time for 17 files <strong>from auto_examples/advanced_examples</strong>:</p>
 <div class="docutils container">
 <style scoped>
 <link href="https://cdnjs.cloudflare.com/ajax/libs/twitter-bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet" />
@@ -604,67 +605,67 @@ $(document).ready( function () {
 </thead>
 <tbody>
 <tr class="row-even"><td><p><a class="reference internal" href="plot_sliding_estimator.html#sphx-glr-auto-examples-advanced-examples-plot-sliding-estimator-py"><span class="std std-ref">Time-Resolved Decoding with SlidingEstimator</span></a> (<code class="docutils literal notranslate"><span class="pre">plot_sliding_estimator.py</span></code>)</p></td>
-<td><p>05:02.086</p></td>
+<td><p>08:54.152</p></td>
 <td><p>0.0</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="plot_riemannian_artifact_rejection.html#sphx-glr-auto-examples-advanced-examples-plot-riemannian-artifact-rejection-py"><span class="std std-ref">Riemannian Artifact Rejection as a Pre-processing Step</span></a> (<code class="docutils literal notranslate"><span class="pre">plot_riemannian_artifact_rejection.py</span></code>)</p></td>
-<td><p>03:20.064</p></td>
+<td><p>04:43.473</p></td>
 <td><p>0.0</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="plot_euclidean_alignment.html#sphx-glr-auto-examples-advanced-examples-plot-euclidean-alignment-py"><span class="std std-ref">Euclidean Alignment for cross-subject transfer</span></a> (<code class="docutils literal notranslate"><span class="pre">plot_euclidean_alignment.py</span></code>)</p></td>
-<td><p>01:19.988</p></td>
+<td><p>01:46.396</p></td>
 <td><p>0.0</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="plot_mne_and_scikit_estimators.html#sphx-glr-auto-examples-advanced-examples-plot-mne-and-scikit-estimators-py"><span class="std std-ref">MNE Epochs-based pipelines</span></a> (<code class="docutils literal notranslate"><span class="pre">plot_mne_and_scikit_estimators.py</span></code>)</p></td>
-<td><p>01:01.878</p></td>
+<td><p>01:29.123</p></td>
 <td><p>0.0</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="plot_geometry_aware_recentering.html#sphx-glr-auto-examples-advanced-examples-plot-geometry-aware-recentering-py"><span class="std std-ref">Comparing fitted and test-batch tangent-space references</span></a> (<code class="docutils literal notranslate"><span class="pre">plot_geometry_aware_recentering.py</span></code>)</p></td>
-<td><p>00:31.623</p></td>
+<td><p>00:37.966</p></td>
 <td><p>0.0</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="plot_select_electrodes_resample.html#sphx-glr-auto-examples-advanced-examples-plot-select-electrodes-resample-py"><span class="std std-ref">Select Electrodes and Resampling</span></a> (<code class="docutils literal notranslate"><span class="pre">plot_select_electrodes_resample.py</span></code>)</p></td>
-<td><p>00:29.886</p></td>
+<td><p>00:35.726</p></td>
 <td><p>0.0</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="plot_statistical_analysis.html#sphx-glr-auto-examples-advanced-examples-plot-statistical-analysis-py"><span class="std std-ref">Statistical Analysis and Chance Level Assessment</span></a> (<code class="docutils literal notranslate"><span class="pre">plot_statistical_analysis.py</span></code>)</p></td>
-<td><p>00:29.580</p></td>
+<td><p>00:32.801</p></td>
 <td><p>0.0</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="plot_dreyer_clf_scores_vs_subj_info.html#sphx-glr-auto-examples-advanced-examples-plot-dreyer-clf-scores-vs-subj-info-py"><span class="std std-ref">Examples of analysis of a Dreyer2023 A dataset.</span></a> (<code class="docutils literal notranslate"><span class="pre">plot_dreyer_clf_scores_vs_subj_info.py</span></code>)</p></td>
-<td><p>00:19.239</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="plot_hinss2021_classification.html#sphx-glr-auto-examples-advanced-examples-plot-hinss2021-classification-py"><span class="std std-ref">Hinss2021 classification example</span></a> (<code class="docutils literal notranslate"><span class="pre">plot_hinss2021_classification.py</span></code>)</p></td>
+<td><p>00:32.669</p></td>
 <td><p>0.0</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="plot_hinss2021_classification.html#sphx-glr-auto-examples-advanced-examples-plot-hinss2021-classification-py"><span class="std std-ref">Hinss2021 classification example</span></a> (<code class="docutils literal notranslate"><span class="pre">plot_hinss2021_classification.py</span></code>)</p></td>
-<td><p>00:16.646</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="plot_dreyer_clf_scores_vs_subj_info.html#sphx-glr-auto-examples-advanced-examples-plot-dreyer-clf-scores-vs-subj-info-py"><span class="std std-ref">Examples of analysis of a Dreyer2023 A dataset.</span></a> (<code class="docutils literal notranslate"><span class="pre">plot_dreyer_clf_scores_vs_subj_info.py</span></code>)</p></td>
+<td><p>00:21.197</p></td>
 <td><p>0.0</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="plot_pseudoonline.html#sphx-glr-auto-examples-advanced-examples-plot-pseudoonline-py"><span class="std std-ref">Pseudo-Online Motor Imagery with Sliding Window</span></a> (<code class="docutils literal notranslate"><span class="pre">plot_pseudoonline.py</span></code>)</p></td>
-<td><p>00:13.362</p></td>
+<td><p>00:16.165</p></td>
 <td><p>0.0</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="plot_filterbank_csp_vs_csp.html#sphx-glr-auto-examples-advanced-examples-plot-filterbank-csp-vs-csp-py"><span class="std std-ref">FilterBank CSP versus CSP</span></a> (<code class="docutils literal notranslate"><span class="pre">plot_filterbank_csp_vs_csp.py</span></code>)</p></td>
-<td><p>00:10.296</p></td>
+<td><p>00:11.495</p></td>
 <td><p>0.0</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="plot_grid_search_withinsession.html#sphx-glr-auto-examples-advanced-examples-plot-grid-search-withinsession-py"><span class="std std-ref">GridSearch within a session</span></a> (<code class="docutils literal notranslate"><span class="pre">plot_grid_search_withinsession.py</span></code>)</p></td>
-<td><p>00:07.342</p></td>
+<td><p>00:08.907</p></td>
 <td><p>0.0</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="plot_dataset_bubbles.html#sphx-glr-auto-examples-advanced-examples-plot-dataset-bubbles-py"><span class="std std-ref">Dataset bubble plot</span></a> (<code class="docutils literal notranslate"><span class="pre">plot_dataset_bubbles.py</span></code>)</p></td>
-<td><p>00:03.030</p></td>
+<td><p>00:04.361</p></td>
 <td><p>0.0</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="plot_pre_processing_steps.html#sphx-glr-auto-examples-advanced-examples-plot-pre-processing-steps-py"><span class="std std-ref">Playing with the pre-processing steps</span></a> (<code class="docutils literal notranslate"><span class="pre">plot_pre_processing_steps.py</span></code>)</p></td>
-<td><p>00:01.658</p></td>
+<td><p>00:02.029</p></td>
 <td><p>0.0</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="plot_phmd_ml_spectrum.html#sphx-glr-auto-examples-advanced-examples-plot-phmd-ml-spectrum-py"><span class="std std-ref">Spectral analysis of the trials</span></a> (<code class="docutils literal notranslate"><span class="pre">plot_phmd_ml_spectrum.py</span></code>)</p></td>
-<td><p>00:01.201</p></td>
+<td><p>00:00.932</p></td>
 <td><p>0.0</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="plot_use_an_X_y_dataset.html#sphx-glr-auto-examples-advanced-examples-plot-use-an-x-y-dataset-py"><span class="std std-ref">Using X y data (epoched data) instead of continuous signal</span></a> (<code class="docutils literal notranslate"><span class="pre">plot_use_an_X_y_dataset.py</span></code>)</p></td>
-<td><p>00:00.624</p></td>
+<td><p>00:00.731</p></td>
 <td><p>0.0</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="noplot_mne_features_pipeline.html#sphx-glr-auto-examples-advanced-examples-noplot-mne-features-pipeline-py"><span class="std std-ref">Pipelines using the mne-features library</span></a> (<code class="docutils literal notranslate"><span class="pre">noplot_mne_features_pipeline.py</span></code>)</p></td>
@@ -704,9 +705,9 @@ $(document).ready( function () {
     </div>
   </div>
   
-  <!-- Scripts loaded after <body> so the DOM is not blocked -->
-  <script defer src="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
-<script defer src="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
+  
+  <script defer src="../../_static/scripts/bootstrap.js?digest=366ec14ee10bffa6bf17"></script>
+<script defer src="../../_static/scripts/pydata-sphinx-theme.js?digest=366ec14ee10bffa6bf17"></script>
 
   <footer class="bd-footer">
 <div class="bd-footer__inner bd-page-width">
@@ -732,7 +733,7 @@ $(document).ready( function () {
         <div class="footer-item">
 <p class="theme-version">
   <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
-  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.25.0.
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.26.0.
 </p></div>
       
     </div>

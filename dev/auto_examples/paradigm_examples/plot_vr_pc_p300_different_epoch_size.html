@@ -36,9 +36,9 @@
     </style>
   </noscript>
   
-  <!-- Loaded before other Sphinx assets -->
-  <link href="../../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
-<link href="../../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+  
+  <link href="../../_static/styles/theme.css?digest=366ec14ee10bffa6bf17" rel=stylesheet>
+<link href="../../_static/styles/pydata-sphinx-theme.css?digest=366ec14ee10bffa6bf17" rel=stylesheet>
 
     <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=03e43079" />
     <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
@@ -49,11 +49,11 @@
     <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=6a604523" />
     <link rel="stylesheet" type="text/css" href="../../_static/css/custom.css?v=b0f9a19f" />
   
-  <!-- So that users can add custom icons -->
-  <script defer src="../../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
-  <!-- Pre-loaded scripts that we'll load fully later -->
-  <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
-<link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
+  
+  <script defer src="../../_static/scripts/fontawesome.js?digest=366ec14ee10bffa6bf17"></script>
+  
+  <link rel=preload as=script href="../../_static/scripts/bootstrap.js?digest=366ec14ee10bffa6bf17">
+<link rel=preload as=script href="../../_static/scripts/pydata-sphinx-theme.js?digest=366ec14ee10bffa6bf17">
 
     <script src="../../_static/jquery.js?v=5d32c60e"></script>
     <script src="../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
@@ -83,7 +83,7 @@
             </script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'auto_examples/paradigm_examples/plot_vr_pc_p300_different_epoch_size';</script>
     <script>
-        DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
+        DOCUMENTATION_OPTIONS.theme_version = '0.26.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://moabb.neurotechx.com/dev/_static/versions.json';
         DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'dev';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
@@ -153,7 +153,8 @@
   
   
   
-  <dialog id="pst-search-dialog">
+  
+  <dialog id="pst-search-dialog" tabindex="-1">
     
 <form class="bd-search d-flex align-items-center"
       action="../../search.html"
@@ -168,7 +169,7 @@
          autocorrect="off"
          autocapitalize="off"
          spellcheck="false"/>
-  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+  <span class="search-button__kbd-shortcut" aria-hidden="true"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
 </form>
   </dialog>
 
@@ -296,10 +297,10 @@
         <div class="navbar-item navbar-persistent--container">
           
 
-<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-keyshortcuts="Control+K" data-bs-placement="bottom" data-bs-toggle="tooltip">
  <i class="fa-solid fa-magnifying-glass"></i>
  <span class="search-button__default-text">Search</span>
- <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+ <span class="search-button__kbd-shortcut" aria-hidden="true"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
 </button>
         </div>
       
@@ -312,15 +313,15 @@
     data-bs-toggle="dropdown"
     aria-haspopup="listbox"
     aria-controls="pst-version-switcher-list-2"
-    aria-label="Version switcher list"
+    aria-label="Documentation version: Choose version"
   >
-    Choose version  <!-- this text may get changed later by javascript -->
+    Choose version  <!-- this text may get changed later by JavaScript -->
     <span class="caret"></span>
   </button>
   <div id="pst-version-switcher-list-2"
     class="version-switcher__menu dropdown-menu list-group-flush py-0"
     role="listbox" aria-labelledby="pst-version-switcher-button-2">
-    <!-- dropdown will be populated by javascript on page load -->
+    <!-- dropdown will be populated by JavaScript on page load -->
   </div>
 </div></div>
       
@@ -372,10 +373,10 @@
   
     <div class="navbar-persistent--mobile">
 
-<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-keyshortcuts="Control+K" data-bs-placement="bottom" data-bs-toggle="tooltip">
  <i class="fa-solid fa-magnifying-glass"></i>
  <span class="search-button__default-text">Search</span>
- <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+ <span class="search-button__kbd-shortcut" aria-hidden="true"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
 </button>
     </div>
   
@@ -477,15 +478,15 @@
     data-bs-toggle="dropdown"
     aria-haspopup="listbox"
     aria-controls="pst-version-switcher-list-3"
-    aria-label="Version switcher list"
+    aria-label="Documentation version: Choose version"
   >
-    Choose version  <!-- this text may get changed later by javascript -->
+    Choose version  <!-- this text may get changed later by JavaScript -->
     <span class="caret"></span>
   </button>
   <div id="pst-version-switcher-list-3"
     class="version-switcher__menu dropdown-menu list-group-flush py-0"
     role="listbox" aria-labelledby="pst-version-switcher-button-3">
-    <!-- dropdown will be populated by javascript on page load -->
+    <!-- dropdown will be populated by JavaScript on page load -->
   </div>
 </div></div>
         
@@ -819,79 +820,59 @@ Retrieving 667 of 27900 manifest files (16 concurrent downloads).
 
 All selected files already exist locally.
 
-  0%|          | 0/2 [00:02&lt;?, ?it/s]
+  0%|          | 0/2 [00:03&lt;?, ?it/s]
 
 Finished downloading nm000236 v1.1.0.
-
-  0%|          | 0/2 [00:02&lt;?, ?it/s]
-
-This is nemar-py 0.4.0.
 
   0%|          | 0/2 [00:03&lt;?, ?it/s]
 
+This is nemar-py 0.4.0.
+
+  0%|          | 0/2 [00:04&lt;?, ?it/s]
+
 Preparing to download nm000236 from https://data.nemar.org/
 
-  0%|          | 0/2 [00:03&lt;?, ?it/s]
+  0%|          | 0/2 [00:04&lt;?, ?it/s]
 
 Retrieving 667 of 27900 manifest files (16 concurrent downloads).
 
-  0%|          | 0/2 [00:05&lt;?, ?it/s]
+  0%|          | 0/2 [00:06&lt;?, ?it/s]
 
 All selected files already exist locally.
 
-  0%|          | 0/2 [00:05&lt;?, ?it/s]
+  0%|          | 0/2 [00:06&lt;?, ?it/s]
 
 Finished downloading nm000236 v1.1.0.
 
-  0%|          | 0/2 [00:05&lt;?, ?it/s]
+  0%|          | 0/2 [00:06&lt;?, ?it/s]
 
 This is nemar-py 0.4.0.
 
-  0%|          | 0/2 [00:07&lt;?, ?it/s]
+  0%|          | 0/2 [00:09&lt;?, ?it/s]
 
 Preparing to download nm000236 from https://data.nemar.org/
 
-  0%|          | 0/2 [00:07&lt;?, ?it/s]
+  0%|          | 0/2 [00:09&lt;?, ?it/s]
 
 Retrieving 667 of 27900 manifest files (16 concurrent downloads).
 
-  0%|          | 0/2 [00:09&lt;?, ?it/s]
+  0%|          | 0/2 [00:11&lt;?, ?it/s]
 
 All selected files already exist locally.
 
-  0%|          | 0/2 [00:09&lt;?, ?it/s]
+  0%|          | 0/2 [00:11&lt;?, ?it/s]
 
 Finished downloading nm000236 v1.1.0.
 
-  0%|          | 0/2 [00:09&lt;?, ?it/s]
+  0%|          | 0/2 [00:11&lt;?, ?it/s]
 
 This is nemar-py 0.4.0.
 
-  0%|          | 0/2 [00:10&lt;?, ?it/s]
+  0%|          | 0/2 [00:13&lt;?, ?it/s]
 
 Preparing to download nm000236 from https://data.nemar.org/
 
-  0%|          | 0/2 [00:10&lt;?, ?it/s]
-
-Retrieving 667 of 27900 manifest files (16 concurrent downloads).
-
-  0%|          | 0/2 [00:12&lt;?, ?it/s]
-
-All selected files already exist locally.
-
-  0%|          | 0/2 [00:12&lt;?, ?it/s]
-
-Finished downloading nm000236 v1.1.0.
-
-  0%|          | 0/2 [00:12&lt;?, ?it/s]
-
-This is nemar-py 0.4.0.
-
-  0%|          | 0/2 [00:14&lt;?, ?it/s]
-
-Preparing to download nm000236 from https://data.nemar.org/
-
-  0%|          | 0/2 [00:14&lt;?, ?it/s]
+  0%|          | 0/2 [00:13&lt;?, ?it/s]
 
 Retrieving 667 of 27900 manifest files (16 concurrent downloads).
 
@@ -907,72 +888,52 @@ Finished downloading nm000236 v1.1.0.
 
 This is nemar-py 0.4.0.
 
-  0%|          | 0/2 [00:17&lt;?, ?it/s]
+  0%|          | 0/2 [00:18&lt;?, ?it/s]
 
 Preparing to download nm000236 from https://data.nemar.org/
 
-  0%|          | 0/2 [00:17&lt;?, ?it/s]
+  0%|          | 0/2 [00:18&lt;?, ?it/s]
 
 Retrieving 667 of 27900 manifest files (16 concurrent downloads).
-
-  0%|          | 0/2 [00:19&lt;?, ?it/s]
-
-All selected files already exist locally.
-
-  0%|          | 0/2 [00:19&lt;?, ?it/s]
-
-Finished downloading nm000236 v1.1.0.
-
-  0%|          | 0/2 [00:19&lt;?, ?it/s]subject 1, PC, tmax 0.2
-
-
-This is nemar-py 0.4.0.
 
   0%|          | 0/2 [00:21&lt;?, ?it/s]
 
-Preparing to download nm000236 from https://data.nemar.org/
+All selected files already exist locally.
 
   0%|          | 0/2 [00:21&lt;?, ?it/s]
 
-Retrieving 667 of 27900 manifest files (16 concurrent downloads).
-
-  0%|          | 0/2 [00:23&lt;?, ?it/s]
-
-All selected files already exist locally.
-
-  0%|          | 0/2 [00:23&lt;?, ?it/s]
-
 Finished downloading nm000236 v1.1.0.
 
-  0%|          | 0/2 [00:23&lt;?, ?it/s]
+  0%|          | 0/2 [00:21&lt;?, ?it/s]
 
 This is nemar-py 0.4.0.
 
-  0%|          | 0/2 [00:25&lt;?, ?it/s]
+  0%|          | 0/2 [00:22&lt;?, ?it/s]
 
 Preparing to download nm000236 from https://data.nemar.org/
 
-  0%|          | 0/2 [00:25&lt;?, ?it/s]
+  0%|          | 0/2 [00:22&lt;?, ?it/s]
 
 Retrieving 667 of 27900 manifest files (16 concurrent downloads).
 
-  0%|          | 0/2 [00:26&lt;?, ?it/s]
+  0%|          | 0/2 [00:25&lt;?, ?it/s]
 
 All selected files already exist locally.
 
-  0%|          | 0/2 [00:26&lt;?, ?it/s]
+  0%|          | 0/2 [00:25&lt;?, ?it/s]
 
 Finished downloading nm000236 v1.1.0.
 
-  0%|          | 0/2 [00:26&lt;?, ?it/s]
+  0%|          | 0/2 [00:25&lt;?, ?it/s]subject 1, PC, tmax 0.2
+
 
 This is nemar-py 0.4.0.
 
-  0%|          | 0/2 [00:28&lt;?, ?it/s]
+  0%|          | 0/2 [00:27&lt;?, ?it/s]
 
 Preparing to download nm000236 from https://data.nemar.org/
 
-  0%|          | 0/2 [00:28&lt;?, ?it/s]
+  0%|          | 0/2 [00:27&lt;?, ?it/s]
 
 Retrieving 667 of 27900 manifest files (16 concurrent downloads).
 
@@ -1008,288 +969,328 @@ Finished downloading nm000236 v1.1.0.
 
 This is nemar-py 0.4.0.
 
-  0%|          | 0/2 [00:35&lt;?, ?it/s]
+  0%|          | 0/2 [00:36&lt;?, ?it/s]
 
 Preparing to download nm000236 from https://data.nemar.org/
 
-  0%|          | 0/2 [00:35&lt;?, ?it/s]
+  0%|          | 0/2 [00:36&lt;?, ?it/s]
 
 Retrieving 667 of 27900 manifest files (16 concurrent downloads).
 
-  0%|          | 0/2 [00:37&lt;?, ?it/s]
+  0%|          | 0/2 [00:39&lt;?, ?it/s]
 
 All selected files already exist locally.
 
-  0%|          | 0/2 [00:37&lt;?, ?it/s]
+  0%|          | 0/2 [00:39&lt;?, ?it/s]
 
 Finished downloading nm000236 v1.1.0.
 
-  0%|          | 0/2 [00:37&lt;?, ?it/s]
+  0%|          | 0/2 [00:39&lt;?, ?it/s]
 
 This is nemar-py 0.4.0.
 
-  0%|          | 0/2 [00:38&lt;?, ?it/s]
+  0%|          | 0/2 [00:40&lt;?, ?it/s]
 
 Preparing to download nm000236 from https://data.nemar.org/
 
-  0%|          | 0/2 [00:38&lt;?, ?it/s]
+  0%|          | 0/2 [00:40&lt;?, ?it/s]
 
 Retrieving 667 of 27900 manifest files (16 concurrent downloads).
 
-  0%|          | 0/2 [00:41&lt;?, ?it/s]
+  0%|          | 0/2 [00:43&lt;?, ?it/s]
 
 All selected files already exist locally.
 
-  0%|          | 0/2 [00:41&lt;?, ?it/s]
+  0%|          | 0/2 [00:43&lt;?, ?it/s]
 
 Finished downloading nm000236 v1.1.0.
 
-  0%|          | 0/2 [00:41&lt;?, ?it/s]
- 50%|█████     | 1/2 [00:42&lt;00:42, 42.80s/it]subject 2, VR, tmax 0.2
-
+  0%|          | 0/2 [00:43&lt;?, ?it/s]
 
 This is nemar-py 0.4.0.
 
- 50%|█████     | 1/2 [00:42&lt;00:42, 42.80s/it]
+  0%|          | 0/2 [00:45&lt;?, ?it/s]
 
 Preparing to download nm000236 from https://data.nemar.org/
 
- 50%|█████     | 1/2 [00:42&lt;00:42, 42.80s/it]
+  0%|          | 0/2 [00:45&lt;?, ?it/s]
 
 Retrieving 667 of 27900 manifest files (16 concurrent downloads).
 
- 50%|█████     | 1/2 [00:45&lt;00:42, 42.80s/it]
+  0%|          | 0/2 [00:47&lt;?, ?it/s]
 
 All selected files already exist locally.
 
- 50%|█████     | 1/2 [00:45&lt;00:42, 42.80s/it]
+  0%|          | 0/2 [00:47&lt;?, ?it/s]
 
 Finished downloading nm000236 v1.1.0.
 
- 50%|█████     | 1/2 [00:45&lt;00:42, 42.80s/it]
+  0%|          | 0/2 [00:47&lt;?, ?it/s]
 
 This is nemar-py 0.4.0.
 
- 50%|█████     | 1/2 [00:46&lt;00:42, 42.80s/it]
+  0%|          | 0/2 [00:49&lt;?, ?it/s]
 
 Preparing to download nm000236 from https://data.nemar.org/
 
- 50%|█████     | 1/2 [00:46&lt;00:42, 42.80s/it]
+  0%|          | 0/2 [00:49&lt;?, ?it/s]
 
 Retrieving 667 of 27900 manifest files (16 concurrent downloads).
 
- 50%|█████     | 1/2 [00:48&lt;00:42, 42.80s/it]
+  0%|          | 0/2 [00:52&lt;?, ?it/s]
 
 All selected files already exist locally.
 
- 50%|█████     | 1/2 [00:48&lt;00:42, 42.80s/it]
+  0%|          | 0/2 [00:52&lt;?, ?it/s]
 
 Finished downloading nm000236 v1.1.0.
 
- 50%|█████     | 1/2 [00:48&lt;00:42, 42.80s/it]
-
-This is nemar-py 0.4.0.
-
- 50%|█████     | 1/2 [00:49&lt;00:42, 42.80s/it]
-
-Preparing to download nm000236 from https://data.nemar.org/
-
- 50%|█████     | 1/2 [00:49&lt;00:42, 42.80s/it]
-
-Retrieving 667 of 27900 manifest files (16 concurrent downloads).
-
- 50%|█████     | 1/2 [00:53&lt;00:42, 42.80s/it]
-
-All selected files already exist locally.
-
- 50%|█████     | 1/2 [00:53&lt;00:42, 42.80s/it]
-
-Finished downloading nm000236 v1.1.0.
-
- 50%|█████     | 1/2 [00:53&lt;00:42, 42.80s/it]
-
-This is nemar-py 0.4.0.
-
- 50%|█████     | 1/2 [00:54&lt;00:42, 42.80s/it]
-
-Preparing to download nm000236 from https://data.nemar.org/
-
- 50%|█████     | 1/2 [00:54&lt;00:42, 42.80s/it]
-
-Retrieving 667 of 27900 manifest files (16 concurrent downloads).
-
- 50%|█████     | 1/2 [00:56&lt;00:42, 42.80s/it]
-
-All selected files already exist locally.
-
- 50%|█████     | 1/2 [00:56&lt;00:42, 42.80s/it]
-
-Finished downloading nm000236 v1.1.0.
-
- 50%|█████     | 1/2 [00:56&lt;00:42, 42.80s/it]
-
-This is nemar-py 0.4.0.
-
- 50%|█████     | 1/2 [00:57&lt;00:42, 42.80s/it]
-
-Preparing to download nm000236 from https://data.nemar.org/
-
- 50%|█████     | 1/2 [00:57&lt;00:42, 42.80s/it]
-
-Retrieving 667 of 27900 manifest files (16 concurrent downloads).
-
- 50%|█████     | 1/2 [01:00&lt;00:42, 42.80s/it]
-
-All selected files already exist locally.
-
- 50%|█████     | 1/2 [01:00&lt;00:42, 42.80s/it]
-
-Finished downloading nm000236 v1.1.0.
-
- 50%|█████     | 1/2 [01:00&lt;00:42, 42.80s/it]
-
-This is nemar-py 0.4.0.
-
- 50%|█████     | 1/2 [01:01&lt;00:42, 42.80s/it]
-
-Preparing to download nm000236 from https://data.nemar.org/
-
- 50%|█████     | 1/2 [01:01&lt;00:42, 42.80s/it]
-
-Retrieving 667 of 27900 manifest files (16 concurrent downloads).
-
- 50%|█████     | 1/2 [01:03&lt;00:42, 42.80s/it]
-
-All selected files already exist locally.
-
- 50%|█████     | 1/2 [01:03&lt;00:42, 42.80s/it]
-
-Finished downloading nm000236 v1.1.0.
-
- 50%|█████     | 1/2 [01:03&lt;00:42, 42.80s/it]subject 2, PC, tmax 0.2
+  0%|          | 0/2 [00:52&lt;?, ?it/s]
+ 50%|█████     | 1/2 [00:54&lt;00:54, 54.67s/it]subject 2, VR, tmax 0.2
 
 
 This is nemar-py 0.4.0.
 
- 50%|█████     | 1/2 [01:05&lt;00:42, 42.80s/it]
+ 50%|█████     | 1/2 [00:54&lt;00:54, 54.67s/it]
 
 Preparing to download nm000236 from https://data.nemar.org/
 
- 50%|█████     | 1/2 [01:05&lt;00:42, 42.80s/it]
+ 50%|█████     | 1/2 [00:54&lt;00:54, 54.67s/it]
 
 Retrieving 667 of 27900 manifest files (16 concurrent downloads).
 
- 50%|█████     | 1/2 [01:07&lt;00:42, 42.80s/it]
+ 50%|█████     | 1/2 [00:58&lt;00:54, 54.67s/it]
 
 All selected files already exist locally.
 
- 50%|█████     | 1/2 [01:07&lt;00:42, 42.80s/it]
+ 50%|█████     | 1/2 [00:58&lt;00:54, 54.67s/it]
 
 Finished downloading nm000236 v1.1.0.
 
- 50%|█████     | 1/2 [01:07&lt;00:42, 42.80s/it]
+ 50%|█████     | 1/2 [00:58&lt;00:54, 54.67s/it]
 
 This is nemar-py 0.4.0.
 
- 50%|█████     | 1/2 [01:08&lt;00:42, 42.80s/it]
+ 50%|█████     | 1/2 [01:00&lt;00:54, 54.67s/it]
 
 Preparing to download nm000236 from https://data.nemar.org/
 
- 50%|█████     | 1/2 [01:08&lt;00:42, 42.80s/it]
+ 50%|█████     | 1/2 [01:00&lt;00:54, 54.67s/it]
 
 Retrieving 667 of 27900 manifest files (16 concurrent downloads).
 
- 50%|█████     | 1/2 [01:10&lt;00:42, 42.80s/it]
+ 50%|█████     | 1/2 [01:02&lt;00:54, 54.67s/it]
 
 All selected files already exist locally.
 
- 50%|█████     | 1/2 [01:10&lt;00:42, 42.80s/it]
+ 50%|█████     | 1/2 [01:02&lt;00:54, 54.67s/it]
 
 Finished downloading nm000236 v1.1.0.
 
- 50%|█████     | 1/2 [01:10&lt;00:42, 42.80s/it]
+ 50%|█████     | 1/2 [01:02&lt;00:54, 54.67s/it]
 
 This is nemar-py 0.4.0.
 
- 50%|█████     | 1/2 [01:12&lt;00:42, 42.80s/it]
+ 50%|█████     | 1/2 [01:05&lt;00:54, 54.67s/it]
 
 Preparing to download nm000236 from https://data.nemar.org/
 
- 50%|█████     | 1/2 [01:12&lt;00:42, 42.80s/it]
+ 50%|█████     | 1/2 [01:05&lt;00:54, 54.67s/it]
 
 Retrieving 667 of 27900 manifest files (16 concurrent downloads).
 
- 50%|█████     | 1/2 [01:14&lt;00:42, 42.80s/it]
+ 50%|█████     | 1/2 [01:07&lt;00:54, 54.67s/it]
 
 All selected files already exist locally.
 
- 50%|█████     | 1/2 [01:14&lt;00:42, 42.80s/it]
+ 50%|█████     | 1/2 [01:07&lt;00:54, 54.67s/it]
 
 Finished downloading nm000236 v1.1.0.
 
- 50%|█████     | 1/2 [01:14&lt;00:42, 42.80s/it]
+ 50%|█████     | 1/2 [01:07&lt;00:54, 54.67s/it]
 
 This is nemar-py 0.4.0.
 
- 50%|█████     | 1/2 [01:15&lt;00:42, 42.80s/it]
+ 50%|█████     | 1/2 [01:08&lt;00:54, 54.67s/it]
 
 Preparing to download nm000236 from https://data.nemar.org/
 
- 50%|█████     | 1/2 [01:15&lt;00:42, 42.80s/it]
+ 50%|█████     | 1/2 [01:08&lt;00:54, 54.67s/it]
 
 Retrieving 667 of 27900 manifest files (16 concurrent downloads).
 
- 50%|█████     | 1/2 [01:17&lt;00:42, 42.80s/it]
+ 50%|█████     | 1/2 [01:11&lt;00:54, 54.67s/it]
 
 All selected files already exist locally.
 
- 50%|█████     | 1/2 [01:17&lt;00:42, 42.80s/it]
+ 50%|█████     | 1/2 [01:11&lt;00:54, 54.67s/it]
 
 Finished downloading nm000236 v1.1.0.
 
- 50%|█████     | 1/2 [01:17&lt;00:42, 42.80s/it]
+ 50%|█████     | 1/2 [01:11&lt;00:54, 54.67s/it]
 
 This is nemar-py 0.4.0.
 
- 50%|█████     | 1/2 [01:19&lt;00:42, 42.80s/it]
+ 50%|█████     | 1/2 [01:14&lt;00:54, 54.67s/it]
 
 Preparing to download nm000236 from https://data.nemar.org/
 
- 50%|█████     | 1/2 [01:19&lt;00:42, 42.80s/it]
+ 50%|█████     | 1/2 [01:14&lt;00:54, 54.67s/it]
 
 Retrieving 667 of 27900 manifest files (16 concurrent downloads).
 
- 50%|█████     | 1/2 [01:22&lt;00:42, 42.80s/it]
+ 50%|█████     | 1/2 [01:17&lt;00:54, 54.67s/it]
 
 All selected files already exist locally.
 
- 50%|█████     | 1/2 [01:22&lt;00:42, 42.80s/it]
+ 50%|█████     | 1/2 [01:17&lt;00:54, 54.67s/it]
 
 Finished downloading nm000236 v1.1.0.
 
- 50%|█████     | 1/2 [01:22&lt;00:42, 42.80s/it]
+ 50%|█████     | 1/2 [01:17&lt;00:54, 54.67s/it]
 
 This is nemar-py 0.4.0.
 
- 50%|█████     | 1/2 [01:23&lt;00:42, 42.80s/it]
+ 50%|█████     | 1/2 [01:19&lt;00:54, 54.67s/it]
 
 Preparing to download nm000236 from https://data.nemar.org/
 
- 50%|█████     | 1/2 [01:23&lt;00:42, 42.80s/it]
+ 50%|█████     | 1/2 [01:19&lt;00:54, 54.67s/it]
 
 Retrieving 667 of 27900 manifest files (16 concurrent downloads).
 
- 50%|█████     | 1/2 [01:25&lt;00:42, 42.80s/it]
+ 50%|█████     | 1/2 [01:21&lt;00:54, 54.67s/it]
 
 All selected files already exist locally.
 
- 50%|█████     | 1/2 [01:25&lt;00:42, 42.80s/it]
+ 50%|█████     | 1/2 [01:21&lt;00:54, 54.67s/it]
 
 Finished downloading nm000236 v1.1.0.
 
- 50%|█████     | 1/2 [01:25&lt;00:42, 42.80s/it]
-100%|██████████| 2/2 [01:27&lt;00:00, 43.73s/it]
-100%|██████████| 2/2 [01:27&lt;00:00, 43.59s/it]
+ 50%|█████     | 1/2 [01:21&lt;00:54, 54.67s/it]subject 2, PC, tmax 0.2
+
+
+This is nemar-py 0.4.0.
+
+ 50%|█████     | 1/2 [01:24&lt;00:54, 54.67s/it]
+
+Preparing to download nm000236 from https://data.nemar.org/
+
+ 50%|█████     | 1/2 [01:24&lt;00:54, 54.67s/it]
+
+Retrieving 667 of 27900 manifest files (16 concurrent downloads).
+
+ 50%|█████     | 1/2 [01:26&lt;00:54, 54.67s/it]
+
+All selected files already exist locally.
+
+ 50%|█████     | 1/2 [01:26&lt;00:54, 54.67s/it]
+
+Finished downloading nm000236 v1.1.0.
+
+ 50%|█████     | 1/2 [01:26&lt;00:54, 54.67s/it]
+
+This is nemar-py 0.4.0.
+
+ 50%|█████     | 1/2 [01:27&lt;00:54, 54.67s/it]
+
+Preparing to download nm000236 from https://data.nemar.org/
+
+ 50%|█████     | 1/2 [01:27&lt;00:54, 54.67s/it]
+
+Retrieving 667 of 27900 manifest files (16 concurrent downloads).
+
+ 50%|█████     | 1/2 [01:29&lt;00:54, 54.67s/it]
+
+All selected files already exist locally.
+
+ 50%|█████     | 1/2 [01:29&lt;00:54, 54.67s/it]
+
+Finished downloading nm000236 v1.1.0.
+
+ 50%|█████     | 1/2 [01:29&lt;00:54, 54.67s/it]
+
+This is nemar-py 0.4.0.
+
+ 50%|█████     | 1/2 [01:32&lt;00:54, 54.67s/it]
+
+Preparing to download nm000236 from https://data.nemar.org/
+
+ 50%|█████     | 1/2 [01:32&lt;00:54, 54.67s/it]
+
+Retrieving 667 of 27900 manifest files (16 concurrent downloads).
+
+ 50%|█████     | 1/2 [01:34&lt;00:54, 54.67s/it]
+
+All selected files already exist locally.
+
+ 50%|█████     | 1/2 [01:34&lt;00:54, 54.67s/it]
+
+Finished downloading nm000236 v1.1.0.
+
+ 50%|█████     | 1/2 [01:34&lt;00:54, 54.67s/it]
+
+This is nemar-py 0.4.0.
+
+ 50%|█████     | 1/2 [01:36&lt;00:54, 54.67s/it]
+
+Preparing to download nm000236 from https://data.nemar.org/
+
+ 50%|█████     | 1/2 [01:36&lt;00:54, 54.67s/it]
+
+Retrieving 667 of 27900 manifest files (16 concurrent downloads).
+
+ 50%|█████     | 1/2 [01:38&lt;00:54, 54.67s/it]
+
+All selected files already exist locally.
+
+ 50%|█████     | 1/2 [01:38&lt;00:54, 54.67s/it]
+
+Finished downloading nm000236 v1.1.0.
+
+ 50%|█████     | 1/2 [01:38&lt;00:54, 54.67s/it]
+
+This is nemar-py 0.4.0.
+
+ 50%|█████     | 1/2 [01:41&lt;00:54, 54.67s/it]
+
+Preparing to download nm000236 from https://data.nemar.org/
+
+ 50%|█████     | 1/2 [01:41&lt;00:54, 54.67s/it]
+
+Retrieving 667 of 27900 manifest files (16 concurrent downloads).
+
+ 50%|█████     | 1/2 [01:45&lt;00:54, 54.67s/it]
+
+All selected files already exist locally.
+
+ 50%|█████     | 1/2 [01:45&lt;00:54, 54.67s/it]
+
+Finished downloading nm000236 v1.1.0.
+
+ 50%|█████     | 1/2 [01:45&lt;00:54, 54.67s/it]
+
+This is nemar-py 0.4.0.
+
+ 50%|█████     | 1/2 [01:46&lt;00:54, 54.67s/it]
+
+Preparing to download nm000236 from https://data.nemar.org/
+
+ 50%|█████     | 1/2 [01:46&lt;00:54, 54.67s/it]
+
+Retrieving 667 of 27900 manifest files (16 concurrent downloads).
+
+ 50%|█████     | 1/2 [01:49&lt;00:54, 54.67s/it]
+
+All selected files already exist locally.
+
+ 50%|█████     | 1/2 [01:49&lt;00:54, 54.67s/it]
+
+Finished downloading nm000236 v1.1.0.
+
+ 50%|█████     | 1/2 [01:49&lt;00:54, 54.67s/it]
+100%|██████████| 2/2 [01:51&lt;00:00, 56.15s/it]
+100%|██████████| 2/2 [01:51&lt;00:00, 55.93s/it]
 
   0%|          | 0/2 [00:00&lt;?, ?it/s]subject 1, VR, tmax 1.0
 
@@ -1336,63 +1337,43 @@ Finished downloading nm000236 v1.1.0.
 
 This is nemar-py 0.4.0.
 
-  0%|          | 0/2 [00:06&lt;?, ?it/s]
+  0%|          | 0/2 [00:08&lt;?, ?it/s]
 
 Preparing to download nm000236 from https://data.nemar.org/
 
-  0%|          | 0/2 [00:06&lt;?, ?it/s]
+  0%|          | 0/2 [00:08&lt;?, ?it/s]
 
 Retrieving 667 of 27900 manifest files (16 concurrent downloads).
-
-  0%|          | 0/2 [00:09&lt;?, ?it/s]
-
-All selected files already exist locally.
-
-  0%|          | 0/2 [00:09&lt;?, ?it/s]
-
-Finished downloading nm000236 v1.1.0.
-
-  0%|          | 0/2 [00:09&lt;?, ?it/s]
-
-This is nemar-py 0.4.0.
 
   0%|          | 0/2 [00:10&lt;?, ?it/s]
 
-Preparing to download nm000236 from https://data.nemar.org/
+All selected files already exist locally.
 
   0%|          | 0/2 [00:10&lt;?, ?it/s]
 
-Retrieving 667 of 27900 manifest files (16 concurrent downloads).
-
-  0%|          | 0/2 [00:12&lt;?, ?it/s]
-
-All selected files already exist locally.
-
-  0%|          | 0/2 [00:12&lt;?, ?it/s]
-
 Finished downloading nm000236 v1.1.0.
 
-  0%|          | 0/2 [00:12&lt;?, ?it/s]
+  0%|          | 0/2 [00:10&lt;?, ?it/s]
 
 This is nemar-py 0.4.0.
 
-  0%|          | 0/2 [00:13&lt;?, ?it/s]
+  0%|          | 0/2 [00:11&lt;?, ?it/s]
 
 Preparing to download nm000236 from https://data.nemar.org/
 
-  0%|          | 0/2 [00:13&lt;?, ?it/s]
+  0%|          | 0/2 [00:11&lt;?, ?it/s]
 
 Retrieving 667 of 27900 manifest files (16 concurrent downloads).
 
-  0%|          | 0/2 [00:15&lt;?, ?it/s]
+  0%|          | 0/2 [00:13&lt;?, ?it/s]
 
 All selected files already exist locally.
 
-  0%|          | 0/2 [00:15&lt;?, ?it/s]
+  0%|          | 0/2 [00:13&lt;?, ?it/s]
 
 Finished downloading nm000236 v1.1.0.
 
-  0%|          | 0/2 [00:15&lt;?, ?it/s]
+  0%|          | 0/2 [00:13&lt;?, ?it/s]
 
 This is nemar-py 0.4.0.
 
@@ -1404,56 +1385,56 @@ Preparing to download nm000236 from https://data.nemar.org/
 
 Retrieving 667 of 27900 manifest files (16 concurrent downloads).
 
-  0%|          | 0/2 [00:19&lt;?, ?it/s]
+  0%|          | 0/2 [00:18&lt;?, ?it/s]
 
 All selected files already exist locally.
 
-  0%|          | 0/2 [00:19&lt;?, ?it/s]
+  0%|          | 0/2 [00:18&lt;?, ?it/s]
 
 Finished downloading nm000236 v1.1.0.
 
-  0%|          | 0/2 [00:19&lt;?, ?it/s]subject 1, PC, tmax 1.0
+  0%|          | 0/2 [00:18&lt;?, ?it/s]
+
+This is nemar-py 0.4.0.
+
+  0%|          | 0/2 [00:20&lt;?, ?it/s]
+
+Preparing to download nm000236 from https://data.nemar.org/
+
+  0%|          | 0/2 [00:20&lt;?, ?it/s]
+
+Retrieving 667 of 27900 manifest files (16 concurrent downloads).
+
+  0%|          | 0/2 [00:22&lt;?, ?it/s]
+
+All selected files already exist locally.
+
+  0%|          | 0/2 [00:22&lt;?, ?it/s]
+
+Finished downloading nm000236 v1.1.0.
+
+  0%|          | 0/2 [00:22&lt;?, ?it/s]subject 1, PC, tmax 1.0
 
 
 This is nemar-py 0.4.0.
 
-  0%|          | 0/2 [00:21&lt;?, ?it/s]
+  0%|          | 0/2 [00:25&lt;?, ?it/s]
 
 Preparing to download nm000236 from https://data.nemar.org/
 
-  0%|          | 0/2 [00:21&lt;?, ?it/s]
+  0%|          | 0/2 [00:25&lt;?, ?it/s]
 
 Retrieving 667 of 27900 manifest files (16 concurrent downloads).
 
-  0%|          | 0/2 [00:23&lt;?, ?it/s]
+  0%|          | 0/2 [00:27&lt;?, ?it/s]
 
 All selected files already exist locally.
 
-  0%|          | 0/2 [00:23&lt;?, ?it/s]
+  0%|          | 0/2 [00:27&lt;?, ?it/s]
 
 Finished downloading nm000236 v1.1.0.
 
-  0%|          | 0/2 [00:23&lt;?, ?it/s]
-
-This is nemar-py 0.4.0.
-
-  0%|          | 0/2 [00:24&lt;?, ?it/s]
-
-Preparing to download nm000236 from https://data.nemar.org/
-
-  0%|          | 0/2 [00:24&lt;?, ?it/s]
-
-Retrieving 667 of 27900 manifest files (16 concurrent downloads).
-
-  0%|          | 0/2 [00:26&lt;?, ?it/s]
-
-All selected files already exist locally.
-
-  0%|          | 0/2 [00:26&lt;?, ?it/s]
-
-Finished downloading nm000236 v1.1.0.
-
-  0%|          | 0/2 [00:26&lt;?, ?it/s]
+  0%|          | 0/2 [00:27&lt;?, ?it/s]
 
 This is nemar-py 0.4.0.
 
@@ -1465,55 +1446,35 @@ Preparing to download nm000236 from https://data.nemar.org/
 
 Retrieving 667 of 27900 manifest files (16 concurrent downloads).
 
-  0%|          | 0/2 [00:30&lt;?, ?it/s]
+  0%|          | 0/2 [00:32&lt;?, ?it/s]
 
 All selected files already exist locally.
 
-  0%|          | 0/2 [00:30&lt;?, ?it/s]
+  0%|          | 0/2 [00:32&lt;?, ?it/s]
 
 Finished downloading nm000236 v1.1.0.
 
-  0%|          | 0/2 [00:30&lt;?, ?it/s]
+  0%|          | 0/2 [00:32&lt;?, ?it/s]
 
 This is nemar-py 0.4.0.
 
-  0%|          | 0/2 [00:31&lt;?, ?it/s]
+  0%|          | 0/2 [00:34&lt;?, ?it/s]
 
 Preparing to download nm000236 from https://data.nemar.org/
 
-  0%|          | 0/2 [00:31&lt;?, ?it/s]
+  0%|          | 0/2 [00:34&lt;?, ?it/s]
 
 Retrieving 667 of 27900 manifest files (16 concurrent downloads).
 
-  0%|          | 0/2 [00:33&lt;?, ?it/s]
+  0%|          | 0/2 [00:37&lt;?, ?it/s]
 
 All selected files already exist locally.
 
-  0%|          | 0/2 [00:33&lt;?, ?it/s]
+  0%|          | 0/2 [00:37&lt;?, ?it/s]
 
 Finished downloading nm000236 v1.1.0.
 
-  0%|          | 0/2 [00:33&lt;?, ?it/s]
-
-This is nemar-py 0.4.0.
-
-  0%|          | 0/2 [00:35&lt;?, ?it/s]
-
-Preparing to download nm000236 from https://data.nemar.org/
-
-  0%|          | 0/2 [00:35&lt;?, ?it/s]
-
-Retrieving 667 of 27900 manifest files (16 concurrent downloads).
-
-  0%|          | 0/2 [00:38&lt;?, ?it/s]
-
-All selected files already exist locally.
-
-  0%|          | 0/2 [00:38&lt;?, ?it/s]
-
-Finished downloading nm000236 v1.1.0.
-
-  0%|          | 0/2 [00:38&lt;?, ?it/s]
+  0%|          | 0/2 [00:37&lt;?, ?it/s]
 
 This is nemar-py 0.4.0.
 
@@ -1525,260 +1486,300 @@ Preparing to download nm000236 from https://data.nemar.org/
 
 Retrieving 667 of 27900 manifest files (16 concurrent downloads).
 
-  0%|          | 0/2 [00:41&lt;?, ?it/s]
+  0%|          | 0/2 [00:42&lt;?, ?it/s]
 
 All selected files already exist locally.
 
-  0%|          | 0/2 [00:41&lt;?, ?it/s]
+  0%|          | 0/2 [00:42&lt;?, ?it/s]
 
 Finished downloading nm000236 v1.1.0.
 
-  0%|          | 0/2 [00:41&lt;?, ?it/s]
- 50%|█████     | 1/2 [00:43&lt;00:43, 43.56s/it]subject 2, VR, tmax 1.0
+  0%|          | 0/2 [00:42&lt;?, ?it/s]
+
+This is nemar-py 0.4.0.
+
+  0%|          | 0/2 [00:44&lt;?, ?it/s]
+
+Preparing to download nm000236 from https://data.nemar.org/
+
+  0%|          | 0/2 [00:44&lt;?, ?it/s]
+
+Retrieving 667 of 27900 manifest files (16 concurrent downloads).
+
+  0%|          | 0/2 [00:46&lt;?, ?it/s]
+
+All selected files already exist locally.
+
+  0%|          | 0/2 [00:46&lt;?, ?it/s]
+
+Finished downloading nm000236 v1.1.0.
+
+  0%|          | 0/2 [00:46&lt;?, ?it/s]
+
+This is nemar-py 0.4.0.
+
+  0%|          | 0/2 [00:48&lt;?, ?it/s]
+
+Preparing to download nm000236 from https://data.nemar.org/
+
+  0%|          | 0/2 [00:48&lt;?, ?it/s]
+
+Retrieving 667 of 27900 manifest files (16 concurrent downloads).
+
+  0%|          | 0/2 [00:50&lt;?, ?it/s]
+
+All selected files already exist locally.
+
+  0%|          | 0/2 [00:50&lt;?, ?it/s]
+
+Finished downloading nm000236 v1.1.0.
+
+  0%|          | 0/2 [00:50&lt;?, ?it/s]
+ 50%|█████     | 1/2 [00:52&lt;00:52, 52.51s/it]subject 2, VR, tmax 1.0
 
 
 This is nemar-py 0.4.0.
 
- 50%|█████     | 1/2 [00:43&lt;00:43, 43.56s/it]
+ 50%|█████     | 1/2 [00:52&lt;00:52, 52.51s/it]
 
 Preparing to download nm000236 from https://data.nemar.org/
 
- 50%|█████     | 1/2 [00:43&lt;00:43, 43.56s/it]
+ 50%|█████     | 1/2 [00:52&lt;00:52, 52.51s/it]
 
 Retrieving 667 of 27900 manifest files (16 concurrent downloads).
 
- 50%|█████     | 1/2 [00:45&lt;00:43, 43.56s/it]
+ 50%|█████     | 1/2 [00:54&lt;00:52, 52.51s/it]
 
 All selected files already exist locally.
 
- 50%|█████     | 1/2 [00:45&lt;00:43, 43.56s/it]
+ 50%|█████     | 1/2 [00:54&lt;00:52, 52.51s/it]
 
 Finished downloading nm000236 v1.1.0.
 
- 50%|█████     | 1/2 [00:45&lt;00:43, 43.56s/it]
+ 50%|█████     | 1/2 [00:54&lt;00:52, 52.51s/it]
 
 This is nemar-py 0.4.0.
 
- 50%|█████     | 1/2 [00:46&lt;00:43, 43.56s/it]
+ 50%|█████     | 1/2 [00:56&lt;00:52, 52.51s/it]
 
 Preparing to download nm000236 from https://data.nemar.org/
 
- 50%|█████     | 1/2 [00:46&lt;00:43, 43.56s/it]
+ 50%|█████     | 1/2 [00:56&lt;00:52, 52.51s/it]
 
 Retrieving 667 of 27900 manifest files (16 concurrent downloads).
 
- 50%|█████     | 1/2 [00:48&lt;00:43, 43.56s/it]
+ 50%|█████     | 1/2 [00:58&lt;00:52, 52.51s/it]
 
 All selected files already exist locally.
 
- 50%|█████     | 1/2 [00:48&lt;00:43, 43.56s/it]
+ 50%|█████     | 1/2 [00:58&lt;00:52, 52.51s/it]
 
 Finished downloading nm000236 v1.1.0.
 
- 50%|█████     | 1/2 [00:49&lt;00:43, 43.56s/it]
+ 50%|█████     | 1/2 [00:58&lt;00:52, 52.51s/it]
 
 This is nemar-py 0.4.0.
 
- 50%|█████     | 1/2 [00:50&lt;00:43, 43.56s/it]
+ 50%|█████     | 1/2 [01:01&lt;00:52, 52.51s/it]
 
 Preparing to download nm000236 from https://data.nemar.org/
 
- 50%|█████     | 1/2 [00:50&lt;00:43, 43.56s/it]
+ 50%|█████     | 1/2 [01:01&lt;00:52, 52.51s/it]
 
 Retrieving 667 of 27900 manifest files (16 concurrent downloads).
 
- 50%|█████     | 1/2 [00:52&lt;00:43, 43.56s/it]
+ 50%|█████     | 1/2 [01:02&lt;00:52, 52.51s/it]
 
 All selected files already exist locally.
 
- 50%|█████     | 1/2 [00:52&lt;00:43, 43.56s/it]
+ 50%|█████     | 1/2 [01:02&lt;00:52, 52.51s/it]
 
 Finished downloading nm000236 v1.1.0.
 
- 50%|█████     | 1/2 [00:52&lt;00:43, 43.56s/it]
+ 50%|█████     | 1/2 [01:03&lt;00:52, 52.51s/it]
 
 This is nemar-py 0.4.0.
 
- 50%|█████     | 1/2 [00:53&lt;00:43, 43.56s/it]
+ 50%|█████     | 1/2 [01:04&lt;00:52, 52.51s/it]
 
 Preparing to download nm000236 from https://data.nemar.org/
 
- 50%|█████     | 1/2 [00:53&lt;00:43, 43.56s/it]
+ 50%|█████     | 1/2 [01:04&lt;00:52, 52.51s/it]
 
 Retrieving 667 of 27900 manifest files (16 concurrent downloads).
 
- 50%|█████     | 1/2 [00:56&lt;00:43, 43.56s/it]
+ 50%|█████     | 1/2 [01:07&lt;00:52, 52.51s/it]
 
 All selected files already exist locally.
 
- 50%|█████     | 1/2 [00:56&lt;00:43, 43.56s/it]
+ 50%|█████     | 1/2 [01:07&lt;00:52, 52.51s/it]
 
 Finished downloading nm000236 v1.1.0.
 
- 50%|█████     | 1/2 [00:56&lt;00:43, 43.56s/it]
+ 50%|█████     | 1/2 [01:07&lt;00:52, 52.51s/it]
 
 This is nemar-py 0.4.0.
 
- 50%|█████     | 1/2 [00:57&lt;00:43, 43.56s/it]
+ 50%|█████     | 1/2 [01:10&lt;00:52, 52.51s/it]
 
 Preparing to download nm000236 from https://data.nemar.org/
 
- 50%|█████     | 1/2 [00:57&lt;00:43, 43.56s/it]
+ 50%|█████     | 1/2 [01:10&lt;00:52, 52.51s/it]
 
 Retrieving 667 of 27900 manifest files (16 concurrent downloads).
 
- 50%|█████     | 1/2 [00:59&lt;00:43, 43.56s/it]
+ 50%|█████     | 1/2 [01:12&lt;00:52, 52.51s/it]
 
 All selected files already exist locally.
 
- 50%|█████     | 1/2 [00:59&lt;00:43, 43.56s/it]
+ 50%|█████     | 1/2 [01:12&lt;00:52, 52.51s/it]
 
 Finished downloading nm000236 v1.1.0.
 
- 50%|█████     | 1/2 [00:59&lt;00:43, 43.56s/it]
+ 50%|█████     | 1/2 [01:12&lt;00:52, 52.51s/it]
 
 This is nemar-py 0.4.0.
 
- 50%|█████     | 1/2 [01:00&lt;00:43, 43.56s/it]
+ 50%|█████     | 1/2 [01:13&lt;00:52, 52.51s/it]
 
 Preparing to download nm000236 from https://data.nemar.org/
 
- 50%|█████     | 1/2 [01:00&lt;00:43, 43.56s/it]
+ 50%|█████     | 1/2 [01:13&lt;00:52, 52.51s/it]
 
 Retrieving 667 of 27900 manifest files (16 concurrent downloads).
 
- 50%|█████     | 1/2 [01:03&lt;00:43, 43.56s/it]
+ 50%|█████     | 1/2 [01:16&lt;00:52, 52.51s/it]
 
 All selected files already exist locally.
 
- 50%|█████     | 1/2 [01:03&lt;00:43, 43.56s/it]
+ 50%|█████     | 1/2 [01:16&lt;00:52, 52.51s/it]
 
 Finished downloading nm000236 v1.1.0.
 
- 50%|█████     | 1/2 [01:03&lt;00:43, 43.56s/it]subject 2, PC, tmax 1.0
+ 50%|█████     | 1/2 [01:16&lt;00:52, 52.51s/it]subject 2, PC, tmax 1.0
 
 
 This is nemar-py 0.4.0.
 
- 50%|█████     | 1/2 [01:05&lt;00:43, 43.56s/it]
+ 50%|█████     | 1/2 [01:18&lt;00:52, 52.51s/it]
 
 Preparing to download nm000236 from https://data.nemar.org/
 
- 50%|█████     | 1/2 [01:05&lt;00:43, 43.56s/it]
+ 50%|█████     | 1/2 [01:18&lt;00:52, 52.51s/it]
 
 Retrieving 667 of 27900 manifest files (16 concurrent downloads).
 
- 50%|█████     | 1/2 [01:07&lt;00:43, 43.56s/it]
+ 50%|█████     | 1/2 [01:20&lt;00:52, 52.51s/it]
 
 All selected files already exist locally.
 
- 50%|█████     | 1/2 [01:07&lt;00:43, 43.56s/it]
+ 50%|█████     | 1/2 [01:20&lt;00:52, 52.51s/it]
 
 Finished downloading nm000236 v1.1.0.
 
- 50%|█████     | 1/2 [01:07&lt;00:43, 43.56s/it]
+ 50%|█████     | 1/2 [01:20&lt;00:52, 52.51s/it]
 
 This is nemar-py 0.4.0.
 
- 50%|█████     | 1/2 [01:08&lt;00:43, 43.56s/it]
+ 50%|█████     | 1/2 [01:21&lt;00:52, 52.51s/it]
 
 Preparing to download nm000236 from https://data.nemar.org/
 
- 50%|█████     | 1/2 [01:08&lt;00:43, 43.56s/it]
+ 50%|█████     | 1/2 [01:21&lt;00:52, 52.51s/it]
 
 Retrieving 667 of 27900 manifest files (16 concurrent downloads).
 
- 50%|█████     | 1/2 [01:10&lt;00:43, 43.56s/it]
+ 50%|█████     | 1/2 [01:24&lt;00:52, 52.51s/it]
 
 All selected files already exist locally.
 
- 50%|█████     | 1/2 [01:10&lt;00:43, 43.56s/it]
+ 50%|█████     | 1/2 [01:24&lt;00:52, 52.51s/it]
 
 Finished downloading nm000236 v1.1.0.
 
- 50%|█████     | 1/2 [01:10&lt;00:43, 43.56s/it]
+ 50%|█████     | 1/2 [01:24&lt;00:52, 52.51s/it]
 
 This is nemar-py 0.4.0.
 
- 50%|█████     | 1/2 [01:12&lt;00:43, 43.56s/it]
+ 50%|█████     | 1/2 [01:27&lt;00:52, 52.51s/it]
 
 Preparing to download nm000236 from https://data.nemar.org/
 
- 50%|█████     | 1/2 [01:12&lt;00:43, 43.56s/it]
+ 50%|█████     | 1/2 [01:27&lt;00:52, 52.51s/it]
 
 Retrieving 667 of 27900 manifest files (16 concurrent downloads).
 
- 50%|█████     | 1/2 [01:14&lt;00:43, 43.56s/it]
+ 50%|█████     | 1/2 [01:29&lt;00:52, 52.51s/it]
 
 All selected files already exist locally.
 
- 50%|█████     | 1/2 [01:14&lt;00:43, 43.56s/it]
+ 50%|█████     | 1/2 [01:29&lt;00:52, 52.51s/it]
 
 Finished downloading nm000236 v1.1.0.
 
- 50%|█████     | 1/2 [01:14&lt;00:43, 43.56s/it]
+ 50%|█████     | 1/2 [01:29&lt;00:52, 52.51s/it]
 
 This is nemar-py 0.4.0.
 
- 50%|█████     | 1/2 [01:15&lt;00:43, 43.56s/it]
+ 50%|█████     | 1/2 [01:30&lt;00:52, 52.51s/it]
 
 Preparing to download nm000236 from https://data.nemar.org/
 
- 50%|█████     | 1/2 [01:15&lt;00:43, 43.56s/it]
+ 50%|█████     | 1/2 [01:30&lt;00:52, 52.51s/it]
 
 Retrieving 667 of 27900 manifest files (16 concurrent downloads).
 
- 50%|█████     | 1/2 [01:17&lt;00:43, 43.56s/it]
+ 50%|█████     | 1/2 [01:33&lt;00:52, 52.51s/it]
 
 All selected files already exist locally.
 
- 50%|█████     | 1/2 [01:17&lt;00:43, 43.56s/it]
+ 50%|█████     | 1/2 [01:33&lt;00:52, 52.51s/it]
 
 Finished downloading nm000236 v1.1.0.
 
- 50%|█████     | 1/2 [01:17&lt;00:43, 43.56s/it]
+ 50%|█████     | 1/2 [01:33&lt;00:52, 52.51s/it]
 
 This is nemar-py 0.4.0.
 
- 50%|█████     | 1/2 [01:19&lt;00:43, 43.56s/it]
+ 50%|█████     | 1/2 [01:35&lt;00:52, 52.51s/it]
 
 Preparing to download nm000236 from https://data.nemar.org/
 
- 50%|█████     | 1/2 [01:19&lt;00:43, 43.56s/it]
+ 50%|█████     | 1/2 [01:35&lt;00:52, 52.51s/it]
 
 Retrieving 667 of 27900 manifest files (16 concurrent downloads).
 
- 50%|█████     | 1/2 [01:22&lt;00:43, 43.56s/it]
+ 50%|█████     | 1/2 [01:38&lt;00:52, 52.51s/it]
 
 All selected files already exist locally.
 
- 50%|█████     | 1/2 [01:22&lt;00:43, 43.56s/it]
+ 50%|█████     | 1/2 [01:38&lt;00:52, 52.51s/it]
 
 Finished downloading nm000236 v1.1.0.
 
- 50%|█████     | 1/2 [01:22&lt;00:43, 43.56s/it]
+ 50%|█████     | 1/2 [01:38&lt;00:52, 52.51s/it]
 
 This is nemar-py 0.4.0.
 
- 50%|█████     | 1/2 [01:23&lt;00:43, 43.56s/it]
+ 50%|█████     | 1/2 [01:39&lt;00:52, 52.51s/it]
 
 Preparing to download nm000236 from https://data.nemar.org/
 
- 50%|█████     | 1/2 [01:23&lt;00:43, 43.56s/it]
+ 50%|█████     | 1/2 [01:39&lt;00:52, 52.51s/it]
 
 Retrieving 667 of 27900 manifest files (16 concurrent downloads).
 
- 50%|█████     | 1/2 [01:25&lt;00:43, 43.56s/it]
+ 50%|█████     | 1/2 [01:41&lt;00:52, 52.51s/it]
 
 All selected files already exist locally.
 
- 50%|█████     | 1/2 [01:25&lt;00:43, 43.56s/it]
+ 50%|█████     | 1/2 [01:41&lt;00:52, 52.51s/it]
 
 Finished downloading nm000236 v1.1.0.
 
- 50%|█████     | 1/2 [01:25&lt;00:43, 43.56s/it]
-100%|██████████| 2/2 [01:27&lt;00:00, 43.70s/it]
-100%|██████████| 2/2 [01:27&lt;00:00, 43.68s/it]
+ 50%|█████     | 1/2 [01:41&lt;00:52, 52.51s/it]
+100%|██████████| 2/2 [01:44&lt;00:00, 52.04s/it]
+100%|██████████| 2/2 [01:44&lt;00:00, 52.11s/it]
 </pre></div>
 </div>
 </section>
@@ -1804,7 +1805,7 @@ plot the mean AUC as a function of the epoch length.</p>
 &lt;Axes: title={'center': 'Mean AUC as a function of the epoch length'}, xlabel='tmax'&gt;
 </pre></div>
 </div>
-<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (2 minutes 54.639 seconds)</p>
+<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (3 minutes 36.193 seconds)</p>
 <div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-auto-examples-paradigm-examples-plot-vr-pc-p300-different-epoch-size-py">
 <div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
 <p><a class="reference download internal" download="" href="../../_downloads/49d583283b8c86024dcc6b37dbba422f/plot_vr_pc_p300_different_epoch_size.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">plot_vr_pc_p300_different_epoch_size.ipynb</span></code></a></p>
@@ -1946,9 +1947,9 @@ plot the mean AUC as a function of the epoch length.</p>
     </div>
   </div>
   
-  <!-- Scripts loaded after <body> so the DOM is not blocked -->
-  <script defer src="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
-<script defer src="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
+  
+  <script defer src="../../_static/scripts/bootstrap.js?digest=366ec14ee10bffa6bf17"></script>
+<script defer src="../../_static/scripts/pydata-sphinx-theme.js?digest=366ec14ee10bffa6bf17"></script>
 
   <footer class="bd-footer">
 <div class="bd-footer__inner bd-page-width">
@@ -1974,7 +1975,7 @@ plot the mean AUC as a function of the epoch length.</p>
         <div class="footer-item">
 <p class="theme-version">
   <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
-  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.25.0.
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.26.0.
 </p></div>
       
     </div>

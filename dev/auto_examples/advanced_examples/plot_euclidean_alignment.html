@@ -36,9 +36,9 @@
     </style>
   </noscript>
   
-  <!-- Loaded before other Sphinx assets -->
-  <link href="../../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
-<link href="../../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+  
+  <link href="../../_static/styles/theme.css?digest=366ec14ee10bffa6bf17" rel=stylesheet>
+<link href="../../_static/styles/pydata-sphinx-theme.css?digest=366ec14ee10bffa6bf17" rel=stylesheet>
 
     <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=03e43079" />
     <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
@@ -49,11 +49,11 @@
     <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=6a604523" />
     <link rel="stylesheet" type="text/css" href="../../_static/css/custom.css?v=b0f9a19f" />
   
-  <!-- So that users can add custom icons -->
-  <script defer src="../../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
-  <!-- Pre-loaded scripts that we'll load fully later -->
-  <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
-<link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
+  
+  <script defer src="../../_static/scripts/fontawesome.js?digest=366ec14ee10bffa6bf17"></script>
+  
+  <link rel=preload as=script href="../../_static/scripts/bootstrap.js?digest=366ec14ee10bffa6bf17">
+<link rel=preload as=script href="../../_static/scripts/pydata-sphinx-theme.js?digest=366ec14ee10bffa6bf17">
 
     <script src="../../_static/jquery.js?v=5d32c60e"></script>
     <script src="../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
@@ -84,7 +84,7 @@
     <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'auto_examples/advanced_examples/plot_euclidean_alignment';</script>
     <script>
-        DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
+        DOCUMENTATION_OPTIONS.theme_version = '0.26.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://moabb.neurotechx.com/dev/_static/versions.json';
         DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'dev';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
@@ -154,7 +154,8 @@
   
   
   
-  <dialog id="pst-search-dialog">
+  
+  <dialog id="pst-search-dialog" tabindex="-1">
     
 <form class="bd-search d-flex align-items-center"
       action="../../search.html"
@@ -169,7 +170,7 @@
          autocorrect="off"
          autocapitalize="off"
          spellcheck="false"/>
-  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+  <span class="search-button__kbd-shortcut" aria-hidden="true"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
 </form>
   </dialog>
 
@@ -297,10 +298,10 @@
         <div class="navbar-item navbar-persistent--container">
           
 
-<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-keyshortcuts="Control+K" data-bs-placement="bottom" data-bs-toggle="tooltip">
  <i class="fa-solid fa-magnifying-glass"></i>
  <span class="search-button__default-text">Search</span>
- <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+ <span class="search-button__kbd-shortcut" aria-hidden="true"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
 </button>
         </div>
       
@@ -313,15 +314,15 @@
     data-bs-toggle="dropdown"
     aria-haspopup="listbox"
     aria-controls="pst-version-switcher-list-2"
-    aria-label="Version switcher list"
+    aria-label="Documentation version: Choose version"
   >
-    Choose version  <!-- this text may get changed later by javascript -->
+    Choose version  <!-- this text may get changed later by JavaScript -->
     <span class="caret"></span>
   </button>
   <div id="pst-version-switcher-list-2"
     class="version-switcher__menu dropdown-menu list-group-flush py-0"
     role="listbox" aria-labelledby="pst-version-switcher-button-2">
-    <!-- dropdown will be populated by javascript on page load -->
+    <!-- dropdown will be populated by JavaScript on page load -->
   </div>
 </div></div>
       
@@ -373,10 +374,10 @@
   
     <div class="navbar-persistent--mobile">
 
-<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-keyshortcuts="Control+K" data-bs-placement="bottom" data-bs-toggle="tooltip">
  <i class="fa-solid fa-magnifying-glass"></i>
  <span class="search-button__default-text">Search</span>
- <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+ <span class="search-button__kbd-shortcut" aria-hidden="true"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
 </button>
     </div>
   
@@ -478,15 +479,15 @@
     data-bs-toggle="dropdown"
     aria-haspopup="listbox"
     aria-controls="pst-version-switcher-list-3"
-    aria-label="Version switcher list"
+    aria-label="Documentation version: Choose version"
   >
-    Choose version  <!-- this text may get changed later by javascript -->
+    Choose version  <!-- this text may get changed later by JavaScript -->
     <span class="caret"></span>
   </button>
   <div id="pst-version-switcher-list-3"
     class="version-switcher__menu dropdown-menu list-group-flush py-0"
     role="listbox" aria-labelledby="pst-version-switcher-button-3">
-    <!-- dropdown will be populated by javascript on page load -->
+    <!-- dropdown will be populated by JavaScript on page load -->
   </div>
 </div></div>
         
@@ -749,73 +750,95 @@ Preparing to download nm000139 from https://data.nemar.org/
 Retrieving 6 of 769 manifest files (16 concurrent downloads).
 
 S3:   0%|          | 0.00/75.2M [00:00&lt;?, ?B/s]
-S3:   1%|▏         | 1.00M/75.2M [00:00&lt;00:48, 1.60MB/s]
-S3:   7%|▋         | 5.00M/75.2M [00:00&lt;00:08, 8.32MB/s]
-S3:  21%|██▏       | 16.0M/75.2M [00:00&lt;00:02, 29.1MB/s]
-S3:  33%|███▎      | 25.0M/75.2M [00:00&lt;00:01, 42.7MB/s]
-S3:  51%|█████     | 38.0M/75.2M [00:01&lt;00:00, 64.4MB/s]
-S3:  64%|██████▍   | 48.0M/75.2M [00:01&lt;00:00, 72.5MB/s]
-S3:  81%|████████  | 61.0M/75.2M [00:01&lt;00:00, 88.8MB/s]
-S3:  96%|█████████▌| 72.0M/75.2M [00:01&lt;00:00, 92.1MB/s]
-S3: 100%|██████████| 75.2M/75.2M [00:01&lt;00:00, 53.0MB/s]
+S3:   1%|▏         | 1.00M/75.2M [00:00&lt;00:20, 3.82MB/s]
+S3:  11%|█         | 8.00M/75.2M [00:00&lt;00:02, 25.9MB/s]
+S3:  17%|█▋        | 13.0M/75.2M [00:00&lt;00:02, 31.9MB/s]
+S3:  23%|██▎       | 17.0M/75.2M [00:00&lt;00:01, 31.4MB/s]
+S3:  28%|██▊       | 21.0M/75.2M [00:00&lt;00:02, 23.7MB/s]
+S3:  32%|███▏      | 24.0M/75.2M [00:01&lt;00:03, 17.8MB/s]
+S3:  36%|███▌      | 27.0M/75.2M [00:01&lt;00:04, 12.3MB/s]
+S3:  39%|███▊      | 29.0M/75.2M [00:01&lt;00:04, 11.1MB/s]
+S3:  41%|████      | 31.0M/75.2M [00:02&lt;00:04, 10.5MB/s]
+S3:  44%|████▍     | 33.0M/75.2M [00:02&lt;00:04, 10.2MB/s]
+S3:  47%|████▋     | 35.0M/75.2M [00:02&lt;00:04, 9.41MB/s]
+S3:  48%|████▊     | 36.0M/75.2M [00:03&lt;00:06, 6.75MB/s]
+S3:  51%|█████     | 38.0M/75.2M [00:03&lt;00:08, 4.56MB/s]
+S3:  52%|█████▏    | 39.0M/75.2M [00:04&lt;00:08, 4.32MB/s]
+S3:  53%|█████▎    | 40.0M/75.2M [00:05&lt;00:15, 2.37MB/s]
+S3:  55%|█████▍    | 41.0M/75.2M [00:05&lt;00:13, 2.67MB/s]
+S3:  56%|█████▌    | 42.0M/75.2M [00:06&lt;00:14, 2.41MB/s]
+S3:  58%|█████▊    | 44.0M/75.2M [00:06&lt;00:10, 3.04MB/s]
+S3:  61%|██████    | 46.0M/75.2M [00:07&lt;00:08, 3.57MB/s]
+S3:  62%|██████▏   | 47.0M/75.2M [00:07&lt;00:07, 3.81MB/s]
+S3:  64%|██████▍   | 48.0M/75.2M [00:07&lt;00:07, 3.75MB/s]
+S3:  65%|██████▌   | 49.0M/75.2M [00:07&lt;00:07, 3.61MB/s]
+S3:  66%|██████▋   | 50.0M/75.2M [00:07&lt;00:06, 4.15MB/s]
+S3:  68%|██████▊   | 51.0M/75.2M [00:08&lt;00:06, 3.78MB/s]
+S3:  70%|███████   | 53.0M/75.2M [00:08&lt;00:05, 4.06MB/s]
+S3:  72%|███████▏  | 54.0M/75.2M [00:09&lt;00:06, 3.45MB/s]
+S3:  74%|███████▍  | 56.0M/75.2M [00:09&lt;00:05, 3.48MB/s]
+S3:  76%|███████▌  | 57.0M/75.2M [00:10&lt;00:05, 3.81MB/s]
+S3:  77%|███████▋  | 58.0M/75.2M [00:10&lt;00:04, 4.05MB/s]
+S3:  78%|███████▊  | 59.0M/75.2M [00:10&lt;00:05, 3.39MB/s]
+S3:  81%|████████  | 61.0M/75.2M [00:11&lt;00:03, 3.78MB/s]
+S3:  82%|████████▏ | 62.0M/75.2M [00:11&lt;00:03, 4.34MB/s]
+S3:  84%|████████▎ | 63.0M/75.2M [00:11&lt;00:02, 4.48MB/s]
+S3:  85%|████████▌ | 64.0M/75.2M [00:11&lt;00:03, 3.51MB/s]
+S3:  88%|████████▊ | 66.0M/75.2M [00:13&lt;00:03, 2.61MB/s]
+S3:  89%|████████▉ | 67.0M/75.2M [00:13&lt;00:03, 2.49MB/s]
+S3:  90%|█████████ | 67.8M/75.2M [00:13&lt;00:03, 2.46MB/s]
+S3:  91%|█████████▏| 68.8M/75.2M [00:14&lt;00:03, 2.07MB/s]
+S3:  93%|█████████▎| 69.8M/75.2M [00:16&lt;00:04, 1.25MB/s]
+S3:  94%|█████████▍| 70.8M/75.2M [00:17&lt;00:03, 1.17MB/s]
+S3:  95%|█████████▌| 71.8M/75.2M [00:17&lt;00:02, 1.27MB/s]
+S3:  97%|█████████▋| 72.8M/75.2M [00:18&lt;00:01, 1.39MB/s]
+S3:  98%|█████████▊| 73.8M/75.2M [00:18&lt;00:00, 1.59MB/s]
+S3:  99%|█████████▉| 74.8M/75.2M [00:19&lt;00:00, 1.62MB/s]
+S3: 100%|██████████| 75.2M/75.2M [00:20&lt;00:00, 1.47MB/s]
+S3: 100%|██████████| 75.2M/75.2M [00:20&lt;00:00, 3.93MB/s]
 Finished downloading nm000139 v1.0.3.
 This is nemar-py 0.4.0.
 Preparing to download nm000139 from https://data.nemar.org/
 Retrieving 6 of 769 manifest files (16 concurrent downloads).
 
 S3:   0%|          | 0.00/82.8M [00:00&lt;?, ?B/s]
-S3:   1%|          | 1.00M/82.8M [00:00&lt;00:55, 1.56MB/s]
-S3:   6%|▌         | 5.00M/82.8M [00:00&lt;00:09, 8.18MB/s]
-S3:  22%|██▏       | 18.0M/82.8M [00:00&lt;00:02, 30.6MB/s]
-S3:  40%|███▉      | 33.0M/82.8M [00:01&lt;00:00, 52.3MB/s]
-S3:  58%|█████▊    | 48.0M/82.8M [00:01&lt;00:00, 74.2MB/s]
-S3:  71%|███████   | 59.0M/82.8M [00:01&lt;00:00, 82.2MB/s]
-S3:  87%|████████▋ | 72.0M/82.8M [00:01&lt;00:00, 86.1MB/s]
-S3: 100%|██████████| 82.8M/82.8M [00:01&lt;00:00, 57.5MB/s]
+S3:   1%|          | 1.00M/82.8M [00:00&lt;00:21, 4.08MB/s]
+S3:  39%|███▊      | 32.0M/82.8M [00:00&lt;00:00, 118MB/s]
+S3:  65%|██████▌   | 54.0M/82.8M [00:00&lt;00:00, 156MB/s]
+S3:  90%|████████▉ | 74.5M/82.8M [00:00&lt;00:00, 155MB/s]
+S3: 100%|██████████| 82.8M/82.8M [00:00&lt;00:00, 136MB/s]
 Finished downloading nm000139 v1.0.3.
 This is nemar-py 0.4.0.
 Preparing to download nm000139 from https://data.nemar.org/
 Retrieving 6 of 769 manifest files (16 concurrent downloads).
 
 S3:   0%|          | 0.00/83.9M [00:00&lt;?, ?B/s]
-S3:   1%|          | 1.00M/83.9M [00:00&lt;00:52, 1.65MB/s]
-S3:   6%|▌         | 5.00M/83.9M [00:00&lt;00:09, 8.55MB/s]
-S3:  21%|██▏       | 18.0M/83.9M [00:00&lt;00:02, 31.6MB/s]
-S3:  39%|███▉      | 33.0M/83.9M [00:01&lt;00:00, 55.4MB/s]
-S3:  58%|█████▊    | 49.0M/83.9M [00:01&lt;00:00, 71.8MB/s]
-S3:  76%|███████▋  | 64.0M/83.9M [00:01&lt;00:00, 90.4MB/s]
-S3:  89%|████████▉ | 75.0M/83.9M [00:01&lt;00:00, 93.0MB/s]
-S3: 100%|██████████| 83.9M/83.9M [00:01&lt;00:00, 59.5MB/s]
+S3:   1%|          | 1.00M/83.9M [00:00&lt;00:18, 4.81MB/s]
+S3:  35%|███▍      | 29.0M/83.9M [00:00&lt;00:00, 119MB/s]
+S3:  55%|█████▍    | 46.0M/83.9M [00:00&lt;00:00, 139MB/s]
+S3:  87%|████████▋ | 73.0M/83.9M [00:00&lt;00:00, 187MB/s]
+S3: 100%|██████████| 83.9M/83.9M [00:00&lt;00:00, 150MB/s]
 Finished downloading nm000139 v1.0.3.
 This is nemar-py 0.4.0.
 Preparing to download nm000139 from https://data.nemar.org/
 Retrieving 6 of 769 manifest files (16 concurrent downloads).
 
 S3:   0%|          | 0.00/81.1M [00:00&lt;?, ?B/s]
-S3:   1%|          | 1.00M/81.1M [00:00&lt;00:55, 1.51MB/s]
-S3:   6%|▌         | 5.00M/81.1M [00:00&lt;00:10, 7.95MB/s]
-S3:  21%|██        | 17.0M/81.1M [00:00&lt;00:02, 28.1MB/s]
-S3:  38%|███▊      | 31.0M/81.1M [00:01&lt;00:01, 48.1MB/s]
-S3:  53%|█████▎    | 43.0M/81.1M [00:01&lt;00:00, 63.8MB/s]
-S3:  68%|██████▊   | 55.0M/81.1M [00:01&lt;00:00, 73.0MB/s]
-S3:  84%|████████▍ | 68.0M/81.1M [00:01&lt;00:00, 87.5MB/s]
-S3:  97%|█████████▋| 78.8M/81.1M [00:01&lt;00:00, 91.5MB/s]
-S3: 100%|██████████| 81.1M/81.1M [00:01&lt;00:00, 54.1MB/s]
+S3:   1%|          | 1.00M/81.1M [00:00&lt;00:19, 4.36MB/s]
+S3:  41%|████      | 33.0M/81.1M [00:00&lt;00:00, 109MB/s]
+S3:  83%|████████▎ | 67.0M/81.1M [00:00&lt;00:00, 169MB/s]
+S3: 100%|██████████| 81.1M/81.1M [00:00&lt;00:00, 151MB/s]
 Finished downloading nm000139 v1.0.3.
 This is nemar-py 0.4.0.
 Preparing to download nm000139 from https://data.nemar.org/
 Retrieving 6 of 769 manifest files (16 concurrent downloads).
 
 S3:   0%|          | 0.00/87.1M [00:00&lt;?, ?B/s]
-S3:   1%|          | 1.00M/87.1M [00:00&lt;00:55, 1.63MB/s]
-S3:   6%|▌         | 5.00M/87.1M [00:00&lt;00:10, 8.46MB/s]
-S3:  21%|██        | 18.0M/87.1M [00:00&lt;00:02, 31.4MB/s]
-S3:  39%|███▉      | 34.0M/87.1M [00:01&lt;00:01, 55.3MB/s]
-S3:  55%|█████▌    | 48.0M/87.1M [00:01&lt;00:00, 74.8MB/s]
-S3:  67%|██████▋   | 58.0M/87.1M [00:01&lt;00:00, 80.2MB/s]
-S3:  82%|████████▏ | 71.0M/87.1M [00:01&lt;00:00, 93.7MB/s]
-S3:  94%|█████████▍| 82.0M/87.1M [00:01&lt;00:00, 96.0MB/s]
-S3: 100%|██████████| 87.1M/87.1M [00:01&lt;00:00, 59.5MB/s]
+S3:   1%|          | 1.00M/87.1M [00:00&lt;00:20, 4.38MB/s]
+S3:  26%|██▋       | 23.0M/87.1M [00:00&lt;00:00, 88.8MB/s]
+S3:  56%|█████▋    | 49.0M/87.1M [00:00&lt;00:00, 151MB/s]
+S3:  80%|████████  | 70.0M/87.1M [00:00&lt;00:00, 172MB/s]
+S3: 100%|██████████| 87.1M/87.1M [00:00&lt;00:00, 152MB/s]
 Finished downloading nm000139 v1.0.3.
 </pre></div>
 </div>
@@ -862,7 +885,7 @@ together — each subject’s mean covariance becomes ~identity.</p>
 </span><a class="sphx-glr-backref-module-matplotlib-figure sphx-glr-backref-type-py-method reference external" href="https://matplotlib.org/stable/api/_as_gen/matplotlib.figure.Figure.tight_layout.html#matplotlib.figure.Figure.tight_layout" title="matplotlib.figure.Figure.tight_layout"><span class="n">fig</span><span class="o">.</span><span class="n">tight_layout</span></a><span class="p">(</span><span class="p">)</span><span class="w">
 </span><a class="sphx-glr-backref-module-matplotlib-pyplot sphx-glr-backref-type-py-function reference external" href="https://matplotlib.org/stable/api/_as_gen/matplotlib.pyplot.show.html#matplotlib.pyplot.show" title="matplotlib.pyplot.show"><span class="n">plt</span><span class="o">.</span><span class="n">show</span></a><span class="p">(</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
-<img src="../../_images/sphx_glr_plot_euclidean_alignment_001.png" srcset="../../_images/sphx_glr_plot_euclidean_alignment_001.png" alt="Euclidean Alignment shrinks the between-subject domain shift" class = "sphx-glr-single-img"/><div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>Between-subject covariance dispersion: {'No alignment': 404.171451512519, 'Euclidean Alignment': 0.5087545462974946}
+<img src="../../_images/sphx_glr_plot_euclidean_alignment_001.png" srcset="../../_images/sphx_glr_plot_euclidean_alignment_001.png" alt="Euclidean Alignment shrinks the between-subject domain shift" class = "sphx-glr-single-img"/><div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>Between-subject covariance dispersion: {'No alignment': 404.171451512519, 'Euclidean Alignment': 0.5087545462974774}
 </pre></div>
 </div>
 </section>
@@ -979,7 +1002,7 @@ learning for EEG decoding. <em>Journal of Neural Engineering</em>, 21(3),
 036038. <a class="reference external" href="https://doi.org/10.1088/1741-2552/ad4f18">https://doi.org/10.1088/1741-2552/ad4f18</a></p>
 </aside>
 </aside>
-<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (1 minutes 19.988 seconds)</p>
+<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (1 minutes 46.396 seconds)</p>
 <div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-auto-examples-advanced-examples-plot-euclidean-alignment-py">
 <div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
 <p><a class="reference download internal" download="" href="../../_downloads/62d1427c59b6e858abb862499636d357/plot_euclidean_alignment.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">plot_euclidean_alignment.ipynb</span></code></a></p>
@@ -1123,9 +1146,9 @@ learning for EEG decoding. <em>Journal of Neural Engineering</em>, 21(3),
     </div>
   </div>
   
-  <!-- Scripts loaded after <body> so the DOM is not blocked -->
-  <script defer src="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
-<script defer src="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
+  
+  <script defer src="../../_static/scripts/bootstrap.js?digest=366ec14ee10bffa6bf17"></script>
+<script defer src="../../_static/scripts/pydata-sphinx-theme.js?digest=366ec14ee10bffa6bf17"></script>
 
   <footer class="bd-footer">
 <div class="bd-footer__inner bd-page-width">
@@ -1151,7 +1174,7 @@ learning for EEG decoding. <em>Journal of Neural Engineering</em>, 21(3),
         <div class="footer-item">
 <p class="theme-version">
   <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
-  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.25.0.
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.26.0.
 </p></div>
       
     </div>
