@@ -94,9 +94,7 @@ def _infer_label_frequencies(X, y, classes, freq_map=None):
             range(n_classes)
         ) or class_vals == list(range(1, n_classes + 1))
 
-    labels_are_triggers = all(
-        codes == {class_numeric[label]} for label, codes in label_to_codes.items()
-    )
+    encoded = class_labels_look_ordinal or np.array_equal(y, X.events[:, -1])
     inferred = {}
     label_event_code = {}
     for cls in classes:
@@ -119,9 +117,7 @@ def _infer_label_frequencies(X, y, classes, freq_map=None):
         cls_float = class_numeric[cls]
         event_float = _to_float_or_none(event_label)
 
-        if cls_float is not None and not (
-            class_labels_look_ordinal or labels_are_triggers
-        ):
+        if cls_float is not None and not encoded:
             inferred[cls] = cls_float
             continue
         if event_float is not None:
@@ -138,7 +134,7 @@ def _infer_label_frequencies(X, y, classes, freq_map=None):
     matches_event_codes = all(
         np.isclose(inferred[cls], label_event_code[cls]) for cls in classes
     )
-    if class_labels_look_ordinal and matches_event_codes:
+    if encoded and matches_event_codes:
         raise ValueError(
             "Could not infer physical stimulus frequencies from class labels/events. "
             "Event names match trigger codes. "

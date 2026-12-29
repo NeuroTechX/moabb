@@ -209,6 +209,9 @@ def test_cca_trigger_labels_use_frequency_names(ssvep_epochs_data):
     X.event_id = {"13": 2, "17": 3, "21": 4}
     clf = SSVEP_CCA().fit(X, X.events[:, -1])
     assert clf.class_freqs_ == {2: 13, 3: 17, 4: 21}
+    X.event_id = {"2": 2, "3": 3, "4": 4}
+    with pytest.raises(ValueError, match="trigger codes"):
+        SSVEP_CCA().fit(X, X.events[:, -1])
 
 
 @pytest.mark.parametrize("clf_name", ("SSVEP_CCA", "SSVEP_eCCA"))
