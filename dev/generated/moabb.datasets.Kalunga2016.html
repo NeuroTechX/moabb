@@ -896,6 +896,7 @@
 <li class="toctree-l1"><a class="reference internal" href="moabb.pipelines.features.StandardScaler_Epoch.html">moabb.pipelines.features.StandardScaler_Epoch</a></li>
 <li class="toctree-l1"><a class="reference internal" href="moabb.pipelines.csp.TRCSP.html">moabb.pipelines.csp.TRCSP</a></li>
 <li class="toctree-l1"><a class="reference internal" href="moabb.pipelines.classification.SSVEP_CCA.html">moabb.pipelines.classification.SSVEP_CCA</a></li>
+<li class="toctree-l1"><a class="reference internal" href="moabb.pipelines.classification.SSVEP_MSI.html">moabb.pipelines.classification.SSVEP_MSI</a></li>
 <li class="toctree-l1"><a class="reference internal" href="moabb.pipelines.classification.SSVEP_TRCA.html">moabb.pipelines.classification.SSVEP_TRCA</a></li>
 <li class="toctree-l1"><a class="reference internal" href="moabb.pipelines.classification.SSVEP_MsetCCA.html">moabb.pipelines.classification.SSVEP_MsetCCA</a></li>
 <li class="toctree-l1"><a class="reference internal" href="moabb.pipelines.classification.SSVEP_itCCA.html">moabb.pipelines.classification.SSVEP_itCCA</a></li>
@@ -993,10 +994,10 @@
 <h1>moabb.datasets.Kalunga2016<a class="headerlink" href="#moabb-datasets-kalunga2016" title="Link to this heading">#</a></h1>
 <dl class="py class">
 <dt class="sig sig-object py" id="moabb.datasets.Kalunga2016">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">moabb.datasets.</span></span><span class="sig-name descname"><span class="pre">Kalunga2016</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">subjects</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">sessions</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/NeuroTechX/moabb/blob/develop/moabb/datasets/ssvep_exo.py#L27-L208"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#moabb.datasets.Kalunga2016" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">moabb.datasets.</span></span><span class="sig-name descname"><span class="pre">Kalunga2016</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">subjects</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">sessions</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/NeuroTechX/moabb/blob/develop/moabb/datasets/ssvep_exo.py#L27-L225"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#moabb.datasets.Kalunga2016" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference internal" href="moabb.datasets.base.BaseDataset.html#moabb.datasets.base.BaseDataset" title="moabb.datasets.base.BaseDataset"><code class="xref py py-class docutils literal notranslate"><span class="pre">BaseDataset</span></code></a></p>
 <div class="ds-card" role="region" aria-label="Kalunga2016 dataset overview">
-  <a class="ds-card-source" href="https://github.com/NeuroTechX/moabb/blob/develop/moabb/datasets/ssvep_exo.py#L27-L208" target="_blank" rel="noopener">[source]</a>
+  <a class="ds-card-source" href="https://github.com/NeuroTechX/moabb/blob/develop/moabb/datasets/ssvep_exo.py#L27-L225" target="_blank" rel="noopener">[source]</a>
   <div class="ds-card-head">
     <p class="ds-card-kicker">Dataset Snapshot</p>
     <p class="ds-card-title">Kalunga2016</p>
@@ -1006,7 +1007,7 @@
   </div>
   <div class="ds-stats">
       <span class="ds-chip" style="--chip-color: #2E7D32">SSVEP</span>
-      <span class="ds-chip ds-chip-muted">Code: Kalunga2016</span>
+      <span class="ds-chip ds-chip-muted">Code: Kalunga-clean2016</span>
       <span class="ds-chip ds-chip-muted">12 subjects</span>
       <span class="ds-chip ds-chip-muted">1 session</span>
       <span class="ds-chip ds-chip-muted">8 ch</span>
@@ -1251,7 +1252,10 @@ Notes</label><div class="sd-tab-content docutils" id="sd-tab-item-3-content">
 <p class="rubric">Notes</p>
 <p>The events notation 17Hz and 21Hz were swapped after an investigation conducted
 by ponpopon at Github.</p>
-<p>The dataset includes recordings from 12 healthy subjects.</p>
+<p>Subjects 3 and 7 share identical EEG and triggers in their first run on
+Zenodo and NEMAR. Ownership is unknown, so both copies are excluded to
+prevent leakage across subjects. Original run IDs are preserved. All 12
+subjects remain, with 32 to 160 trials each.</p>
 <div class="versionadded">
 <p><span class="versionmodified added">Added in version 1.2.0.</span></p>
 </div>
@@ -1259,7 +1263,7 @@ by ponpopon at Github.</p>
 </div>
 <dl class="py method">
 <dt class="sig sig-object py" id="moabb.datasets.Kalunga2016.__init__">
-<span class="sig-name descname"><span class="pre">__init__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">subjects</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">sessions</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/NeuroTechX/moabb/blob/develop/moabb/datasets/ssvep_exo.py#L170-L181"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#moabb.datasets.Kalunga2016.__init__" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">__init__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">subjects</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">sessions</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/NeuroTechX/moabb/blob/develop/moabb/datasets/ssvep_exo.py#L175-L186"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#moabb.datasets.Kalunga2016.__init__" title="Link to this definition">#</a></dt>
 <dd><p>Initialize function for the BaseDataset.</p>
 </dd></dl>
 
@@ -1322,7 +1326,7 @@ path.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="moabb.datasets.Kalunga2016.data_path">
-<span class="sig-name descname"><span class="pre">data_path</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">subject</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">path</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">force_update</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">update_path</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">verbose</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/NeuroTechX/moabb/blob/develop/moabb/datasets/ssvep_exo.py#L193-L208"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#moabb.datasets.Kalunga2016.data_path" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">data_path</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">subject</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">path</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">force_update</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">update_path</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">verbose</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/NeuroTechX/moabb/blob/develop/moabb/datasets/ssvep_exo.py#L210-L225"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#moabb.datasets.Kalunga2016.data_path" title="Link to this definition">#</a></dt>
 <dd><p>Get path to local copy of a subject data.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -1569,9 +1573,12 @@ warning. When <code class="docutils literal notranslate"><span class="pre">None<
 <div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="- Riemannian Geometry - CCA - TRCA - MsetCCA"><img alt="" src="../_images/sphx_glr_plot_cross_subject_ssvep_thumb.png" />
 <p><a class="reference internal" href="../auto_examples/paradigm_examples/plot_cross_subject_ssvep.html"><span class="doc">Cross-Subject SSVEP</span></a></p>
   <div class="sphx-glr-thumbnail-title">Cross-Subject SSVEP</div>
-</div><div class="sphx-glr-thumbcontainer" tooltip="This Example shows how to perform a within-session SSVEP analysis on the MAMEM dataset 3, using a CCA pipeline."><img alt="" src="../_images/sphx_glr_plot_within_session_ssvep_thumb.png" />
+</div><div class="sphx-glr-thumbcontainer" tooltip="Estimate three-class SSVEP accuracy on Kalunga2016 with CCA."><img alt="" src="../_images/sphx_glr_plot_within_session_ssvep_thumb.png" />
 <p><a class="reference internal" href="../auto_examples/paradigm_examples/plot_within_session_ssvep.html"><span class="doc">Within Session SSVEP</span></a></p>
   <div class="sphx-glr-thumbnail-title">Within Session SSVEP</div>
+</div><div class="sphx-glr-thumbcontainer" tooltip="Train on the first Kalunga2016 run. Slide over the entire second run without access to its cues. Score the first confident command in each recorded analysis interval and count commands during fixation. No labels are available for the gaps. The cue order repeats across runs, including grouped rest trials."><img alt="" src="../_images/sphx_glr_noplot_continuous_ssvep_thumb.png" />
+<p><a class="reference internal" href="../auto_examples/advanced_examples/noplot_continuous_ssvep.html"><span class="doc">Replay continuous SSVEP and count unwanted commands</span></a></p>
+  <div class="sphx-glr-thumbnail-title">Replay continuous SSVEP and count unwanted commands</div>
 </div></div><div style='clear:both'></div></section>
 </section>
 

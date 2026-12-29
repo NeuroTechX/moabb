@@ -94,7 +94,7 @@
     <link rel="canonical" href="https://moabb.neurotechx.com/docs/auto_examples/advanced_examples/index.html" />
     <link rel="index" title="Index" href="../../genindex.html" />
     <link rel="search" title="Search" href="../../search.html" />
-    <link rel="next" title="Pipelines using the mne-features library" href="noplot_mne_features_pipeline.html" />
+    <link rel="next" title="Replay continuous SSVEP and count unwanted commands" href="noplot_continuous_ssvep.html" />
     <link rel="prev" title="Tutorial: Within-Session Splitting on Real MI Dataset" href="../how_to_benchmark/plot_within_session_splitter.html" />
     
     <meta name="robots" content="noindex,follow">
@@ -585,7 +585,13 @@
 </ul>
 </details></li>
 <li class="toctree-l1 current active has-children"><a aria-current="page" class="current reference internal" href="#">Advanced examples</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="noplot_continuous_ssvep.html">Replay continuous SSVEP and count unwanted commands</a></li>
+<li class="toctree-l2"><a class="reference internal" href="noplot_foundation_transfer.html">Transfer a Pretrained EEG Encoder to a New Participant</a></li>
 <li class="toctree-l2"><a class="reference internal" href="noplot_mne_features_pipeline.html">Pipelines using the mne-features library</a></li>
+<li class="toctree-l2"><a class="reference internal" href="noplot_sensor_robustness.html">How robust is motor imagery decoding to missing or noisy electrodes?</a></li>
+<li class="toctree-l2"><a class="reference internal" href="noplot_skada_transfer.html">Cross-system calibration with and without labels</a></li>
+<li class="toctree-l2"><a class="reference internal" href="noplot_speller.html">How many flashes does a P300 speller need?</a></li>
+<li class="toctree-l2"><a class="reference internal" href="noplot_ssvep_calibration.html">How much labeled calibration does SSVEP transfer need?</a></li>
 <li class="toctree-l2"><a class="reference internal" href="plot_dataset_bubbles.html">Dataset bubble plot</a></li>
 <li class="toctree-l2"><a class="reference internal" href="plot_dreyer_clf_scores_vs_subj_info.html">Examples of analysis of a Dreyer2023 A dataset.</a></li>
 <li class="toctree-l2"><a class="reference internal" href="plot_euclidean_alignment.html">Euclidean Alignment for cross-subject transfer</a></li>
@@ -680,9 +686,27 @@
 </ul>
 <div class="toctree-wrapper compound">
 </div>
-<div id='sg-tag-list' class='sphx-glr-tag-list'></div><div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="This example shows how to evaluate a pipeline constructed using the mne-features library [1]_. This library provides sklearn compatible feature extractors for M/EEG data. These features can be used directly in your pipelines."><img alt="" src="../../_images/sphx_glr_noplot_mne_features_pipeline_thumb.png" />
+<div id='sg-tag-list' class='sphx-glr-tag-list'></div><div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="Train on the first Kalunga2016 run. Slide over the entire second run without access to its cues. Score the first confident command in each recorded analysis interval and count commands during fixation. No labels are available for the gaps. The cue order repeats across runs, including grouped rest trials."><img alt="" src="../../_images/sphx_glr_noplot_continuous_ssvep_thumb.png" />
+<p><a class="reference internal" href="noplot_continuous_ssvep.html"><span class="doc">Replay continuous SSVEP and count unwanted commands</span></a></p>
+  <div class="sphx-glr-thumbnail-title">Replay continuous SSVEP and count unwanted commands</div>
+</div><div class="sphx-glr-thumbcontainer" tooltip="This example benchmarks zero-calibration cross-subject transfer on motor imagery EEG using a pretrained foundation model (braindecode.models.CBraMod) against a classical Riemannian tangent-space baseline on the exact same held-out participant."><img alt="" src="../../_images/sphx_glr_noplot_foundation_transfer_thumb.png" />
+<p><a class="reference internal" href="noplot_foundation_transfer.html"><span class="doc">Transfer a Pretrained EEG Encoder to a New Participant</span></a></p>
+  <div class="sphx-glr-thumbnail-title">Transfer a Pretrained EEG Encoder to a New Participant</div>
+</div><div class="sphx-glr-thumbcontainer" tooltip="This example shows how to evaluate a pipeline constructed using the mne-features library [1]_. This library provides sklearn compatible feature extractors for M/EEG data. These features can be used directly in your pipelines."><img alt="" src="../../_images/sphx_glr_noplot_mne_features_pipeline_thumb.png" />
 <p><a class="reference internal" href="noplot_mne_features_pipeline.html"><span class="doc">Pipelines using the mne-features library</span></a></p>
   <div class="sphx-glr-thumbnail-title">Pipelines using the mne-features library</div>
+</div><div class="sphx-glr-thumbcontainer" tooltip="Fit once per sensor set on the training session and compare identical test trials. Eye signals alone are a control for non-neural cues. The perturbations affect only the test session. No synthetic training trials are generated."><img alt="" src="../../_images/sphx_glr_noplot_sensor_robustness_thumb.png" />
+<p><a class="reference internal" href="noplot_sensor_robustness.html"><span class="doc">How robust is motor imagery decoding to missing or noisy electrodes?</span></a></p>
+  <div class="sphx-glr-thumbnail-title">How robust is motor imagery decoding to missing or noisy electrodes?</div>
+</div><div class="sphx-glr-thumbcontainer" tooltip="Train on Cho2017 and Lee2019_MI, then test on PhysionetMI. Compare a source-only classifier with correlation alignment (CORAL) using the first target run without labels. Also give LDA one, two or five labeled trials per class from the first run. Test every model on the same later runs."><img alt="" src="../../_images/sphx_glr_noplot_skada_transfer_thumb.png" />
+<p><a class="reference internal" href="noplot_skada_transfer.html"><span class="doc">Cross-system calibration with and without labels</span></a></p>
+  <div class="sphx-glr-thumbnail-title">Cross-system calibration with and without labels</div>
+</div><div class="sphx-glr-thumbcontainer" tooltip="Decode a cell by adding evidence for each row and column across repetitions. Hold out whole selections so overlapping flash epochs stay together. Compare xDAWN and shrinkage LDA with optional MetaBCI classifiers (``pip install &#x27;metabci[brainda]==0.2.0&#x27;``). These offline scores use zero-phase filtering and 600 ms epochs spanning subsequent flashes. They cannot measure online stopping latency."><img alt="" src="../../_images/sphx_glr_noplot_speller_thumb.png" />
+<p><a class="reference internal" href="noplot_speller.html"><span class="doc">How many flashes does a P300 speller need?</span></a></p>
+  <div class="sphx-glr-thumbnail-title">How many flashes does a P300 speller need?</div>
+</div><div class="sphx-glr-thumbcontainer" tooltip="Install pip install &#x27;metabci[brainda]==0.2.0&#x27; for least-squares transformation (LST) and similarity-constrained TRCA. Use participant 1 as the source and reserve the final five trials of each frequency from participant 2 for every comparison. Nakanishi groups trials by frequency in the archive, so this tests calibration size, not chronological drift."><img alt="" src="../../_images/sphx_glr_noplot_ssvep_calibration_thumb.png" />
+<p><a class="reference internal" href="noplot_ssvep_calibration.html"><span class="doc">How much labeled calibration does SSVEP transfer need?</span></a></p>
+  <div class="sphx-glr-thumbnail-title">How much labeled calibration does SSVEP transfer need?</div>
 </div><div class="sphx-glr-thumbcontainer" tooltip="This tutorial shows how to use the moabb.analysis.plotting.dataset_bubble_plot function to visualize, at a glance, the number of subjects and sessions in each dataset and the number of trials per session."><img alt="" src="../../_images/sphx_glr_plot_dataset_bubbles_thumb.png" />
 <p><a class="reference internal" href="plot_dataset_bubbles.html"><span class="doc">Dataset bubble plot</span></a></p>
   <div class="sphx-glr-thumbnail-title">Dataset bubble plot</div>
@@ -755,11 +779,11 @@
       </div>
     </a>
     <a class="right-next"
-       href="noplot_mne_features_pipeline.html"
+       href="noplot_continuous_ssvep.html"
        title="next page">
       <div class="prev-next-info">
         <p class="prev-next-subtitle">next</p>
-        <p class="prev-next-title">Pipelines using the mne-features library</p>
+        <p class="prev-next-title">Replay continuous SSVEP and count unwanted commands</p>
       </div>
       <i class="fa-solid fa-angle-right"></i>
     </a>

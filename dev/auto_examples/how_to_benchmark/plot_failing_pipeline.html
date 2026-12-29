@@ -589,7 +589,13 @@
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../advanced_examples/index.html">Advanced examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../advanced_examples/noplot_continuous_ssvep.html">Replay continuous SSVEP and count unwanted commands</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../advanced_examples/noplot_foundation_transfer.html">Transfer a Pretrained EEG Encoder to a New Participant</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../advanced_examples/noplot_mne_features_pipeline.html">Pipelines using the mne-features library</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../advanced_examples/noplot_sensor_robustness.html">How robust is motor imagery decoding to missing or noisy electrodes?</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../advanced_examples/noplot_skada_transfer.html">Cross-system calibration with and without labels</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../advanced_examples/noplot_speller.html">How many flashes does a P300 speller need?</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../advanced_examples/noplot_ssvep_calibration.html">How much labeled calibration does SSVEP transfer need?</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../advanced_examples/plot_dataset_bubbles.html">Dataset bubble plot</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../advanced_examples/plot_dreyer_clf_scores_vs_subj_info.html">Examples of analysis of a Dreyer2023 A dataset.</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../advanced_examples/plot_euclidean_alignment.html">Euclidean Alignment for cross-subject transfer</a></li>
@@ -712,72 +718,21 @@ go on. <a class="reference internal" href="../../generated/moabb.benchmark.html#
 </span><span class="p">)</span><span class="w">
 </span><a class="sphx-glr-backref-module-pandas sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://pandas.pydata.org/pandas-docs/stable/reference/api/pandas.DataFrame.html#pandas.DataFrame" title="pandas.DataFrame"><span class="n">results</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-moabb-evaluations-base sphx-glr-backref-type-py-method reference internal" href="../../generated/moabb.evaluations.base.BaseEvaluation.html#moabb.evaluations.base.BaseEvaluation.process" title="moabb.evaluations.base.BaseEvaluation.process"><span class="n">evaluation</span><span class="o">.</span><span class="n">process</span></a><span class="p">(</span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="dict"><span class="n">pipelines</span></a><span class="p">)</span><span class="w">
 </span></pre></div></div>
-<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>[codecarbon WARNING @ 12:21:11] Multiple instances of codecarbon are allowed to run at the same time.
-Fitting LDA failed on FakeDataset-imagery-2-2--60-60--120-120--lefthand-righthand--c3-cz-c4, subject [1], session ['0' '1'], its score is set to nan
-Traceback (most recent call last):
-  File "/home/runner/work/moabb/moabb/moabb/evaluations/base.py", line 389, in _evaluate_fold
-    cvclf.fit(X[train_idx], y_train)
-  File "/home/runner/work/moabb/moabb/.venv/lib/python3.11/site-packages/sklearn/base.py", line 1403, in wrapper
-    return fit_method(estimator, *args, **kwargs)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/runner/work/moabb/moabb/.venv/lib/python3.11/site-packages/sklearn/pipeline.py", line 645, in fit
-    self._final_estimator.fit(Xt, y, **last_step_params["fit"])
-  File "/home/runner/work/moabb/moabb/.venv/lib/python3.11/site-packages/sklearn/base.py", line 1403, in wrapper
-    return fit_method(estimator, *args, **kwargs)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/runner/work/moabb/moabb/.venv/lib/python3.11/site-packages/sklearn/discriminant_analysis.py", line 666, in fit
-    X, y = validate_data(
-           ^^^^^^^^^^^^^^
-  File "/home/runner/work/moabb/moabb/.venv/lib/python3.11/site-packages/sklearn/utils/validation.py", line 3058, in validate_data
-    X, y = check_X_y(X, y, **check_params)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/runner/work/moabb/moabb/.venv/lib/python3.11/site-packages/sklearn/utils/validation.py", line 1330, in check_X_y
-    X = check_array(
-        ^^^^^^^^^^^^
-  File "/home/runner/work/moabb/moabb/.venv/lib/python3.11/site-packages/sklearn/utils/validation.py", line 1084, in check_array
-    raise ValueError(
-ValueError: Found array with dim 3, while dim &lt;= 2 is required by LinearDiscriminantAnalysis.
-Fitting LDA failed on FakeDataset-imagery-2-2--60-60--120-120--lefthand-righthand--c3-cz-c4, subject [2], session ['0' '1'], its score is set to nan
-Traceback (most recent call last):
-  File "/home/runner/work/moabb/moabb/moabb/evaluations/base.py", line 389, in _evaluate_fold
-    cvclf.fit(X[train_idx], y_train)
-  File "/home/runner/work/moabb/moabb/.venv/lib/python3.11/site-packages/sklearn/base.py", line 1403, in wrapper
-    return fit_method(estimator, *args, **kwargs)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/runner/work/moabb/moabb/.venv/lib/python3.11/site-packages/sklearn/pipeline.py", line 645, in fit
-    self._final_estimator.fit(Xt, y, **last_step_params["fit"])
-  File "/home/runner/work/moabb/moabb/.venv/lib/python3.11/site-packages/sklearn/base.py", line 1403, in wrapper
-    return fit_method(estimator, *args, **kwargs)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/runner/work/moabb/moabb/.venv/lib/python3.11/site-packages/sklearn/discriminant_analysis.py", line 666, in fit
-    X, y = validate_data(
-           ^^^^^^^^^^^^^^
-  File "/home/runner/work/moabb/moabb/.venv/lib/python3.11/site-packages/sklearn/utils/validation.py", line 3058, in validate_data
-    X, y = check_X_y(X, y, **check_params)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/runner/work/moabb/moabb/.venv/lib/python3.11/site-packages/sklearn/utils/validation.py", line 1330, in check_X_y
-    X = check_array(
-        ^^^^^^^^^^^^
-  File "/home/runner/work/moabb/moabb/.venv/lib/python3.11/site-packages/sklearn/utils/validation.py", line 1084, in check_array
-    raise ValueError(
-ValueError: Found array with dim 3, while dim &lt;= 2 is required by LinearDiscriminantAnalysis.
-</pre></div>
-</div>
 <p>Each error is logged as a warning, and only the scores of LDA are missing.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="nb">print</span><span class="p">(</span><a class="sphx-glr-backref-module-pandas sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://pandas.pydata.org/pandas-docs/stable/reference/api/pandas.DataFrame.html#pandas.DataFrame" title="pandas.DataFrame"><span class="n">results</span></a><span class="p">[</span><span class="p">[</span><span class="s2">&quot;</span><span class="s2">subject</span><span class="s2">&quot;</span><span class="p">,</span> <span class="s2">&quot;</span><span class="s2">session</span><span class="s2">&quot;</span><span class="p">,</span> <span class="s2">&quot;</span><span class="s2">pipeline</span><span class="s2">&quot;</span><span class="p">,</span> <span class="s2">&quot;</span><span class="s2">score</span><span class="s2">&quot;</span><span class="p">]</span><span class="p">]</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
 <div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>  subject session      pipeline     score
-0       1       0  LogVar + LDA  0.503611
-1       1       1  LogVar + LDA  0.510000
-2       2       0  LogVar + LDA  0.566111
-3       2       1  LogVar + LDA  0.518056
+0       1       0  LogVar + LDA  0.478333
+1       1       1  LogVar + LDA  0.509722
+2       2       0  LogVar + LDA  0.505278
+3       2       1  LogVar + LDA  0.460000
 4       1       0           LDA       NaN
 5       1       1           LDA       NaN
 6       2       0           LDA       NaN
 7       2       1           LDA       NaN
 </pre></div>
 </div>
-<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 4.840 seconds)</p>
+<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 0.613 seconds)</p>
 <div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-auto-examples-how-to-benchmark-plot-failing-pipeline-py">
 <div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
 <p><a class="reference download internal" download="" href="../../_downloads/605cefef7b5948c0fd8549f063292afe/plot_failing_pipeline.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">plot_failing_pipeline.ipynb</span></code></a></p>

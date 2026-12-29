@@ -6,7 +6,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta content="SSVEP_TRCA_R in MOABB. Regularized TRCA (TRCA-R) for SSVEP detection [1]." name="description" />
+<meta content="SSVEP_TRCA_R in MOABB. TRCA with sinusoidal references (TRCA-R) for SSVEP detection [1]." name="description" />
     <link rel="icon" href="../_static/moabb_notext.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="../_static/moabb_logo.png" sizes="821x821" type="image/png"><meta property="og:title" content="moabb.pipelines.classification.SSVEP_TRCA_R" />
 <meta property="og:type" content="website" />
@@ -14,7 +14,7 @@
 <meta property="og:site_name" content="MOABB - Mother of all BCI Benchmarks" />
 <meta property="og:image" content="https://moabb.neurotechx.com/docs/_static/moabb_og_card.png" />
 <meta property="og:image:alt" content="MOABB – reproducible EEG and BCI benchmarking in Python" />
-<meta property="og:description" content="SSVEP_TRCA_R in MOABB. Regularized TRCA (TRCA-R) for SSVEP detection [1]." />
+<meta property="og:description" content="SSVEP_TRCA_R in MOABB. TRCA with sinusoidal references (TRCA-R) for SSVEP detection [1]." />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:site" content="@NeuroTechX" />
 
@@ -81,7 +81,6 @@
                 gtag('js', new Date());
                 gtag('config', 'G-5WJBKDMSTE');
             </script>
-    <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'generated/moabb.pipelines.classification.SSVEP_TRCA_R';</script>
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.26.0';
@@ -883,6 +882,7 @@
 <li class="toctree-l1"><a class="reference internal" href="moabb.pipelines.features.StandardScaler_Epoch.html">moabb.pipelines.features.StandardScaler_Epoch</a></li>
 <li class="toctree-l1"><a class="reference internal" href="moabb.pipelines.csp.TRCSP.html">moabb.pipelines.csp.TRCSP</a></li>
 <li class="toctree-l1"><a class="reference internal" href="moabb.pipelines.classification.SSVEP_CCA.html">moabb.pipelines.classification.SSVEP_CCA</a></li>
+<li class="toctree-l1"><a class="reference internal" href="moabb.pipelines.classification.SSVEP_MSI.html">moabb.pipelines.classification.SSVEP_MSI</a></li>
 <li class="toctree-l1"><a class="reference internal" href="moabb.pipelines.classification.SSVEP_TRCA.html">moabb.pipelines.classification.SSVEP_TRCA</a></li>
 <li class="toctree-l1"><a class="reference internal" href="moabb.pipelines.classification.SSVEP_MsetCCA.html">moabb.pipelines.classification.SSVEP_MsetCCA</a></li>
 <li class="toctree-l1"><a class="reference internal" href="moabb.pipelines.classification.SSVEP_itCCA.html">moabb.pipelines.classification.SSVEP_itCCA</a></li>
@@ -980,22 +980,11 @@
 <h1>moabb.pipelines.classification.SSVEP_TRCA_R<a class="headerlink" href="#moabb-pipelines-classification-ssvep-trca-r" title="Link to this heading">#</a></h1>
 <dl class="py class">
 <dt class="sig sig-object py" id="moabb.pipelines.classification.SSVEP_TRCA_R">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">moabb.pipelines.classification.</span></span><span class="sig-name descname"><span class="pre">SSVEP_TRCA_R</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">n_fbands</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">5</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_harmonics</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">3</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">is_ensemble</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">method</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'original'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">estimator</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'scm'</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/NeuroTechX/moabb/blob/develop/moabb/pipelines/classification.py#L1788-L2065"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#moabb.pipelines.classification.SSVEP_TRCA_R" title="Link to this definition">#</a></dt>
-<dd><p>Regularized TRCA (TRCA-R) for SSVEP detection <a class="reference internal" href="#ra4f1f6a65bfe-1" id="id1">[1]</a>.</p>
-<p>TRCA-R extends the standard TRCA method by incorporating reference signal
-projection as regularization. Training data is projected into the orthogonal
-complement of the sinusoidal reference signals before computing TRCA spatial
-filters. This removes the sinusoidal component and forces TRCA to learn
-filters from the residual, improving performance with limited training data.</p>
-<p><strong>Mathematical Formulation</strong></p>
-<p>For each stimulus frequency <span class="math notranslate nohighlight">\(f_n\)</span>, sinusoidal references
-<span class="math notranslate nohighlight">\(\mathbf{Y}_n\)</span> are constructed. The projection matrix
-<span class="math notranslate nohighlight">\(\mathbf{P}_{\perp}\)</span> removes the reference component:</p>
-<div class="math notranslate nohighlight">
-\[\mathbf{P}_{\perp} = \mathbf{I} -
-\mathbf{Y}_n (\mathbf{Y}_n^T \mathbf{Y}_n)^{-1} \mathbf{Y}_n^T\]</div>
-<p>Projected training data: <span class="math notranslate nohighlight">\(\tilde{\mathbf{X}} = \mathbf{X} \mathbf{P}_{\perp}\)</span></p>
-<p>TRCA spatial filters are then computed on the projected data as in standard TRCA.</p>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">moabb.pipelines.classification.</span></span><span class="sig-name descname"><span class="pre">SSVEP_TRCA_R</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">n_fbands</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">5</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_harmonics</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">3</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">is_ensemble</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">method</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'original'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">estimator</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'scm'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">freq_map</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/NeuroTechX/moabb/blob/develop/moabb/pipelines/classification.py#L1870-L2073"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#moabb.pipelines.classification.SSVEP_TRCA_R" title="Link to this definition">#</a></dt>
+<dd><p>TRCA with sinusoidal references (TRCA-R) for SSVEP detection <a class="reference internal" href="#ra4f1f6a65bfe-1" id="id1">[1]</a>.</p>
+<p>For each class, maximize the power of the summed trials projected onto
+the reference harmonics relative to the total power of the individual
+trials. Correlate filtered test trials with the unprojected templates.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -1005,10 +994,10 @@ Defaults to <code class="docutils literal notranslate"><span class="pre">5</span
 Defaults to <code class="docutils literal notranslate"><span class="pre">3</span></code>.</p></li>
 <li><p><strong>is_ensemble</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a>) – If True, use ensemble TRCA with combined spatial filters.
 Defaults to <code class="docutils literal notranslate"><span class="pre">True</span></code>.</p></li>
-<li><p><strong>method</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – Covariance estimation method: ‘original’, ‘riemann’, or ‘logeuclid’.
-Defaults to <code class="docutils literal notranslate"><span class="pre">'original'</span></code>.</p></li>
-<li><p><strong>estimator</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – Covariance estimator: ‘scm’, ‘lwf’, ‘oas’, or ‘schaefer’.
-Defaults to <code class="docutils literal notranslate"><span class="pre">'scm'</span></code>.</p></li>
+<li><p><strong>method</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – Retained for compatibility. TRCA-R uses empirical covariance.</p></li>
+<li><p><strong>estimator</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – Retained for compatibility. TRCA-R uses empirical covariance.</p></li>
+<li><p><strong>freq_map</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><em>dict</em></a><em> or </em><em>None</em>) – Optional explicit mapping <code class="docutils literal notranslate"><span class="pre">{class_label:</span> <span class="pre">stimulus_frequency_hz}</span></code>.
+Defaults to <code class="docutils literal notranslate"><span class="pre">None</span></code>.</p></li>
 </ul>
 </dd>
 </dl>
@@ -1063,7 +1052,7 @@ Engineering, 67(11), 3057-3072.
 </div>
 <dl class="py method">
 <dt class="sig sig-object py" id="moabb.pipelines.classification.SSVEP_TRCA_R.fit">
-<span class="sig-name descname"><span class="pre">fit</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">X</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">y</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/NeuroTechX/moabb/blob/develop/moabb/pipelines/classification.py#L1921-L1972"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#moabb.pipelines.classification.SSVEP_TRCA_R.fit" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">fit</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">X</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">y</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/NeuroTechX/moabb/blob/develop/moabb/pipelines/classification.py#L1938-L2009"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#moabb.pipelines.classification.SSVEP_TRCA_R.fit" title="Link to this definition">#</a></dt>
 <dd><p>Extract spatial filters and templates with reference projection.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -1084,7 +1073,7 @@ of shape <code class="docutils literal notranslate"><span class="pre">(n_trials,
 
 <dl class="py method">
 <dt class="sig sig-object py" id="moabb.pipelines.classification.SSVEP_TRCA_R.predict">
-<span class="sig-name descname"><span class="pre">predict</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">X</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/NeuroTechX/moabb/blob/develop/moabb/pipelines/classification.py#L1974-L2018"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#moabb.pipelines.classification.SSVEP_TRCA_R.predict" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">predict</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">X</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/NeuroTechX/moabb/blob/develop/moabb/pipelines/classification.py#L2045-L2058"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#moabb.pipelines.classification.SSVEP_TRCA_R.predict" title="Link to this definition">#</a></dt>
 <dd><p>Predict class labels.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -1101,7 +1090,7 @@ of shape <code class="docutils literal notranslate"><span class="pre">(n_trials,
 
 <dl class="py method">
 <dt class="sig sig-object py" id="moabb.pipelines.classification.SSVEP_TRCA_R.predict_proba">
-<span class="sig-name descname"><span class="pre">predict_proba</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">X</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/NeuroTechX/moabb/blob/develop/moabb/pipelines/classification.py#L2020-L2065"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#moabb.pipelines.classification.SSVEP_TRCA_R.predict_proba" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">predict_proba</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">X</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/NeuroTechX/moabb/blob/develop/moabb/pipelines/classification.py#L2060-L2073"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#moabb.pipelines.classification.SSVEP_TRCA_R.predict_proba" title="Link to this definition">#</a></dt>
 <dd><p>Predict class probabilities.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>

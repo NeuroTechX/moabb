@@ -589,7 +589,13 @@
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../advanced_examples/index.html">Advanced examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../advanced_examples/noplot_continuous_ssvep.html">Replay continuous SSVEP and count unwanted commands</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../advanced_examples/noplot_foundation_transfer.html">Transfer a Pretrained EEG Encoder to a New Participant</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../advanced_examples/noplot_mne_features_pipeline.html">Pipelines using the mne-features library</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../advanced_examples/noplot_sensor_robustness.html">How robust is motor imagery decoding to missing or noisy electrodes?</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../advanced_examples/noplot_skada_transfer.html">Cross-system calibration with and without labels</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../advanced_examples/noplot_speller.html">How many flashes does a P300 speller need?</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../advanced_examples/noplot_ssvep_calibration.html">How much labeled calibration does SSVEP transfer need?</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../advanced_examples/plot_dataset_bubbles.html">Dataset bubble plot</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../advanced_examples/plot_dreyer_clf_scores_vs_subj_info.html">Examples of analysis of a Dreyer2023 A dataset.</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../advanced_examples/plot_euclidean_alignment.html">Euclidean Alignment for cross-subject transfer</a></li>
@@ -764,11 +770,11 @@ be overwritten if necessary.</p>
 </span><span class="nb">print</span><span class="p">(</span><a class="sphx-glr-backref-module-pandas sphx-glr-backref-type-py-method reference external" href="https://pandas.pydata.org/pandas-docs/stable/reference/api/pandas.DataFrame.head.html#pandas.DataFrame.head" title="pandas.DataFrame.head"><span class="n">results</span><span class="o">.</span><span class="n">head</span></a><span class="p">(</span><span class="p">)</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
 <div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>      score      time  ... pipeline                  codecarbon_task_name
-0  0.971429  0.017643  ...  CSP+LDA  8e8f765d-c52d-4d65-abcc-0903fe8aaa93
-1  0.990476  0.028774  ...  CSP+LDA  66d19726-c03f-4f79-9755-1c6f731dd99e
-2  0.985714  0.077327  ...  CSP+LDA  7941f311-ac84-4734-84de-2cb3cfb91ad1
-3  0.971429  0.126428  ...  CSP+LDA  af1c65ca-17d1-4335-b4d9-943ec223b295
-4  0.676190  0.017657  ...  CSP+LDA  80360757-1257-42cd-95e3-67226a3f5e0b
+0  0.785714  0.019335  ...  CSP+LDA  06c7831d-a8f0-4410-aabd-638bb1b12cb7
+1  0.847619  0.023394  ...  CSP+LDA  dd869040-750d-4a97-9e9e-a62a85efec86
+2  0.966667  0.064503  ...  CSP+LDA  90cc4d13-9375-4219-8839-6877093aa5f2
+3  0.971429  0.098345  ...  CSP+LDA  92612c5c-f121-4249-b17e-ecfb1530ef09
+4  0.766667  0.025186  ...  CSP+LDA  3ed5c94d-44ad-400c-a5fc-b065ab29aecf
 
 [5 rows x 16 columns]
 </pre></div>
@@ -797,7 +803,7 @@ each pipeline</p>
 </span><a class="sphx-glr-backref-module-matplotlib-figure sphx-glr-backref-type-py-method reference external" href="https://matplotlib.org/stable/api/_as_gen/matplotlib.figure.Figure.tight_layout.html#matplotlib.figure.Figure.tight_layout" title="matplotlib.figure.Figure.tight_layout"><span class="n">fig</span><span class="o">.</span><span class="n">tight_layout</span></a><span class="p">(</span><span class="p">)</span><span class="w">
 </span><a class="sphx-glr-backref-module-matplotlib-pyplot sphx-glr-backref-type-py-function reference external" href="https://matplotlib.org/stable/api/_as_gen/matplotlib.pyplot.show.html#matplotlib.pyplot.show" title="matplotlib.pyplot.show"><span class="n">plt</span><span class="o">.</span><span class="n">show</span></a><span class="p">(</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
-<img src="../../_images/sphx_glr_plot_learning_curve_motor_imagery_001.png" srcset="../../_images/sphx_glr_plot_learning_curve_motor_imagery_001.png" alt="Errorbar shows Mean-CI across permutations" class = "sphx-glr-single-img"/><p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 14.643 seconds)</p>
+<img src="../../_images/sphx_glr_plot_learning_curve_motor_imagery_001.png" srcset="../../_images/sphx_glr_plot_learning_curve_motor_imagery_001.png" alt="Errorbar shows Mean-CI across permutations" class = "sphx-glr-single-img"/><p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 21.771 seconds)</p>
 <div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-auto-examples-learning-curve-plot-learning-curve-motor-imagery-py">
 <div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
 <p><a class="reference download internal" download="" href="../../_downloads/5b1f506cd53838de0dd70e569a36f198/plot_learning_curve_motor_imagery.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">plot_learning_curve_motor_imagery.ipynb</span></code></a></p>
