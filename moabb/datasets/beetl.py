@@ -104,8 +104,6 @@ class Beetl2021_A(BaseDataset):
     includes both training and testing data. To learn more about the datasets in detail see [1]_.
     To learn more about the competition see [2]_.
 
-    For benchmarking the BEETL competition use phase "final", train on training data benchmark on testing data.
-
     Data is sampled at 500 Hz and contains 63 EEG channels. The data underwent frequency-domain preprocessing
     using a bandpass filter (1-100 Hz) and a 50 Hz notch filter to attenuate power line interference.
 
@@ -115,15 +113,19 @@ class Beetl2021_A(BaseDataset):
     - Right hand (label 2)
     - Feet (label 3)
 
-    The final phase's test run is scored on three classes only: rest, left hand and
-    "other", which is right hand or feet (label 2 in ``final_MI_label.txt``). MOABB
-    names that merged class ``right_hand_or_feet`` and never folds it into
-    ``right_hand`` or ``feet``. A paradigm given no ``events`` uses every entry of
-    ``event_id``, this one included; ``LeftRightImagery`` leaves it out. Pass
-    ``events=["rest", "left_hand", "right_hand", "feet"]`` for the four training
-    classes, or ``events=["rest", "left_hand", "right_hand_or_feet"]`` with
-    ``n_classes=3`` for the competition task. The leaderboard phase's test labels were
-    never released, so that phase serves its training run only.
+    For ``phase="final"``, use ``MotorImagery().get_data(dataset)``
+    with all events. Split by ``metadata.run`` before mapping labels. Selecting
+    only the three test names drops every training example of class 2.
+
+    - In ``0finaltrain``, map ``rest`` to 0, ``left_hand`` to 1 and both
+      ``right_hand`` and ``feet`` to 2.
+    - In ``1finaltest``, use the same first two names and only
+      ``right_hand_or_feet`` for 2. Reject unknown labels in both runs.
+
+    Fit on training trials only. Concatenate test predictions for subjects
+    1 to 5 across both datasets in subject and original trial order. Report
+    ``100 * balanced_accuracy_score(truth, predictions)``. The leaderboard
+    phase provides training labels only.
 
     Attributes
     ----------
@@ -644,8 +646,6 @@ class Beetl2021_B(BaseDataset):
     includes both training and testing data. To learn more about the datasets in detail see [1]_.
     To learn more about the competition see [2]_.
 
-    For benchmarking the BEETL competition use phase "final", train on training data benchmark on testing data.
-
     The data was filtered using a highpass filter with a cutoff frequency of 1 Hz and a
     lowpass filter with a cutoff frequency of 100 Hz.
 
@@ -658,20 +658,19 @@ class Beetl2021_B(BaseDataset):
     - Feet (label 2)
     - Rest (label 3)
 
-    The final phase's test run is scored on three classes only: left hand, right hand
-    and "other", which is feet or rest (label 2 in ``final_MI_label.txt``). MOABB names
-    that merged class ``feet_or_rest`` and never folds it into ``feet`` or ``rest``. A
-    paradigm given no ``events`` uses every entry of ``event_id``, this one included;
-    ``LeftRightImagery`` leaves it out. Pass ``events=["left_hand", "right_hand",
-    "feet", "rest"]`` for the four training classes, or ``events=["left_hand",
-    "right_hand", "feet_or_rest"]`` with ``n_classes=3`` for the competition task. The
-    leaderboard phase's test labels were never released, so that phase serves its
-    training run only.
+    For ``phase="final"``, keep all events and split by run before mapping
+    labels as in ``Beetl2021_A``. In both runs, map ``left_hand`` to 0 and
+    ``right_hand`` to 1. Class 2 comprises ``feet`` and ``rest`` in training
+    and only ``feet_or_rest`` in the test run.
 
     Attributes
     ----------
     phase : str
         Either "leaderboard" or "final"
+
+    See Also
+    --------
+    moabb.datasets.Beetl2021_A : Final competition scoring and trial order.
 
     References
     ----------
