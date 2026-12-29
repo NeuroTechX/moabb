@@ -645,8 +645,8 @@ class CacheConfig:
         step to disk.
     use: bool
         This flag specifies whether to use the disk cache in case it exists.
-        If True, the Raw or Epochs objects returned will not be preloaded
-        (this saves some time). Otherwise, they will be preloaded.
+        Cached Raw or Epochs objects can be read without preloading.
+        On a cache miss, preloading depends on the dataset reader.
         The save_* and overwrite_* keys apply regardless of this flag.
     overwrite_*: bool
         This flag specifies whether to erase the corresponding disk cache in
@@ -707,10 +707,12 @@ class CacheConfig:
             raise ValueError(f"Expected dict or CacheConfig, got {type(dic)}")
 
 
-def apply_step(pipeline, obj):
+def apply_step(pipeline, obj, *, preload=False):
     """Apply a pipeline to an object."""
     if obj is None:
         return None
+    if preload and not obj.preload:
+        obj.load_data()
     try:
         return pipeline.transform(obj)
     except ValueError as error:
@@ -1440,6 +1442,9 @@ class BaseDataset(metaclass=MetaclassDataset):
             To generate an adequate pipeline, we recommend using
             :func:`moabb.make_process_pipelines`.
             This pipeline will receive :class:`mne.io.BaseRaw` objects.
+            A custom step that modifies samples in place before returning
+            epochs or an array should call ``raw.load_data()`` first, since
+            a BIDS reader or a cache can supply a lazy recording.
             The steps names of this pipeline should be elements of
             ``StepType``.
             According to their name, the steps should either return a
@@ -2131,7 +2136,11 @@ class BaseDataset(metaclass=MetaclassDataset):
         then eventually saves or overwrites the cache version depending on the
         parameters.
         """
-        from moabb.datasets.preprocessing import FixedPipeline
+        from moabb.datasets.preprocessing import (
+            FixedPipeline,
+            SetRawAnnotations,
+            _identity,
+        )
 
         steps = list(process_pipeline.steps)
         overwrite_requested = (
@@ -2220,10 +2229,16 @@ class BaseDataset(metaclass=MetaclassDataset):
 
             # Apply remaining steps and save:
             for step_idx, (step_type, process_pipeline) in enumerate(remaining_steps):
-                # apply one step:
+                # In-place raw transforms such as MNE filtering need writable
+                # samples. Annotation setup and passthrough can stay lazy.
+                preload = (
+                    step_type is StepType.RAW
+                    and type(process_pipeline) is not SetRawAnnotations
+                    and getattr(process_pipeline, "func", None) is not _identity
+                )
                 sessions_data = {
                     session: {
-                        run: apply_step(process_pipeline, raw)
+                        run: apply_step(process_pipeline, raw, preload=preload)
                         for run, raw in runs.items()
                     }
                     for session, runs in sessions_data.items()
@@ -2382,6 +2397,10 @@ class BaseBIDSDataset(BaseDataset):
     If necessary, the methods ``_get_path_search_params`` and
     ``_get_read_extra_params`` can be implemented in the subclass.
 
+    Recordings stay on disk when the underlying reader supports lazy
+    loading. Call ``raw.load_data()`` before modifying samples in place.
+    MOABB loads the samples automatically before filtering.
+
     See Also
     --------
     moabb.datasets.Zhou2016 : Reference implementation to copy when adding a
@@ -2480,9 +2499,6 @@ class BaseBIDSDataset(BaseDataset):
             raw = mne_bids.read_raw_bids(
                 bids_path, extra_params=self._get_read_extra_params(subject)
             )
-            # Data needs to be preloaded for the filtering step of paradigms
-            raw.load_data()
-
             if bids_path.session is None:
                 log.warning(
                     "Session not found for subject='%s'. Using session='0'", subject
@@ -2584,7 +2600,8 @@ class LocalBIDSDataset(BaseBIDSDataset):
     path_search_params : dict[str, Any] | None
         Additional kwargs for the ``mne_bids.find_matching_paths`` function.
     read_extra_params : dict[str, Any] | None
-        Additional kwargs for the ``mne_bids.read_raw_bids`` function.
+        Extra reader arguments for ``mne_bids.read_raw_bids``. Pass
+        ``{"preload": True}`` to load all samples when opening each run.
     subjects : list[int] | None
         Optional list of subjects. If None, the subjects are inferred from the dataset.
     sessions_per_subject : int | None

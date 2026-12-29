@@ -41,6 +41,7 @@ Enhancements
 - Show how to compare source-only learning with labeled and unlabeled calibration on a separate target run in :ref:`the SKADA example <sphx_glr_auto_examples_advanced_examples_noplot_skada_transfer.py>`.
 - Check for duplicate EEG and compare event timing across providers in :ref:`the recording audit <sphx_glr_auto_examples_advanced_examples_noplot_recording_integrity.py>`.
 - Add optional filter-bank scoring to :class:`~moabb.pipelines.classification.SSVEP_CCA`. Set ``n_fbands`` to combine raw canonical correlations across sub-bands before normalization. This new parameter changes the cache key even for plain CCA, so the first run recomputes scores (:gh:`1493` by `Bruno Aristimunha`_).
+- Defer loading samples in :class:`~moabb.datasets.base.BaseBIDSDataset` until processing needs them. To preload recordings in :class:`~moabb.datasets.base.LocalBIDSDataset`, pass ``read_extra_params={"preload": True}`` (:gh:`727` by `KrysT4L75`_).
 
 Bugs
 ~~~~
@@ -1491,3 +1492,4 @@ API changes
 .. _Atomic00725: https://github.com/Atomic00725
 .. _Cemil Aydın: https://github.com/aydincemil35-cell
 .. _Junye Fang: https://github.com/fjy1009
+.. _KrysT4L75: https://github.com/KrysT4L75
