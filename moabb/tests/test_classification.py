@@ -13,6 +13,7 @@ from moabb.datasets.fake import FakeDataset
 from moabb.paradigms import SSVEP
 from moabb.pipelines import (
     SSVEP_CCA,
+    SSVEP_MSI,
     SSVEP_SSCOR,
     SSVEP_TDCA,
     SSVEP_TRCA,
@@ -141,6 +142,35 @@ def ssvep_epochs_data():
     return X, np.asarray(y), paradigm.used_events(dataset)
 
 
+@pytest.mark.parametrize(
+    "estimator,seed,expected", [(SSVEP_CCA, 14, 0.17694789), (SSVEP_MSI, 2, 0.26974191)]
+)
+def test_filterbank_weights_raw_scores(ssvep_epochs_data, estimator, seed, expected):
+    X, y, _ = ssvep_epochs_data
+    X = X.copy().crop(tmax=2)
+    trial = np.random.default_rng(seed).standard_normal((1, 3, 513))
+    clf = estimator(n_fbands=3).fit(X, y)
+    # From subspace angles for CCA and block covariance eigenvalues for MSI.
+    assert clf.predict(trial) == ["17"]
+    np.testing.assert_allclose(
+        clf.predict_proba(trial), [[expected, 1 - expected, 0]], atol=1e-7
+    )
+
+
+@pytest.mark.parametrize("count", [0, True, 1.5, 4])
+def test_fbcca_invalid_band_count(ssvep_epochs_data, count):
+    X, y, _ = ssvep_epochs_data
+    with pytest.raises(ValueError, match="n_fbands"):
+        SSVEP_CCA(n_fbands=count).fit(X, y)
+
+
+@pytest.mark.parametrize("freq", [13, 128])
+def test_fbcca_distinct_frequencies(ssvep_epochs_data, freq):
+    X, y, _ = ssvep_epochs_data
+    with pytest.raises(ValueError, match="distinct"):
+        SSVEP_CCA(n_fbands=3, freq_map={"13": 13, "17": freq, "21": 21}).fit(X, y)
+
+
 def _build_ssvep_classifier(name):
     if name == "SSVEP_CCA":
         return SSVEP_CCA(n_harmonics=3)
@@ -229,6 +259,18 @@ def test_ssvep_cca_frequency_mapping_override_for_encoded_labels(
     assert inferred_freqs == {13.0, 17.0, 21.0}
     y_pred = np.asarray(clf.predict(X))
     assert set(y_pred).issubset(set(clf.classes_))
+
+
+def test_msi_counts_independent_synchronized_components(ssvep_epochs_data):
+    X, y, _ = ssvep_epochs_data
+    clf = SSVEP_MSI(n_harmonics=1).fit(X.copy().crop(tmax=X.times[0] + 255 / 256), y)
+    t = 2 * np.pi * np.arange(256) / 256
+    # One matched direction at 13 Hz, two at 17 Hz, none at 21 Hz.
+    trial = np.array([np.sin(13 * t), np.sin(13 * t), np.sin(17 * t), np.cos(17 * t)])
+    np.testing.assert_allclose(
+        clf.predict_proba(trial[None]), [[1 / 3, 2 / 3, 0]], atol=1e-9
+    )
+    assert clf.predict(trial[None]) == ["17"]
 
 
 class TestSSVEP_TRCA(unittest.TestCase):
