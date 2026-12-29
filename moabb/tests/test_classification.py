@@ -163,15 +163,29 @@ _EXPECTED_FIT_ATTRIBUTES = {
 }
 
 
-def test_cca_duplicate_channel_order():
+@pytest.mark.parametrize("clf_cls", [SSVEP_CCA, SSVEP_eCCA])
+def test_cca_duplicate_channel_order(clf_cls):
     X, y = _correlated_noise_ssvep(9, 1e-6, seed=1)
-    clf = SSVEP_CCA(n_harmonics=2).fit(X, y)
-    trial = np.random.default_rng(1).normal(size=(1, 2, 128))
-    np.testing.assert_allclose(
-        clf.predict_proba(trial[:, [0, 0, 1]]),
-        clf.predict_proba(trial[:, [0, 1, 0]]),
-        atol=1e-10,
+    X_3 = X.copy().pick(X.ch_names[:3])
+    data = X_3.get_data()
+    # Fit on 3 channels where channel 0 and 1 are identical copies.
+    X_dup_a = mne.EpochsArray(
+        data[:, [0, 0, 1]], X_3.info.copy(), events=X_3.events, event_id=X_3.event_id
     )
+    X_dup_b = mne.EpochsArray(
+        data[:, [0, 1, 0]], X_3.info.copy(), events=X_3.events, event_id=X_3.event_id
+    )
+    clf_a = clf_cls(n_harmonics=2).fit(X_dup_a, y)
+    clf_b = clf_cls(n_harmonics=2).fit(X_dup_b, y)
+    trial = np.random.default_rng(1).normal(size=(1, 2, 128))
+    # Mixed scales must not drop the smaller independent channel either.
+    scaled = np.stack([trial[0, 0] * 1e6, trial[0, 1] * 1e-6])[None]
+    for sample in (trial, scaled):
+        np.testing.assert_allclose(
+            clf_a.predict_proba(sample[:, [0, 0, 1]]),
+            clf_b.predict_proba(sample[:, [0, 1, 0]]),
+            atol=1e-10,
+        )
 
 
 @pytest.mark.parametrize("clf_name", _CCA_STYLE_CLASSIFIERS)
