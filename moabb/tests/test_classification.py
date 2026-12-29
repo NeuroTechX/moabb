@@ -513,6 +513,17 @@ class TestSSVEP_SSCOR(unittest.TestCase):
         self.assertRaises(NotFittedError, self.clf.predict_proba, self.X)
 
 
+def test_msetcca_r_reference_scores():
+    X, y = _correlated_noise_ssvep(9, 1e-6, seed=1)
+    test, _ = _correlated_noise_ssvep(3, 1e-6, seed=6)
+    # Two channels limit the template rank even with four reference signals.
+    clf = moabb.pipelines.SSVEP_MsetCCA_R(n_harmonics=2).fit(X.pick([0, 1]), y)
+    # Independent block-diagonal generalized eigensolver (MetaBCI MsetCCAR).
+    np.testing.assert_allclose(
+        clf.predict_proba(test.pick([0, 1]))[0], [0, 0.300256796, 0.699743204], atol=1e-7
+    )
+
+
 def test_tdca_within_class_scatter(ssvep_epochs_data, monkeypatch):
     from scipy import linalg
 

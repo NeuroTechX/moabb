@@ -1121,6 +1121,48 @@ def _whitening(X):
     return V @ X_white
 
 
+class SSVEP_MsetCCA_R(SSVEP_CCA):
+    """Multiset CCA with sinusoidal references for SSVEP detection.
+
+    Learn a separate spatial projection for each calibration trial. As in
+    `MetaBCI MsetCCAR <https://github.com/TBC-TJU/MetaBCI/blob/83a9fe4e94583e43a5d93274dc3fd041f076523c/metabci/brainda/algorithms/decomposition/cca.py#L1550>`_,
+    compare test trials with the resulting class templates by CCA.
+
+    Parameters
+    ----------
+    n_harmonics : int
+        Number of harmonics per stimulus frequency. Defaults to 3.
+    freq_map : dict or None
+        Mapping from labels to frequencies in Hz, as in :class:`SSVEP_CCA`.
+    """
+
+    def __init__(self, n_harmonics=3, freq_map=None):
+        super().__init__(n_harmonics=n_harmonics, freq_map=freq_map)
+
+    def fit(self, X, y, sample_weight=None):
+        """Replace the harmonic references with multiset templates."""
+        super().fit(X, y, sample_weight)
+        data = X.get_data(copy=False)
+        y = np.asarray(y)
+        for label, ref in self.Yf.items():
+            trials = data[y == label]
+            if len(trials) < 2:
+                raise ValueError("MsetCCA-R requires at least two trials per class")
+            trials -= trials.mean(axis=-1, keepdims=True)
+            # Whiten each trial separately. The thin SVD avoids a block
+            # eigenproblem with one row per channel per trial.
+            basis = np.hstack([linalg.orth(trial.T, rcond=1e-12) for trial in trials])
+            harmonics = linalg.orth(
+                (ref - ref.mean(axis=1, keepdims=True)).T, rcond=1e-12
+            )
+            filters = linalg.orth(basis.T @ harmonics, rcond=1e-12)
+            if not filters.size:
+                raise ValueError(f"No reference signal for class {label!r}")
+            # shortcut: template rank capped at n_channels; expose n_filters if sub-channel control is requested.
+            self.Yf[label] = filters[:, : trials.shape[1]].T @ basis.T
+        return self
+
+
 class SSVEP_MsetCCA(ClassifierMixin, BaseEstimator):
     """Multi-set Canonical Correlation Analysis (MsetCCA) for SSVEP detection [1]_.
 

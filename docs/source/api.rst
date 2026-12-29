@@ -595,6 +595,7 @@ for more info.
     classification.SSVEP_MSI
     classification.SSVEP_TRCA
     classification.SSVEP_MsetCCA
+    classification.SSVEP_MsetCCA_R
     classification.SSVEP_itCCA
     classification.SSVEP_eCCA
     classification.SSVEP_ttCCA

@@ -20,6 +20,7 @@ _LAZY_IMPORTS = {
     "SSVEP_ttCCA": ".classification",
     "SSVEP_itCCA": ".classification",
     "SSVEP_MsetCCA": ".classification",
+    "SSVEP_MsetCCA_R": ".classification",
     "FM": ".features",
     "AugmentedDataset": ".features",
     "ExtendedSSVEPSignal": ".features",
