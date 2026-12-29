@@ -2,7 +2,7 @@
 Decode c-VEP symbols with Bayesian stopping
 ===========================================
 
-Install ``pip install 'moabb[pyntbci]'`` and set ``MOABB_DOWNLOAD_PROVIDER=nemar``.
+Install ``pip install 'pyntbci>=1.9'`` and set ``MOABB_DOWNLOAD_PROVIDER=nemar``.
 Use the first two fixed-length Thielen2015 runs to learn the response
 and stopping rule. Replay the last run in 100 ms steps. Times exclude
 processing, feedback and cue delays.

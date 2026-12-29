@@ -107,7 +107,6 @@ Changelog = "https://moabb.neurotechx.com/docs/whats_new.html"
 bci2000 = ["BCI2kReader"]
 carbonemission = ["codecarbon>=2.1.4"]
 deeplearning = ["braindecode>=0.8.1"]
-pyntbci = ["pyntbci>=1.9"]
 optuna = ["optuna>=3.6.1", "optuna-integration>=3.6.0"]
 xdf = []  # XDF reading is built in now (moabb.datasets._xdf); kept so `moabb[xdf]` installs still work
 interactive = ["plotly>=5.18.0"]
@@ -141,7 +140,6 @@ all = [
     "moabb[carbonemission]",
     "moabb[deeplearning]",
     "moabb[optuna]",
-    "moabb[pyntbci]",
     "moabb[interactive]",
     "moabb[tests]",
     "moabb[docs]",
