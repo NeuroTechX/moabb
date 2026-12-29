@@ -645,8 +645,10 @@ def _strip_non_preserved_annotations(raw):
     if not any(_is_preserved_annotation(d) for d in descs):
         raw.set_annotations(None)
     elif not all(_is_preserved_annotation(d) for d in descs):
-        keep = [i for i, d in enumerate(anns.description) if _is_preserved_annotation(d)]
-        raw.set_annotations(anns[keep])
+        drop = [
+            i for i, d in enumerate(anns.description) if not _is_preserved_annotation(d)
+        ]
+        anns.delete(drop)
 
 
 class SetRawAnnotations(FixedTransformer):
@@ -695,14 +697,19 @@ class SetRawAnnotations(FixedTransformer):
         )
         if orig_extras is not None and any(orig_extras):
             has_annotation_extras = True
-            samples = (
-                raw.time_as_index(
-                    raw.annotations.onset, use_rounding=True, origin=orig_time
-                )
-                + raw.first_samp
+            # Match mne.events_from_annotations: undated onsets already
+            # include the first sample of the recording.
+            samples = raw.time_as_index(
+                raw.annotations.onset, use_rounding=True, origin=orig_time
             )
+            if orig_time is not None:
+                samples += raw.first_samp
             extras_by_sample = {
-                int(sample): extra for sample, extra in zip(samples, orig_extras) if extra
+                int(sample): extra
+                for sample, extra, desc in zip(
+                    samples, orig_extras, raw.annotations.description
+                )
+                if extra and not _is_preserved_annotation(desc)
             }
 
         # Preserve artifact / bad-segment annotations (e.g. per-trial BNCI
@@ -756,12 +763,17 @@ class SetRawAnnotations(FixedTransformer):
                     new_extras.append(extras_by_sample.get(orig_sample, {}))
                 annotations.extras = new_extras
 
-            raw.set_annotations(annotations)
-            # Re-attach the preserved artifact / bad-segment annotations. Both
-            # share the raw's ``orig_time`` (its measurement date), so the
-            # onsets stay aligned with the event annotations just set.
             if preserved is not None:
-                raw.set_annotations(raw.annotations + preserved)
+                # Combine onsets relative to the start of the raw before
+                # set_annotations adds first_time.
+                annotations.append(
+                    preserved.onset - raw.first_time,
+                    preserved.duration,
+                    preserved.description,
+                    ch_names=preserved.ch_names,
+                    extras=preserved.extras,
+                )
+            raw.set_annotations(annotations)
         else:
             log.warning("No events found, skipping setting annotations.")
         return raw
