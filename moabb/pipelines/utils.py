@@ -16,6 +16,7 @@ import scipy.signal as scp
 import yaml
 from sklearn.base import BaseEstimator, TransformerMixin
 from sklearn.pipeline import make_pipeline
+from sklearn.utils.validation import assert_all_finite
 
 from moabb.analysis.results import get_string_rep
 
@@ -482,17 +483,12 @@ def filterbank(X, sfreq, idx_fb, peaks):
     Code based on the Matlab implementation from authors of [1]_
     (https://github.com/mnakanishi/TRCA-SSVEP).
     """
-    if idx_fb >= len(peaks):
-        raise ValueError("idx_fb should be less than number of SSVEP stimulus frequency")
+    if not 0 <= idx_fb < len(peaks):
+        raise ValueError(
+            "idx_fb should be between 0 and number of SSVEP stimulus frequencies - 1"
+        )
 
-    if X.ndim == 3:
-        num_chans = X.shape[1]
-        num_trials = X.shape[0]
-    elif X.ndim == 2:
-        num_chans = X.shape[0]
-        num_trials = 1
-    else:
-        log.error("Invalid input shape")
+    if X.ndim not in (2, 3):
         raise ValueError("Input data must be 2D or 3D array")
 
     coeffs = _design_filterbank_coeffs(
@@ -500,20 +496,10 @@ def filterbank(X, sfreq, idx_fb, peaks):
     )
     if coeffs[0] == "ba":
         _, B, A = coeffs
-        try:
-            if num_trials == 1 and X.ndim == 2:
-                return scp.filtfilt(
-                    B, A, X, axis=-1, padtype="odd", padlen=3 * (max(len(B), len(A)) - 1)
-                )
-            return scp.filtfilt(B, A, X, axis=-1)
-        except Exception as e2:
-            log.error(f"Butterworth filter failed: {e2}")
-            return X.copy()
-
-    _, sos = coeffs
-    try:
-        return scp.sosfiltfilt(sos, X, axis=-1)
-    except Exception as e:
-        log.error(e)
-        log.info(num_chans)
-        return np.zeros(X.shape)
+        padlen = 3 * (max(len(B), len(A)) - 1) if X.ndim == 2 else None
+        filtered = scp.filtfilt(B, A, X, padlen=padlen)
+    else:
+        _, sos = coeffs
+        filtered = scp.sosfiltfilt(sos, X)
+    assert_all_finite(filtered)
+    return filtered
