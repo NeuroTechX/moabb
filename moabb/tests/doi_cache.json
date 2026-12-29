@@ -1,4 +1,7 @@
 {
+    "_metadata": {
+        "total": 273
+    },
     "10.1002/hbm.23730": {
         "authors": [
             "Robin Tibor Schirrmeister",
@@ -14,6 +17,16 @@
         "doi": "10.1002/hbm.23730",
         "title": "Deep learning with convolutional neural networks for EEG decoding and visualization",
         "year": 2017
+    },
+    "10.1007/978-3-642-21852-1_54": {
+        "title": "A Longitudinal Study of P300 Brain-Computer Interface and Progression of Amyotrophic Lateral Sclerosis",
+        "authors": [
+            "Nathan A. Gates",
+            "Christopher K. Hauser",
+            "Eric W. Sellers"
+        ],
+        "year": 2011,
+        "doi": "10.1007/978-3-642-21852-1_54"
     },
     "10.1007/s00500-012-0895-4": {
         "authors": [
@@ -39,18 +52,6 @@
         "title": "MI-BMPI motor imagery brain-mobile phone dataset and performance evaluation of voting ensembles utilizing QPDM",
         "year": 2024
     },
-    "10.1016/j.clinph.2010.05.016": {
-        "authors": [
-            "M. Severens",
-            "J. Farquhar",
-            "P. Desain",
-            "J. Duysens",
-            "C. Gielen"
-        ],
-        "doi": "10.1016/j.clinph.2010.05.016",
-        "title": "Transient and steady-state responses to mechanical stimulation of different fingers reveal interactions based on lateral inhibition",
-        "year": 2010
-    },
     "10.1016/j.clinph.2012.12.050": {
         "authors": [
             "Laura Acqualagna",
@@ -59,6 +60,18 @@
         "doi": "10.1016/j.clinph.2012.12.050",
         "title": "Gaze-independent BCI-spelling using rapid serial visual presentation (RSVP)",
         "year": 2013
+    },
+    "10.1016/j.clinph.2017.07.397": {
+        "title": "Evaluating brain-computer interface performance using color in the P300 checkerboard speller",
+        "authors": [
+            "D.B. Ryan",
+            "G. Townsend",
+            "N.A. Gates",
+            "K. Colwell",
+            "E.W. Sellers"
+        ],
+        "year": 2017,
+        "doi": "10.1016/j.clinph.2017.07.397"
     },
     "10.1016/j.cmpb.2023.107357": {
         "authors": [
@@ -157,18 +170,6 @@
         "doi": "10.1016/j.jneumeth.2007.03.005",
         "title": "An efficient P300-based brain\u2013computer interface for disabled subjects",
         "year": 2008
-    },
-    "10.1016/j.jneumeth.2012.01.008": {
-        "authors": [
-            "Tobias Palm\u00e9r",
-            "Martin Tamt\u00e8",
-            "P\u00e4r Halje",
-            "Olof Enqvist",
-            "Per Petersson"
-        ],
-        "doi": "10.1016/j.jneumeth.2012.01.008",
-        "title": "A system for automated tracking of motor components in neurophysiological research",
-        "year": 2012
     },
     "10.1016/j.neucom.2011.10.010": {
         "authors": [
@@ -696,14 +697,14 @@
         "year": 2024
     },
     "10.1038/sdata.2014.47": {
-        "title": "Multi-channel EEG recordings during 3,936 grasp and lift trials with varying weight and friction",
         "authors": [
             "Matthew D Luciw",
             "Ewa Jarocka",
             "Benoni B Edin"
         ],
-        "year": 2014,
-        "doi": "10.1038/sdata.2014.47"
+        "doi": "10.1038/sdata.2014.47",
+        "title": "Multi-channel EEG recordings during 3,936 grasp and lift trials with varying weight and friction",
+        "year": 2014
     },
     "10.1038/sdata.2018.211": {
         "authors": [
@@ -728,6 +729,29 @@
         "doi": "10.1073/pnas.2418920122",
         "title": "Electrical spinal cord stimulation promotes focal sensorimotor activation that accelerates brain\u2013computer interface skill learning",
         "year": 2025
+    },
+    "10.1080/10447318.2011.535754": {
+        "title": "Predictive Spelling With a P300-Based Brain\u2013Computer Interface: Increasing the Rate of Communication",
+        "authors": [
+            "D. B. Ryan",
+            "G. E. Frye",
+            "G. Townsend",
+            "D. R. Berry",
+            "S. Mesa-G",
+            "N. A. Gates",
+            "E. W. Sellers"
+        ],
+        "year": 2010,
+        "doi": "10.1080/10447318.2011.535754"
+    },
+    "10.1080/2326263X.2018.1433776": {
+        "title": "P300 brain-computer interface: comparing faces to size matched non-face stimuli",
+        "authors": [
+            "M. R. Kellicut-Jones",
+            "E. W. Sellers"
+        ],
+        "year": 2018,
+        "doi": "10.1080/2326263X.2018.1433776"
     },
     "10.1080/2326263X.2021.1878727": {
         "authors": [
@@ -777,6 +801,15 @@
         "doi": "10.1088/1741-2552/aa8235",
         "title": "Inferring imagined speech using EEG signals: a new approach using Riemannian manifold features",
         "year": 2017
+    },
+    "10.1088/1741-2552/aaff22": {
+        "title": "Faces, locations, and tools: a proposed two-stimulus P300 brain computer interface",
+        "authors": [
+            "M R Jones",
+            "E W Sellers"
+        ],
+        "year": 2019,
+        "doi": "10.1088/1741-2552/aaff22"
     },
     "10.1088/1741-2552/ab4057": {
         "authors": [
@@ -928,17 +961,6 @@
         "title": "Influence of P300 latency jitter on event related potential-based brain\u2013computer interface performance",
         "year": 2014
     },
-    "10.1088/1741-2560/11/3/036008": {
-        "authors": [
-            "Maarten De Vos",
-            "Markus Kroesen",
-            "Reiner Emkes",
-            "Stefan Debener"
-        ],
-        "doi": "10.1088/1741-2560/11/3/036008",
-        "title": "P300 speller BCI with a mobile EEG system: comparison to a traditional amplifier",
-        "year": 2014
-    },
     "10.1088/1741-2560/12/1/016013": {
         "authors": [
             "B O Mainsah",
@@ -953,15 +975,18 @@
         "title": "Increasing BCI communication rates with dynamic stopping towards more practical use: an ALS study",
         "year": 2015
     },
-    "10.1088/1741-2560/12/4/046027": {
+    "10.1088/1741-2560/13/6/066018": {
+        "title": "Applying dynamic data collection to improve dry electrode system performance for a P300-based brain\u2013computer interface",
         "authors": [
-            "Mark Wronkiewicz",
-            "Eric Larson",
-            "Adrian K C Lee"
+            "J M Clements",
+            "E W Sellers",
+            "D B Ryan",
+            "K Caves",
+            "L M Collins",
+            "C S Throckmorton"
         ],
-        "doi": "10.1088/1741-2560/12/4/046027",
-        "title": "Leveraging anatomical information to improve transfer learning in brain\u2013computer interfaces",
-        "year": 2015
+        "year": 2016,
+        "doi": "10.1088/1741-2560/13/6/066018"
     },
     "10.1088/1741-2560/5/2/001": {
         "authors": [
@@ -973,6 +998,17 @@
         "doi": "10.1088/1741-2560/5/2/001",
         "title": "Emulation of computer mouse control with a noninvasive brain\u2013computer interface",
         "year": 2008
+    },
+    "10.1088/1741-2560/8/2/025024": {
+        "title": "Suppressing flashes of items surrounding targets during calibration of a P300-based brain\u2013computer interface improves performance",
+        "authors": [
+            "G E Frye",
+            "C K Hauser",
+            "G Townsend",
+            "E W Sellers"
+        ],
+        "year": 2011,
+        "doi": "10.1088/1741-2560/8/2/025024"
     },
     "10.1088/1741-2560/8/5/056001": {
         "authors": [
@@ -996,15 +1032,6 @@
         "doi": "10.1088/1741-2560/8/6/066003",
         "title": "Gaze-independent brain\u2013computer interfaces based on covert attention and feature attention",
         "year": 2011
-    },
-    "10.1088/1741-2560/9/2/026011": {
-        "authors": [
-            "N J Hill",
-            "B Sch\u00f6lkopf"
-        ],
-        "doi": "10.1088/1741-2560/9/2/026011",
-        "title": "An online brain\u2013computer interface based on shifting attention to concurrent streams of auditory stimuli",
-        "year": 2012
     },
     "10.1088/1741-2560/9/4/045006": {
         "authors": [
@@ -1177,24 +1204,6 @@
         "title": "Beamforming in Noninvasive Brain\u2013Computer Interfaces",
         "year": 2009
     },
-    "10.1109/TBME.2014.2369491": {
-        "authors": [
-            "Xi Jiang",
-            "Tuo Zhang",
-            "Dajiang Zhu",
-            "Kaiming Li",
-            "Hanbo Chen",
-            "Jinglei Lv",
-            "Xintao Hu",
-            "Junwei Han",
-            "Dinggang Shen",
-            "Lei Guo",
-            "Tianming Liu"
-        ],
-        "doi": "10.1109/TBME.2014.2369491",
-        "title": "Anatomy-Guided Dense Individualized and Common Connectivity-Based Cortical Landmarks (A-DICCCOL)",
-        "year": 2015
-    },
     "10.1109/TBME.2018.2865941": {
         "authors": [
             "Yuriy Mishchenko",
@@ -1218,6 +1227,18 @@
         "doi": "10.1109/TBME.2023.3298957",
         "title": "Integrating Simultaneous Motor Imagery and Spatial Attention for EEG-BCI Control",
         "year": 2024
+    },
+    "10.1109/TBME.2026.3751654": {
+        "title": "Bayesian Adaptive Stimulus Optimization in P300 Brain Computer Interfaces",
+        "authors": [
+            "Xinlin J. Chen",
+            "Dmitry Kalika",
+            "Chandra S. Throckmorton",
+            "Leslie M. Collins",
+            "Boyla O. Mainsah"
+        ],
+        "year": 2026,
+        "doi": "10.1109/TBME.2026.3751654"
     },
     "10.1109/THMS.2020.3038339": {
         "authors": [
@@ -1372,6 +1393,19 @@
         "doi": "10.1142/S0129065718500144",
         "title": "Integrating EEG and MEG Signals to Improve Motor Imagery Classification in Brain\u2013Computer Interface",
         "year": 2019
+    },
+    "10.1177/1550059417737443": {
+        "title": "Evaluating Brain-Computer Interface Performance in an ALS Population: Checkerboard and Color Paradigms",
+        "authors": [
+            "David B. Ryan",
+            "Kenneth A. Colwell",
+            "Chandra S. Throckmorton",
+            "Leslie M. Collins",
+            "Kevin Caves",
+            "Eric W. Sellers"
+        ],
+        "year": 2017,
+        "doi": "10.1177/1550059417737443"
     },
     "10.1184/R1/32293995.v1": {
         "authors": [
@@ -1880,6 +1914,17 @@
         "title": "Motor Imagery Brain-Computer Interfaces: Random Forests Vs Regularized Lda - Non-Linear Beats Linear",
         "year": 2014
     },
+    "10.3217/978-3-85125-378-8-80": {
+        "title": "Extending Language Modeling To Improve Dynamic Data Collection In Erp-Based Spellers",
+        "authors": [
+            "",
+            "",
+            "",
+            ""
+        ],
+        "year": 2014,
+        "doi": "10.3217/978-3-85125-378-8-80"
+    },
     "10.3389/fnhum.2013.00732": {
         "authors": [
             "Angela Riccio",
@@ -2051,27 +2096,6 @@
         "doi": "10.3389/fnins.2012.00055",
         "title": "Review of the BCI Competition IV",
         "year": 2012
-    },
-    "10.3389/fnins.2012.00159": {
-        "authors": [
-            "Charlene C. Wu",
-            "Matthew D. Sacchet",
-            "Brian Knutson"
-        ],
-        "doi": "10.3389/fnins.2012.00159",
-        "title": "Toward an Affective Neuroscience Account of Financial Risk Taking",
-        "year": 2012
-    },
-    "10.3389/fnins.2015.00149": {
-        "authors": [
-            "Naeem Komeilipoor",
-            "Matthew W. M. Rodger",
-            "Paola Cesari",
-            "Cathy M. Craig"
-        ],
-        "doi": "10.3389/fnins.2015.00149",
-        "title": "Movement and perceptual strategies to intercept virtual sound sources",
-        "year": 2015
     },
     "10.3389/fnins.2020.00627": {
         "authors": [
@@ -3110,15 +3134,15 @@
         "year": 2019
     },
     "10.6084/m9.figshare.988376": {
-        "title": "WAY-EEG-GAL: Multi-channel EEG Recordings During 3,936 Grasp and Lift Trials with Varying Weight and Friction",
         "authors": [
             "Matthew David Luciw",
             "Ewa Jarocka",
             "Benoni Edin",
             ""
         ],
-        "year": 2014,
-        "doi": "10.6084/m9.figshare.988376"
+        "doi": "10.6084/m9.figshare.988376",
+        "title": "WAY-EEG-GAL: Multi-channel EEG Recordings During 3,936 Grasp and Lift Trials with Varying Weight and Friction",
+        "year": 2014
     },
     "10.6084/m9.figshare.c.3917698.v1": {
         "authors": [
@@ -3253,8 +3277,5 @@
             "Huiguang He"
         ],
         "title": "Multi-channel EEG recording during motor imagery of different joints from the same limb (dataset)"
-    },
-    "_metadata": {
-        "total": 271
     }
 }

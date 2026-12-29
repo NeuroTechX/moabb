@@ -104,7 +104,7 @@ _STUDY_CONFIGS = {
         "n_eeg": 16,
         "grid": "6x6",
         "has_als": True,
-        "associated_paper_doi": "10.1088/1741-2560/12/4/046027",
+        "associated_paper_doi": "10.1007/978-3-642-21852-1_54",
     },
     "C": {
         "subjects": [1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 17, 18, 20, 21, 22],
@@ -146,7 +146,7 @@ _STUDY_CONFIGS = {
         "n_eeg": 16,
         "grid": "9x8",
         "has_als": False,
-        "associated_paper_doi": None,
+        "associated_paper_doi": "10.3217/978-3-85125-378-8-80",
     },
     "H": {
         "subjects": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16],
@@ -190,7 +190,7 @@ _STUDY_CONFIGS = {
         "n_eeg": 16,
         "grid": "6x6",
         "has_als": True,
-        "associated_paper_doi": "10.1016/j.clinph.2010.05.016",
+        "associated_paper_doi": "10.1177/1550059417737443",
     },
     "M": {
         "subjects": [4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25],
@@ -198,7 +198,7 @@ _STUDY_CONFIGS = {
         "n_eeg": 16,
         "grid": "9x8",
         "has_als": False,
-        "associated_paper_doi": None,
+        "associated_paper_doi": "10.1109/TBME.2026.3751654",
     },
     "N": {
         "subjects": [1, 2, 3, 4, 5, 6, 7, 8],
@@ -206,7 +206,7 @@ _STUDY_CONFIGS = {
         "n_eeg": 16,
         "grid": "6x6",
         "has_als": True,
-        "associated_paper_doi": "10.1016/j.jneumeth.2012.01.008",
+        "associated_paper_doi": "10.1088/1741-2560/13/6/066018",
     },
     "O": {
         "subjects": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18],
@@ -214,7 +214,7 @@ _STUDY_CONFIGS = {
         "n_eeg": 32,
         "grid": "9x8",
         "has_als": False,
-        "associated_paper_doi": "10.3389/fnins.2012.00159",
+        "associated_paper_doi": "10.1088/1741-2560/8/2/025024",
     },
     "P": {
         "subjects": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19],
@@ -222,7 +222,7 @@ _STUDY_CONFIGS = {
         "n_eeg": 32,
         "grid": "9x8",
         "has_als": False,
-        "associated_paper_doi": "10.1088/1741-2560/9/2/026011",
+        "associated_paper_doi": "10.1080/10447318.2011.535754",
     },
     "Q": {
         "subjects": list(range(1, 37)),
@@ -230,7 +230,7 @@ _STUDY_CONFIGS = {
         "n_eeg": 32,
         "grid": "9x8",
         "has_als": False,
-        "associated_paper_doi": "10.1088/1741-2560/11/3/036008",
+        "associated_paper_doi": "10.1016/j.clinph.2017.07.397",
     },
     "R": {
         "subjects": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20],
@@ -238,7 +238,7 @@ _STUDY_CONFIGS = {
         "n_eeg": 32,
         "grid": "9x8",
         "has_als": False,
-        "associated_paper_doi": "10.1109/TBME.2014.2369491",
+        "associated_paper_doi": "10.1080/2326263X.2018.1433776",
     },
     "S1": {
         "subjects": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
@@ -246,7 +246,7 @@ _STUDY_CONFIGS = {
         "n_eeg": 32,
         "grid": "9x8",
         "has_als": False,
-        "associated_paper_doi": "10.3389/fnins.2015.00149",
+        "associated_paper_doi": "10.1088/1741-2552/aaff22",
     },
     "S2": {
         "subjects": [1, 2, 3, 4, 5, 6, 7, 8, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 25, 26, 27, 28],
@@ -254,7 +254,7 @@ _STUDY_CONFIGS = {
         "n_eeg": 32,
         "grid": "9x8",
         "has_als": False,
-        "associated_paper_doi": "10.3389/fnins.2015.00149",
+        "associated_paper_doi": "10.1088/1741-2552/aaff22",
     },
 }
 # fmt: on
