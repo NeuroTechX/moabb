@@ -44,6 +44,7 @@ Enhancements
 
 Bugs
 ~~~~
+- Update :class:`moabb.datasets.Kalunga2016` to Zenodo version 2.0.0 (``10.5281/zenodo.25754646``) and updated NEMAR ``nm000123``: restore ``subject03_run1_raw.fif`` (attributed to subject 3 by recording date) and load runs 2 and 3 for subject 7 (by `Bruno Aristimunha`_).
 - Fix nine wrong ``associated_paper_doi`` links (studies B, L, N, O, P, Q, R, S1, S2) and add two missing DOIs (studies G, M) in :mod:`moabb.datasets.mainsah2025` to match the PhysioNet ``bigp3bci`` references (reported by Arnaud Delorme, by `Bruno Aristimunha`_).
 - Fix evaluations reusing scores after a change to the scorer, random seed, cross-validation settings, selected sessions, cross-subject cohort or mode, metadata requests, filter bank or the search grid. Callable scorers are recomputed because their behavior can change under the same name. Existing scores without these settings stay on disk and are recomputed on first use (:gh:`1458`).
 - Fix :class:`~moabb.pipelines.classification.SSVEP_TRCA_R` learning from the residual after removing the reference harmonics. It now maximizes power in the reference subspace. Refit saved models and recompute cached TRCA-R results.
