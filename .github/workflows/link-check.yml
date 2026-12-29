@@ -23,15 +23,14 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-        with:
-          fetch-depth: ${{ github.event_name == 'pull_request' && 0 || 1 }}
 
       - name: Select files to check
         id: targets
         shell: bash
         run: |
           if [[ "${{ github.event_name }}" == "pull_request" ]]; then
-            changed=$(git diff --name-only --diff-filter=ACMR "${{ github.event.pull_request.base.sha }}...HEAD" -- '*.md' '*.rst' '.github/workflows/link-check.yml')
+            git fetch --no-tags --depth=1 origin "${{ github.event.pull_request.base.sha }}"
+            changed=$(git diff --name-only --diff-filter=ACMR "${{ github.event.pull_request.base.sha }}..HEAD" -- '*.md' '*.rst' '.github/workflows/link-check.yml')
             if echo "$changed" | grep -qx '.github/workflows/link-check.yml'; then
               echo 'paths="./**/*.md" "./**/*.rst"' >> "$GITHUB_OUTPUT"
               echo "has_files=true" >> "$GITHUB_OUTPUT"
