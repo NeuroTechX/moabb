@@ -172,6 +172,7 @@ class Damm2026(OpenNeuroMirrorMixin, BaseDataset):
             senior_author="Andreas Demosthenous",
             repository="OpenNeuro",
             doi="10.18112/openneuro.ds008446.v1.0.1",
+            related_paper_dois=["10.3217/978-3-99161-093-9-017"],
             investigators=["Laura Marie Damm", "Dai Jiang", "Andreas Demosthenous"],
             institution="University College London",
             country="GB",

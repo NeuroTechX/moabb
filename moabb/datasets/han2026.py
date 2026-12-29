@@ -216,6 +216,7 @@ class Han2026(OpenNeuroMirrorMixin, BaseDataset):
         documentation=DocumentationMetadata(
             senior_author="Ming Tang",
             doi="10.18112/openneuro.ds007327.v1.1.0",
+            related_paper_dois=["10.1038/s41597-026-08165-4"],
             description=(
                 "EEG from 35 healthy subjects performing basketball motor "
                 "observation and motor imagery. Recorded with a 64-channel ANT "

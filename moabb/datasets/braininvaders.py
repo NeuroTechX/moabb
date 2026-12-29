@@ -604,7 +604,7 @@ class BI2012(BaseDataset):
                 "Brain-Computer Interface",
                 "Experiment",
             ],
-            associated_paper_doi="10.5281/zenodo.2649006",
+            associated_paper_doi="10.48550/arXiv.1905.05182",
             acknowledgements="All subjects were volunteers recruited by means of flyers and of the mailing list of the University of Grenoble-Alpes. All participants provided written informed consent confirming the notification of the experimental process, the data management procedures and the right to withdraw from the experiment at any moment.",
             license="CC-BY-4.0",
         ),
@@ -847,7 +847,7 @@ class BI2013a(BaseDataset):
             data_url="https://doi.org/10.5281/zenodo.1494163",
             publication_year=2019,
             senior_author="M. Congedo",
-            associated_paper_doi="hal-02103098",
+            associated_paper_doi="10.48550/arXiv.1904.09111",
             institution_address="GIPSA-lab, 11 rue des Mathématiques, Grenoble Campus BP46, F-38402, France",
             ethics_approval=[
                 "Approved by the Ethical Committee of the University of Grenoble Alpes (Comité d'Ethique pour la Recherche Non-Interventionnelle)"
@@ -1911,7 +1911,7 @@ class Cattan2019_VR(BaseDataset):
             data_url="https://doi.org/10.5281/zenodo.2605204",
             publication_year=2019,
             senior_author="Marco Congedo",
-            associated_paper_doi="hal-02078533v3",
+            associated_paper_doi="10.48550/arXiv.1903.11297",
             funding=["IHMTEK Company (Interaction Homme-Machine Technologie)"],
             institution_address="GIPSA-lab, 11 rue des Mathématiques, Grenoble Campus BP46, F-38402, France",
             institution_department="GIPSA-lab, CNRS, University Grenoble-Alpes, Grenoble INP",

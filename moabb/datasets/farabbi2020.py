@@ -132,6 +132,7 @@ class Farabbi2020(BaseDataset):
         documentation=DocumentationMetadata(
             senior_author="Athanasios Vourvopoulos",
             doi="10.5281/zenodo.5882500",
+            associated_paper_doi="10.3389/fnrgo.2023.1080794",
             description="Motor-imagery EEG from 12 healthy naive subjects performing cued left/right-hand imagery to control a Baxter robot arm, across three sessions with first- and third-person visual feedback conditions.",
             investigators=[
                 "Andrea Farabbi",

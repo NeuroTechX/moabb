@@ -234,6 +234,7 @@ class Leelakittisin2025(BaseDataset):
             senior_author="Theerawit Wilaiprasitporn",
             data_url="https://doi.org/10.5281/zenodo.20348444",
             doi="10.5281/zenodo.20348444",
+            related_paper_dois=["10.1093/gigascience/giag065"],
             description=(
                 "First public EEG dataset explicitly targeting sit-to-stand and "
                 "stand-to-sit transitions during motor execution and motor imagery, "
