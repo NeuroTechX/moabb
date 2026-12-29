@@ -63,6 +63,7 @@ Bugs
 - Fix :class:`moabb.datasets.Ma2022` returning overlapping recordings as independent sessions. The default excludes both sessions when the subject is uncertain and keeps one copy within a subject. The metadata now reports 91 to 494 trials per subject. The generated summary counts 10,408 retained trials across 109 sessions and 25 subjects. The new dataset code ``Ma-edf-clean2022`` separates these scores from the full release. All 125 EDFs remain available via ``data_path`` (:gh:`1473` by `Cemil Aydın`_).
 - Keep trial onsets, metadata and artifact markers aligned after cropping recordings without a measurement date. A shifted bad segment could leave a contaminated trial in the epochs (:gh:`1510`).
 - Clarify why the :ref:`Euclidean Alignment example <sphx_glr_auto_examples_advanced_examples_plot_euclidean_alignment.py>` fits one whitener per subject and how this differs from fitting a single whitener on pooled training trials (:gh:`1469`).
+- Fix :class:`moabb.pipelines.csp.TRCSP` returning one filter too few for odd ``nfilter``, including no features for ``nfilter=1``. The extra filter comes from the class with the larger next eigenvalue. Rerun cached results for odd filter counts with ``overwrite=True`` (:gh:`1468`).
 
 Code health
 ~~~~~~~~~~~
