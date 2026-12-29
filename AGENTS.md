@@ -69,4 +69,7 @@ Update the dataset summary when counts change and `docs/source/whats_new.rst` fo
   If you contributed a fix, leave approval to another maintainer.
 - Require a current branch, independent approval and all required checks passing.
   Match `git rev-parse HEAD` to the live PR and pin the merge with
-  `--match-head-commit SHA`. Recheck after every push.
+  `--match-head-commit SHA`. Recheck after every push. Repository admins may
+  explicitly choose to merge their own verified PRs directly with `--admin`
+  once all required checks pass; automated agents must not bypass branch
+  protection.
