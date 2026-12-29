@@ -267,15 +267,19 @@ def _cca_qr_basis(M):
     nz = norms > 0
     if not np.any(nz):
         return None
-    Q, R = np.linalg.qr(M_c[:, nz], mode="reduced")
+    # Column-normalize so rank detection is invariant to channel amplitude scaling.
+    M_nz = M_c[:, nz] / norms[nz]
+    Q, R = np.linalg.qr(M_nz, mode="reduced")
     if R.size == 0:
         return None
     diag = np.abs(np.diag(R))
     max_d = diag.max()
     if max_d <= 0 or not np.isfinite(max_d):
         return None
-    keep = diag > (max_d * 1e-12)
-    return Q[:, keep] if np.any(keep) else None
+    if np.all(diag > max_d * 1e-12):
+        return Q
+    # An arbitrary QR direction for a dependent column can skew later columns.
+    return linalg.orth(M_nz, rcond=1e-12)
 
 
 def _cca_max_corr_from_qr(Q_x, Q_y):
@@ -391,7 +395,8 @@ def _ecca_scores_from_trials(X, classes, templates, references, template_weights
         norms_x = np.linalg.norm(X_c, axis=0)
         nz_x = norms_x > 0
         if np.any(nz_x):
-            Q_x, R_x = np.linalg.qr(X_c[:, nz_x], mode="reduced")
+            Q_x = _cca_qr_basis(X_T)
+            R_x = None if Q_x is None else Q_x.T @ X_c[:, nz_x]
         else:
             Q_x, R_x = None, None
 
