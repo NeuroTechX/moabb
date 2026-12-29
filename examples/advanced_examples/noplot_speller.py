@@ -90,5 +90,7 @@ for model, data in [
     for train, test in balanced:
         out = clone(model).fit(data[train], y[train]).transform(data[test])
         # DCPM gives one correlation per class.
-        scores[test] = out[:, 1] - out[:, 0] if out.ndim == 2 else out
+        scores[test] = (
+            out[:, 1] - out[:, 0] if out.ndim == 2 and out.shape[1] == 2 else out.ravel()
+        )
     print(type(model).__name__, cell_accuracy(scores, flashes, y, (6, 6)))
