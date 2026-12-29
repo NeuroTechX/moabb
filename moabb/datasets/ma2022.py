@@ -287,12 +287,11 @@ class Ma2022(BaseBIDSDataset):
             imagery_duration_s=4.0,
         ),
         data_structure=DataStructureMetadata(
-            n_trials=500,
-            n_trials_per_class={"left_hand": 250, "right_hand": 250},
+            n_trials="91 to 494 per subject across 1 to 5 retained sessions",
             trials_context=(
-                "25 subjects x 5 sessions x up to 100 trials "
-                "(74-100 retained per session after bad-segment rejection) "
-                "= 11988 trials released, 10408 after excluding duplicate sessions"
+                "The protocol scheduled 250 trials per hand per subject. After "
+                "excluding overlapping sessions, 10,408 of 11,988 released trials "
+                "remain across 25 subjects (5,194 left, 5,214 right)."
             ),
         ),
         signal_processing=SignalProcessingMetadata(
