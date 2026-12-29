@@ -1,4 +1,5 @@
 import logging
+import warnings
 
 import numpy as np
 import scipy.linalg as linalg
@@ -1819,6 +1820,9 @@ class SSVEP_TRCA_R(ClassifierMixin, BaseEstimator):
         Defaults to ``True``.
     method, estimator : str
         Retained for compatibility. TRCA-R uses empirical covariance.
+    freq_map : dict or None
+        Optional explicit mapping ``{class_label: stimulus_frequency_hz}``.
+        Defaults to ``None``.
 
     Attributes
     ----------
@@ -1850,12 +1854,14 @@ class SSVEP_TRCA_R(ClassifierMixin, BaseEstimator):
         is_ensemble=True,
         method="original",
         estimator="scm",
+        freq_map=None,
     ):
         self.n_fbands = n_fbands
         self.n_harmonics = n_harmonics
         self.is_ensemble = is_ensemble
         self.method = method
         self.estimator = estimator
+        self.freq_map = freq_map
         self.fb_coefs = [(x + 1) ** (-1.25) + 0.25 for x in range(self.n_fbands)]
         self.one_hot_, self.one_inv_ = {}, {}
         self.sfreq_, self.freqs_, self.peaks_ = None, None, None
@@ -1881,13 +1887,20 @@ class SSVEP_TRCA_R(ClassifierMixin, BaseEstimator):
         if not isinstance(X, BaseEpochs):
             raise ValueError("X should be an MNE Epochs object.")
 
+        if self.method != "original" or self.estimator != "scm":
+            warnings.warn(
+                "SSVEP_TRCA_R always uses empirical covariance; "
+                "'method' and 'estimator' are ignored and kept only for compatibility.",
+                UserWarning,
+                stacklevel=2,
+            )
         y = np.array(y)
         n_channels, n_samples = X.info["nchan"], len(X.times)
         self.sfreq_ = X.info["sfreq"]
         self.freqs_ = list(np.unique(y))
         self.fb_coefs = [(x + 1) ** (-1.25) + 0.25 for x in range(self.n_fbands)]
         self.le_ = LabelEncoder().fit(self.freqs_)
-        frequencies = _infer_label_frequencies(X, y, self.freqs_, None)
+        frequencies = _infer_label_frequencies(X, y, self.freqs_, self.freq_map)
         self.peaks_ = np.array(list(frequencies.values()))
         self.classes_ = np.asarray(self.freqs_)
         self.n_classes = len(self.classes_)
@@ -1904,8 +1917,11 @@ class SSVEP_TRCA_R(ClassifierMixin, BaseEstimator):
             frequencies, self.n_harmonics, X.times[-1] - X.times[0], n_samples
         )
         bases = [
-            linalg.orth((ref - ref.mean(axis=1, keepdims=True)).T, rcond=1e-12)
-            for ref in references.values()
+            linalg.orth(
+                (references[label] - references[label].mean(axis=1, keepdims=True)).T,
+                rcond=1e-12,
+            )
+            for label in self.classes_
         ]
         if any(not basis.size for basis in bases):
             raise ValueError("TRCA-R requires a nonconstant reference for every class")

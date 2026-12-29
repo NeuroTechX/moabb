@@ -312,6 +312,16 @@ def test_trca_r_silent_class():
     assert "11" not in clf.predict(X[y != "11"])
 
 
+def test_trca_r_freq_map_and_compat_warning():
+    X, y = _correlated_noise_ssvep(9, 1e-6, seed=1)
+    y_enc = LabelEncoder().fit_transform(y)
+    freq_map = {i: float(f) for i, f in enumerate(sorted(set(y)))}
+    clf = SSVEP_TRCA_R(n_fbands=1, freq_map=freq_map).fit(X, y_enc)
+    assert len(clf.predict(X)) == len(X)
+    with pytest.warns(UserWarning, match="ignored"):
+        SSVEP_TRCA_R(n_fbands=1, method="riemann", freq_map=freq_map).fit(X, y_enc)
+
+
 class TestSSVEP_TRCA_R(unittest.TestCase):
     def setUp(self):
         dataset = FakeDataset(
