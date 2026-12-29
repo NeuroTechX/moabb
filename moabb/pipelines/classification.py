@@ -1466,8 +1466,10 @@ class SSVEP_MSI(SSVEP_CCA):
         """Build harmonic references from MNE epochs and frequency labels."""
         super().fit(X, y, sample_weight)
         refs = [
-            linalg.orth((ref - ref.mean(axis=1, keepdims=True)).T, rcond=1e-12)
-            for ref in self.Yf.values()
+            linalg.orth(
+                (self.Yf[cls] - self.Yf[cls].mean(axis=1, keepdims=True)).T, rcond=1e-12
+            )
+            for cls in self.classes_
         ]
         if any(not ref.size for ref in refs):
             raise ValueError("MSI requires a nonconstant reference for every class")
@@ -1478,7 +1480,9 @@ class SSVEP_MSI(SSVEP_CCA):
         check_is_fitted(self, "_refs")
 
         def score(trial):
-            basis = linalg.orth((trial - trial.mean(axis=1, keepdims=True)).T)
+            basis = linalg.orth(
+                (trial - trial.mean(axis=1, keepdims=True)).T, rcond=1e-12
+            )
             scores = []
             for ref in self._refs:
                 # Eigenvalues are 1 ± s. Unpaired directions contribute log(1) = 0.
