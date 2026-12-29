@@ -7,11 +7,12 @@ Follow [CONTRIBUTING.md](CONTRIBUTING.md). Target `develop`. Keep one purpose pe
    Agree on scope changes with the author before cutting promised behavior.
 2. Trace callers, tests and examples with `rg -n 'Symbol|old_name' moabb examples docs`.
    Check downstream users such as Braindecode when changing a public interface.
-3. Delete redundant work first. Reuse MOABB, MNE, scikit-learn or pyRiemann.
-   Fix shared behavior once at its source. Name the caller for each new option,
-   the repeated logic for each helper and the gap for each dependency.
-   For an external method, try an example with the upstream estimator first.
-   Keep it optional. Add a MOABB interface only for a concrete gap.
+3. Apply YAGNI before DRY. What breaks today if this hunk is omitted?
+   Drop speculative options, wrappers and dependencies. Name the current caller
+   or documented requirement. Extract a helper only for a shared rule or a
+   distinct operation. Reuse MOABB, MNE, scikit-learn or pyRiemann.
+   Fix shared behavior once at its source. Try an optional upstream estimator
+   in an example before adding a MOABB interface. State the gap it fills.
 4. Separate blockers (wrong result, leakage, broken API) from questions and style
    suggestions. Give a failing input and the smallest correction for each blocker.
 
@@ -68,4 +69,7 @@ Update the dataset summary when counts change and `docs/source/whats_new.rst` fo
   If you contributed a fix, leave approval to another maintainer.
 - Require a current branch, independent approval and all required checks passing.
   Match `git rev-parse HEAD` to the live PR and pin the merge with
-  `--match-head-commit SHA`. Recheck after every push.
+  `--match-head-commit SHA`. Recheck after every push. Repository admins may
+  explicitly choose to merge their own verified PRs directly with `--admin`
+  once all required checks pass; automated agents must not bypass branch
+  protection.
