@@ -2059,6 +2059,23 @@ class TestBatchNotYetComputed:
             cold.set_index("pipeline").score.sort_index(),
             warm.set_index("pipeline").score.sort_index(),
         )
+        # Adding another dataset, pipeline grid, or path form must reuse cached scores.
+        ds1 = single_session.datasets[0]
+        ds2 = FakeDataset(["left_hand", "right_hand"], n_subjects=1, n_sessions=1, seed=2)
+        ds2.code = "FakeDataset-two"
+        ev2 = ev.WithinSessionEvaluation(
+            paradigm=FakeImageryParadigm(),
+            random_state=1,
+            datasets=[ds1, ds2],
+            hdf5_path=str(Path(single_session.hdf5_path) / "."),
+        )
+        ev2._set_score_context({**grid, "D": {"strategy": ["uniform"]}}, ds1)
+        proc = ev2.paradigm.make_process_pipelines(ds1)[0]
+        assert (
+            ev2.results.batch_not_yet_computed(pipes, ds1, ds1.subject_list, proc) == {}
+        )
+        # No-arg to_dataframe() must still read results saved under any score key.
+        assert len(ev2.results.to_dataframe()) == 2
 
     def test_matches_per_subject_not_yet_computed(self, tmp_path):
         """batch_not_yet_computed() matches per-subject not_yet_computed()."""

@@ -116,7 +116,7 @@ class WithinSessionEvaluation(BaseEvaluation):
         process_pipeline,
         postprocess_pipeline,
     ):
-        self._set_score_context(param_grid)
+        self._set_score_context(param_grid, dataset)
         work_plan = self.results.batch_not_yet_computed(
             pipelines, dataset, dataset.subject_list, process_pipeline
         )
@@ -339,7 +339,7 @@ class CrossSessionEvaluation(BaseEvaluation):
             raise AssertionError(
                 f"Dataset '{dataset.code}' is not appropriate for {self.__class__.__name__}: {reason}"
             )
-        self._set_score_context(param_grid)
+        self._set_score_context(param_grid, dataset)
         work_plan = self.results.batch_not_yet_computed(
             pipelines, dataset, dataset.subject_list, process_pipeline
         )

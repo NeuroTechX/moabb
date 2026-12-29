@@ -267,6 +267,7 @@ class Results:
                     )
 
     _score_key = ""
+    _score_grids = {}
 
     def _score_digests(self, pipelines, process_pipeline, names):
         keys = _pipeline_digests(pipelines, process_pipeline, names)
@@ -275,7 +276,13 @@ class Results:
         # get_params omits metadata requests, and grids can differ by name.
         return {
             name: self._score_key
-            + get_digest((name, get_routing_for_object(pipelines[name])))
+            + get_digest(
+                (
+                    name,
+                    get_routing_for_object(pipelines[name]),
+                    self._score_grids.get(name),
+                )
+            )
             + key
             for name, key in keys.items()
         }
@@ -481,8 +488,6 @@ class Results:
             )
 
         with _open_lock_hdf5(self.filepath, "r") as f:
-            if digests is None and self._score_key:
-                digests = [key for key in f if key.startswith(self._score_key)]
             dataset_code = (
                 pipelines.dataset_code
                 if isinstance(pipelines, _EvaluationPipelines)

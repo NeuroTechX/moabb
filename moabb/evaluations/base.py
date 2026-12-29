@@ -769,23 +769,44 @@ class BaseEvaluation(ABC):
 
         self._set_score_context(None)
 
-    def _set_score_context(self, param_grid):
+    def _set_score_context(self, param_grid, dataset=None):
         cv = (self.n_splits, self.cv_class, self.cv_kwargs, self.groups)
         protocol = (getattr(self, "splitter", None), getattr(self, "cs_mode", None))
-        sessions = [(d.code, d._selected_sessions) for d in self.datasets]
-        cohort = [d.subject_list for d in self.datasets if self._needs_all_subjects]
+        sessions = None if dataset is None else dataset._selected_sessions
+        cohort = (
+            dataset.subject_list
+            if dataset is not None and self._needs_all_subjects
+            else None
+        )
         filters = getattr(self.paradigm, "filters", None)
-        config = self._build_eval_config(param_grid)
+        config = {
+            k: v
+            for k, v in self._build_eval_config(param_grid).items()
+            if k
+            not in {
+                "hdf5_path",
+                "save_model",
+                "codecarbon_config",
+                "suffix",
+                "param_grid",
+            }
+        }
         scoring = config["scoring"]
-        scorers = scoring.values() if isinstance(scoring, dict) else (scoring,)
+        if isinstance(scoring, dict):
+            scorers = scoring.values()
+        elif isinstance(scoring, (list, tuple, set)):
+            scorers = scoring
+        else:
+            scorers = (scoring,)
         try:
             # Pickle stores a function's name, which can outlive its implementation.
             if any(map(callable, scorers)):
                 raise PicklingError("Callable scorer")
-            settings = (config, cv, protocol, sessions, cohort, filters, param_grid or {})
+            settings = (config, cv, protocol, sessions, cohort, filters)
             self.results._score_key = sha256(dumps(settings)).hexdigest()
         except (PicklingError, TypeError, AttributeError):
             self.results._score_key = uuid4().hex  # Never reuse unidentifiable settings.
+        self.results._score_grids = param_grid or {}
 
     def _resolve_cv(self, default_class, default_kwargs=None):
         """Resolve the cross-validation class and kwargs for a splitter."""
@@ -1339,7 +1360,7 @@ class BaseEvaluation(ABC):
         self.cv = dataset_splitter
 
         if work_plan is None:
-            self._set_score_context(param_grid)
+            self._set_score_context(param_grid, dataset)
             work_plan = self.results.batch_not_yet_computed(
                 pipelines, dataset, dataset.subject_list, process_pipeline
             )
@@ -1589,6 +1610,7 @@ class BaseEvaluation(ABC):
         for (dataset, process_pipeline), results in zip(
             processing_params, parallel_results
         ):
+            self._set_score_context(param_grid, dataset)
             for res in results:
                 self.push_result(res, pipelines, process_pipeline)
 
@@ -1607,6 +1629,7 @@ class BaseEvaluation(ABC):
             if not self.is_valid(dataset):
                 continue
 
+            self._set_score_context(param_grid, dataset)
             process_pipeline = self.paradigm.make_process_pipelines(
                 dataset,
                 return_epochs=self.return_epochs,
