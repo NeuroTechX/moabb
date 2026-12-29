@@ -24,8 +24,11 @@ def stream(raw):
     fs = int(raw.info["sfreq"])
     windows = np.lib.stride_tricks.sliding_window_view(
         raw.get_data(picks="eeg", units="uV"), fs, axis=-1
-    )
-    power = abs(np.fft.rfft(windows[:, :: fs // 4], axis=-1)) ** 2
+    )[:, :: fs // 4]
+    # Remove DC and apply a Hann taper before computing the 1-second FFT.
+    taper = np.hanning(fs)
+    centered = (windows - windows.mean(axis=-1, keepdims=True)) * taper
+    power = abs(np.fft.rfft(centered, axis=-1)) ** 2
     features = np.log1p(power[:, :, [13, 17, 21, 26, 34, 42]].mean(axis=0))
     ends = 1 + np.arange(len(features)) * (fs // 4) / fs
     return ends, features
@@ -36,7 +39,11 @@ def intervals(raw, ends):
         if event["description"] in dataset.event_id:
             onset = event["onset"] - raw.first_time
             start, end = dataset.interval
-            yield event["description"], (ends >= onset + start) & (ends <= onset + end)
+            # Each 1-second window spans [t_end - 1, t_end]; require it inside [start, end].
+            yield (
+                event["description"],
+                (ends >= onset + start + 1.0) & (ends <= onset + end),
+            )
 
 
 times, X = stream(runs["0"])
