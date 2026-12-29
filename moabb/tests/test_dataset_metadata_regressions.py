@@ -65,3 +65,25 @@ def test_metadata_events_match_constructor(dataset_cls):
 def test_forenzo_lr_targets():
     """KiltHub 23677098 assigns target 1 to right and 2 to left."""
     assert Forenzo2023().event_id == {"right_hand": 1, "left_hand": 2}
+
+
+def test_mainsah2025_physionet_paper_dois():
+    """bigP3BCI associated_paper_doi entries must match PhysioNet 10.13026/0byy-ry86."""
+    from moabb.datasets import mainsah2025
+
+    expected = {
+        "B": "10.1007/978-3-642-21852-1_54",
+        "G": "10.3217/978-3-85125-378-8-80",
+        "L": "10.1177/1550059417737443",
+        "M": "10.1109/TBME.2026.3751654",
+        "N": "10.1088/1741-2560/13/6/066018",
+        "O": "10.1088/1741-2560/8/2/025024",
+        "P": "10.1080/10447318.2011.535754",
+        "Q": "10.1016/j.clinph.2017.07.397",
+        "R": "10.1080/2326263X.2018.1433776",
+        "S1": "10.1088/1741-2552/aaff22",
+        "S2": "10.1088/1741-2552/aaff22",
+    }
+    for study, doi in expected.items():
+        cls = getattr(mainsah2025, f"Mainsah2025_{study}")
+        assert cls.METADATA.documentation.related_paper_dois == [doi]
