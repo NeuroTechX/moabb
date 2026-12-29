@@ -49,7 +49,8 @@ def audit(dataset, subjects):
         for key, raw in upstream.items():
             other = mirror[key]
             assert raw.info["sfreq"] == other.info["sfreq"]
-            assert events(raw, dataset) == events(other, dataset)
+            evs = events(raw, dataset)
+            assert evs and evs == events(other, dataset)
             raw.pick("eeg")
             other.pick("eeg")
             assert raw.ch_names == other.ch_names
@@ -60,7 +61,7 @@ def audit(dataset, subjects):
                 identity = provider, data.shape, sha256(data.tobytes()).digest()
                 if identity in seen:
                     print(provider, "identical EEG", seen[identity], key)
-                seen[identity] = key
+                seen.setdefault(identity, key)
 
 
 audit(Kalunga2016(), [3, 7])
