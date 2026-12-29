@@ -1652,6 +1652,9 @@ class SSVEP_ttCCA(SSVEP_CCA):
 
     def fit(self, X, y, sample_weight=None):
         """Fit one template per frequency using only the source subjects."""
+        y = np.asarray(y)
+        if len(y) != len(X):
+            raise ValueError(f"Length of y ({len(y)}) must match X ({len(X)})")
         super().fit(X, y, sample_weight)
         if (
             X.metadata is None
@@ -1659,7 +1662,6 @@ class SSVEP_ttCCA(SSVEP_CCA):
             or X.metadata.subject.isna().any()
         ):
             raise ValueError("ttCCA requires subject metadata for every epoch")
-        y = np.asarray(y)
         subjects = X.metadata.subject.to_numpy()
         data = X.get_data(copy=False)
         self.templates_, self.w_template_ = {}, {}
