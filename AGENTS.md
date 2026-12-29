@@ -38,6 +38,11 @@ Follow [CONTRIBUTING.md](CONTRIBUTING.md). Target `develop`. Keep one purpose pe
 | Estimator | Check a non-default value, invalid input and a known numerical result in `test_classification.py` or the relevant pipeline tests. |
 | Docs or examples | Run the changed example separately. Inspect rendered output with `make -C docs html-noplot`, which skips gallery execution. For comparisons, keep the test trials fixed and report exclusions, errors and abstentions. |
 
+For NEMAR-backed datasets, pin `MOABB_DOWNLOAD_PROVIDER=nemar` and test `auto`
+fallback separately. Run Tutorial 5 with fresh results using
+`MOABB_DOWNLOAD_PROVIDER=nemar MOABB_RESULTS="$(mktemp -d)" python examples/tutorials/tutorial_5_combining_datasets.py`.
+Verify that Cattan loads from NEMAR without contacting Zenodo.
+
 Use `--dl-data` or `--run-slow` for relevant marked cases. Report unverified paths.
 Update the dataset summary when counts change and `docs/source/whats_new.rst` for user-visible changes.
 
