@@ -937,6 +937,79 @@ def test_euclidean_alignment_fit_transform_is_transductive():
     np.testing.assert_allclose(a, b)
 
 
+@pytest.mark.parametrize("calibrate", [False, True])
+def test_euclidean_alignment_subjects(calibrate):
+    """Align interleaved subjects without reordering trials or modifying the input."""
+    from sklearn import config_context
+
+    X = _trials(seed=8)
+    subjects = np.where(np.arange(len(X)) % 3, "B", "A")
+    X[subjects == "A"] *= 5
+    original = X.copy()
+    calib = _trials(seed=9, scale=3, n_trials=6)
+    with config_context(enable_metadata_routing=True):
+        ea = EuclideanAlignment("cov").set_fit_request(
+            subjects=True, X_target_unlabeled=True
+        )
+        pipe = Pipeline([("ea", ea), ("identity", FunctionTransformer())])
+        params = {"X_target_unlabeled": _epochs_from_array(calib)} if calibrate else {}
+        aligned = pipe.fit_transform(X, subjects=subjects, **params)
+
+    np.testing.assert_array_equal(X, original)
+    for subject in np.unique(subjects):
+        mask = subjects == subject
+        expected = EuclideanAlignment("cov").fit_transform(X[mask])
+        np.testing.assert_allclose(aligned[mask], expected)
+        np.testing.assert_allclose(
+            _euclid_mean_cov(aligned[mask], "cov"), np.eye(4), atol=1e-8
+        )
+
+    test = _trials(seed=10, n_trials=3)
+    reference = EuclideanAlignment("cov").fit(calib if calibrate else X)
+    np.testing.assert_allclose(pipe.transform(test), reference.transform(test))
+
+
+def test_euclidean_alignment_target_only():
+    """Target calibration must not change the training data or use test trials."""
+    X, calib, test = _trials(), _trials(seed=1), _trials(seed=2)
+    ea = EuclideanAlignment()
+    train = ea.fit_transform(X, X_target_unlabeled=calib)
+    np.testing.assert_allclose(train, EuclideanAlignment().fit_transform(X))
+    expected = EuclideanAlignment().fit(calib).transform(test)
+    np.testing.assert_allclose(ea.transform(test), expected)
+    ea.fit(X, X_target_unlabeled=calib)
+    np.testing.assert_allclose(ea.transform(test), expected)
+
+
+def test_euclidean_alignment_ignores_metadata_requested_by_another_step():
+    """A downstream request should leave the default pooled alignment unchanged."""
+    from sklearn import config_context
+
+    class Recorder(BaseEstimator):
+        def fit(self, X, y=None, subjects=None):
+            self.train_ = X
+            return self
+
+    X = _trials()
+    with config_context(enable_metadata_routing=True):
+        recorder = Recorder().set_fit_request(subjects=True)
+        pipe = Pipeline([("ea", EuclideanAlignment()), ("recorder", recorder)])
+        pipe.fit(X, subjects=np.arange(len(X)) % 2)
+    np.testing.assert_allclose(recorder.train_, EuclideanAlignment().fit_transform(X))
+
+
+def test_euclidean_alignment_invalid_metadata():
+    X = _trials()
+    with pytest.raises(ValueError, match="subjects"):
+        EuclideanAlignment().fit_transform(X, subjects=[1, 2])
+    with pytest.raises(ValueError, match="subjects"):
+        EuclideanAlignment().fit_transform(X[:2], subjects=["A", np.nan])
+    with pytest.raises(ValueError, match="channels"):
+        EuclideanAlignment().fit(X, X_target_unlabeled=X[:, :2])
+    with pytest.raises(ValueError, match="empty"):
+        EuclideanAlignment().fit_transform(X, X_target_unlabeled=X[:0])
+
+
 def test_euclidean_alignment_epochs_matches_ndarray():
     X = _trials(seed=7)
     from_arr = EuclideanAlignment().fit_transform(X)
