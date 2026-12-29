@@ -208,6 +208,8 @@ sphinx_gallery_conf = {
     "gallery_dirs": ["auto_examples"],
     "doc_module": ("moabb", "mne"),
     "backreferences_dir": "generated",
+    # Keep the FilterBank class page on case-insensitive file systems.
+    "exclude_implicit_doc": {r"^moabb\.pipelines\.utils\.filterbank$"},
     "filename_pattern": "(/plot_|/tutorial_)",
     "default_thumb_file": "../images/moabb_logo_copy.png",
     "subsection_order": ExplicitOrder(
