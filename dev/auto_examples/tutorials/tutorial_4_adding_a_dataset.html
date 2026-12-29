@@ -590,8 +590,11 @@
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../advanced_examples/index.html">Advanced examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../advanced_examples/noplot_continuous_ssvep.html">Replay continuous SSVEP and count unwanted commands</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../advanced_examples/noplot_feedback.html">Detect incorrect speller feedback on held-out runs</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../advanced_examples/noplot_foundation_transfer.html">Transfer a Pretrained EEG Encoder to a New Participant</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../advanced_examples/noplot_mne_features_pipeline.html">Pipelines using the mne-features library</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../advanced_examples/noplot_pyntbci.html">Decode c-VEP symbols with Bayesian stopping</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../advanced_examples/noplot_recording_integrity.html">Check recording identity before splitting subjects</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../advanced_examples/noplot_sensor_robustness.html">How robust is motor imagery decoding to missing or noisy electrodes?</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../advanced_examples/noplot_skada_transfer.html">Cross-system calibration with and without labels</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../advanced_examples/noplot_speller.html">How many flashes does a P300 speller need?</a></li>
@@ -852,9 +855,9 @@ The rest of the code follows the steps described in the previous tutorials.</p>
 </span><span class="nb">print</span><span class="p">(</span><a class="sphx-glr-backref-module-pandas sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://pandas.pydata.org/pandas-docs/stable/reference/api/pandas.DataFrame.html#pandas.DataFrame" title="pandas.DataFrame"><span class="n">scores</span></a><span class="p">)</span><span class="w">
 </span></pre></div></div>
 <div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>   score      time  samples  ...         dataset pipeline codecarbon_task_name
-0    1.0  0.025939     40.0  ...  ExampleDataset      MDM
-1    1.0  0.028716     40.0  ...  ExampleDataset      MDM
-2    1.0  0.026780     40.0  ...  ExampleDataset      MDM
+0    1.0  0.022531     40.0  ...  ExampleDataset      MDM
+1    1.0  0.022724     40.0  ...  ExampleDataset      MDM
+2    1.0  0.022421     40.0  ...  ExampleDataset      MDM
 
 [3 rows x 13 columns]
 </pre></div>
@@ -977,7 +980,7 @@ dataset’s own <code class="docutils literal notranslate"><span class="pre">dat
 <li><p>If a NEMAR download fails at runtime, MOABB emits a warning and
 automatically falls back to <code class="docutils literal notranslate"><span class="pre">data_path</span></code>.</p></li>
 </ul>
-<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 3.990 seconds)</p>
+<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 1.272 seconds)</p>
 <div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-auto-examples-tutorials-tutorial-4-adding-a-dataset-py">
 <div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
 <p><a class="reference download internal" download="" href="../../_downloads/46d014244b321e934a890e079a5f0042/tutorial_4_adding_a_dataset.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">tutorial_4_adding_a_dataset.ipynb</span></code></a></p>

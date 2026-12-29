@@ -590,8 +590,11 @@
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../advanced_examples/index.html">Advanced examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../advanced_examples/noplot_continuous_ssvep.html">Replay continuous SSVEP and count unwanted commands</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../advanced_examples/noplot_feedback.html">Detect incorrect speller feedback on held-out runs</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../advanced_examples/noplot_foundation_transfer.html">Transfer a Pretrained EEG Encoder to a New Participant</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../advanced_examples/noplot_mne_features_pipeline.html">Pipelines using the mne-features library</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../advanced_examples/noplot_pyntbci.html">Decode c-VEP symbols with Bayesian stopping</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../advanced_examples/noplot_recording_integrity.html">Check recording identity before splitting subjects</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../advanced_examples/noplot_sensor_robustness.html">How robust is motor imagery decoding to missing or noisy electrodes?</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../advanced_examples/noplot_skada_transfer.html">Cross-system calibration with and without labels</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../advanced_examples/noplot_speller.html">How many flashes does a P300 speller need?</a></li>
@@ -763,11 +766,11 @@ be overwritten if necessary.</p>
 </span><span class="nb">print</span><span class="p">(</span><a class="sphx-glr-backref-module-pandas sphx-glr-backref-type-py-method reference external" href="https://pandas.pydata.org/pandas-docs/stable/reference/api/pandas.DataFrame.head.html#pandas.DataFrame.head" title="pandas.DataFrame.head"><span class="n">results</span><span class="o">.</span><span class="n">head</span></a><span class="p">(</span><span class="p">)</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
 <div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>      score      time  ... pipeline                  codecarbon_task_name
-0  0.931713  0.201912  ...  CSP+LDA  9297323f-f49c-4f90-bd22-2787d4739f3c
-1  0.955440  0.148674  ...  CSP+LDA  c2eb77b1-de50-46de-9fcf-d8fcbaee8d90
-2  0.527199  0.203341  ...  CSP+LDA  c94b41b9-f114-4646-8241-5328cc08a606
-3  0.646219  0.218343  ...  CSP+LDA  dbaee85e-d103-404a-b851-642ed147a99a
-4  0.950424  0.155841  ...    RG+LR  9bbac999-fcfc-4d0d-b44a-4d3b31778fd7
+0  0.931713  0.271209  ...  CSP+LDA  fd0918bc-deab-40ed-9628-a8a294ac941c
+1  0.955440  0.217192  ...  CSP+LDA  080a5bc4-1cee-455b-9a23-c88e4fd022bc
+2  0.527199  0.192452  ...  CSP+LDA  920605fd-aee0-46ef-a29d-1b2e0eb8cd38
+3  0.646219  0.235907  ...  CSP+LDA  d75f93b7-ab4b-4e74-8cc2-ce80ea3daafd
+4  0.950424  0.102063  ...    RG+LR  69f28f2f-1c76-446a-b85c-2f940974bca0
 
 [5 rows x 13 columns]
 </pre></div>
@@ -790,7 +793,7 @@ points fall in its quadrant.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><a class="sphx-glr-backref-module-matplotlib-figure sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://matplotlib.org/stable/api/_as_gen/matplotlib.figure.Figure.html#matplotlib.figure.Figure" title="matplotlib.figure.Figure"><span class="n">fig</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-moabb-analysis-plotting sphx-glr-backref-type-py-function reference internal" href="../../generated/moabb.analysis.plotting.paired_plot.html#moabb.analysis.plotting.paired_plot" title="moabb.analysis.plotting.paired_plot"><span class="n">moabb_plt</span><span class="o">.</span><span class="n">paired_plot</span></a><span class="p">(</span><a class="sphx-glr-backref-module-pandas sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://pandas.pydata.org/pandas-docs/stable/reference/api/pandas.DataFrame.html#pandas.DataFrame" title="pandas.DataFrame"><span class="n">results</span></a><span class="p">,</span> <span class="s2">&quot;</span><span class="s2">CSP+LDA</span><span class="s2">&quot;</span><span class="p">,</span> <span class="s2">&quot;</span><span class="s2">RG+LR</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">chance_level</span><span class="o">=</span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="dict"><span class="n">chance_levels</span></a><span class="p">)</span><span class="w">
 </span><a class="sphx-glr-backref-module-matplotlib-pyplot sphx-glr-backref-type-py-function reference external" href="https://matplotlib.org/stable/api/_as_gen/matplotlib.pyplot.show.html#matplotlib.pyplot.show" title="matplotlib.pyplot.show"><span class="n">plt</span><span class="o">.</span><span class="n">show</span></a><span class="p">(</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
-<img src="../../_images/sphx_glr_plot_cross_session_motor_imagery_002.png" srcset="../../_images/sphx_glr_plot_cross_session_motor_imagery_002.png" alt="plot cross session motor imagery" class = "sphx-glr-single-img"/><p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 8.522 seconds)</p>
+<img src="../../_images/sphx_glr_plot_cross_session_motor_imagery_002.png" srcset="../../_images/sphx_glr_plot_cross_session_motor_imagery_002.png" alt="plot cross session motor imagery" class = "sphx-glr-single-img"/><p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 5.677 seconds)</p>
 <div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-auto-examples-paradigm-examples-plot-cross-session-motor-imagery-py">
 <div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
 <p><a class="reference download internal" download="" href="../../_downloads/846c627146b8b580609ce7662075b0e9/plot_cross_session_motor_imagery.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">plot_cross_session_motor_imagery.ipynb</span></code></a></p>

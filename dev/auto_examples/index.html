@@ -590,8 +590,11 @@
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="advanced_examples/index.html">Advanced examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="advanced_examples/noplot_continuous_ssvep.html">Replay continuous SSVEP and count unwanted commands</a></li>
+<li class="toctree-l2"><a class="reference internal" href="advanced_examples/noplot_feedback.html">Detect incorrect speller feedback on held-out runs</a></li>
 <li class="toctree-l2"><a class="reference internal" href="advanced_examples/noplot_foundation_transfer.html">Transfer a Pretrained EEG Encoder to a New Participant</a></li>
 <li class="toctree-l2"><a class="reference internal" href="advanced_examples/noplot_mne_features_pipeline.html">Pipelines using the mne-features library</a></li>
+<li class="toctree-l2"><a class="reference internal" href="advanced_examples/noplot_pyntbci.html">Decode c-VEP symbols with Bayesian stopping</a></li>
+<li class="toctree-l2"><a class="reference internal" href="advanced_examples/noplot_recording_integrity.html">Check recording identity before splitting subjects</a></li>
 <li class="toctree-l2"><a class="reference internal" href="advanced_examples/noplot_sensor_robustness.html">How robust is motor imagery decoding to missing or noisy electrodes?</a></li>
 <li class="toctree-l2"><a class="reference internal" href="advanced_examples/noplot_skada_transfer.html">Cross-system calibration with and without labels</a></li>
 <li class="toctree-l2"><a class="reference internal" href="advanced_examples/noplot_speller.html">How many flashes does a P300 speller need?</a></li>
@@ -810,12 +813,21 @@ tracking performance (and even resource usage).</p>
 <div id='sg-tag-list' class='sphx-glr-tag-list'></div><div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="Train on the first Kalunga2016 run. Slide over the entire second run without access to its cues. Score the first confident command in each recorded analysis interval and count commands during fixation. No labels are available for the gaps. The cue order repeats across runs, including grouped rest trials."><img alt="" src="../_images/sphx_glr_noplot_continuous_ssvep_thumb.png" />
 <p><a class="reference internal" href="advanced_examples/noplot_continuous_ssvep.html"><span class="doc">Replay continuous SSVEP and count unwanted commands</span></a></p>
   <div class="sphx-glr-thumbnail-title">Replay continuous SSVEP and count unwanted commands</div>
+</div><div class="sphx-glr-thumbcontainer" tooltip="Estimate how many incorrect selections a feedback veto would catch and how often it would reject a correct selection. These labels describe the feedback actually presented to the participant, including simulated errors."><img alt="" src="../_images/sphx_glr_noplot_feedback_thumb.png" />
+<p><a class="reference internal" href="advanced_examples/noplot_feedback.html"><span class="doc">Detect incorrect speller feedback on held-out runs</span></a></p>
+  <div class="sphx-glr-thumbnail-title">Detect incorrect speller feedback on held-out runs</div>
 </div><div class="sphx-glr-thumbcontainer" tooltip="This example benchmarks zero-calibration cross-subject transfer on motor imagery EEG using a pretrained foundation model (braindecode.models.CBraMod) against a classical Riemannian tangent-space baseline on the exact same held-out participant."><img alt="" src="../_images/sphx_glr_noplot_foundation_transfer_thumb.png" />
 <p><a class="reference internal" href="advanced_examples/noplot_foundation_transfer.html"><span class="doc">Transfer a Pretrained EEG Encoder to a New Participant</span></a></p>
   <div class="sphx-glr-thumbnail-title">Transfer a Pretrained EEG Encoder to a New Participant</div>
 </div><div class="sphx-glr-thumbcontainer" tooltip="This example shows how to evaluate a pipeline constructed using the mne-features library [1]_. This library provides sklearn compatible feature extractors for M/EEG data. These features can be used directly in your pipelines."><img alt="" src="../_images/sphx_glr_noplot_mne_features_pipeline_thumb.png" />
 <p><a class="reference internal" href="advanced_examples/noplot_mne_features_pipeline.html"><span class="doc">Pipelines using the mne-features library</span></a></p>
   <div class="sphx-glr-thumbnail-title">Pipelines using the mne-features library</div>
+</div><div class="sphx-glr-thumbcontainer" tooltip="Install pip install &#x27;pyntbci&gt;=1.9&#x27; and set MOABB_DOWNLOAD_PROVIDER=nemar. Use the first two fixed-length Thielen2015 runs to learn the response and stopping rule. Replay the last run in 100 ms steps. Times exclude processing, feedback and cue delays."><img alt="" src="../_images/sphx_glr_noplot_pyntbci_thumb.png" />
+<p><a class="reference internal" href="advanced_examples/noplot_pyntbci.html"><span class="doc">Decode c-VEP symbols with Bayesian stopping</span></a></p>
+  <div class="sphx-glr-thumbnail-title">Decode c-VEP symbols with Bayesian stopping</div>
+</div><div class="sphx-glr-thumbcontainer" tooltip="Audit the runs selected by a loader. Kalunga2016 has a recording shared by subjects 3 and 7, so check which copies survive on each provider. The example downloads both versions. A digest detects identical decoded EEG within a provider. Re-encoding can change the samples slightly, so compare values, event timing and channel order directly across providers."><img alt="" src="../_images/sphx_glr_noplot_recording_integrity_thumb.png" />
+<p><a class="reference internal" href="advanced_examples/noplot_recording_integrity.html"><span class="doc">Check recording identity before splitting subjects</span></a></p>
+  <div class="sphx-glr-thumbnail-title">Check recording identity before splitting subjects</div>
 </div><div class="sphx-glr-thumbcontainer" tooltip="Fit once per sensor set on the training session and compare identical test trials. Eye signals alone are a control for non-neural cues. The perturbations affect only the test session. No synthetic training trials are generated."><img alt="" src="../_images/sphx_glr_noplot_sensor_robustness_thumb.png" />
 <p><a class="reference internal" href="advanced_examples/noplot_sensor_robustness.html"><span class="doc">How robust is motor imagery decoding to missing or noisy electrodes?</span></a></p>
   <div class="sphx-glr-thumbnail-title">How robust is motor imagery decoding to missing or noisy electrodes?</div>

@@ -588,11 +588,11 @@
   
   <section id="api-and-main-concepts">
 <h1>API and Main Concepts<a class="headerlink" href="#api-and-main-concepts" title="Link to this heading">#</a></h1>
-<div class="api-hero"><figure class="align-default" id="id61">
+<div class="api-hero"><figure class="align-default" id="id62">
 <img alt="Concept flow in MOABB" class="api-architecture-diagram" src="_images/architecture.svg" />
 <figcaption>
 <p><span class="caption-text">Datasets and Paradigms define the problem; Evaluations and Pipelines
-define the measurement.</span><a class="headerlink" href="#id61" title="Link to this image">#</a></p>
+define the measurement.</span><a class="headerlink" href="#id62" title="Link to this image">#</a></p>
 </figcaption>
 </figure>
 <p class="api-intro">
@@ -1644,6 +1644,35 @@ accuracy, across-subject accuracy, or other transfer learning settings.</p>
 </tbody>
 </table>
 </div>
+<dl class="py function">
+<dt class="sig sig-object py" id="moabb.evaluations.trial_predictions">
+<span class="sig-prename descclassname"><span class="pre">moabb.evaluations.</span></span><span class="sig-name descname"><span class="pre">trial_predictions</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">estimator</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">X</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">y</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">metadata</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">splits</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">method</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'predict'</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/NeuroTechX/moabb/blob/develop/moabb/evaluations/utils.py#L679-L752"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#moabb.evaluations.trial_predictions" title="Link to this definition">#</a></dt>
+<dd><p>Collect held-out responses with their original trial metadata.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>estimator</strong> (<em>estimator</em>) – Classifier cloned and fitted once per split.</p></li>
+<li><p><strong>X</strong> (<em>ndarray</em><em> or </em><a class="reference external" href="https://mne.tools/stable/generated/mne.Epochs.html#mne.Epochs" title="(in MNE v1.13)"><em>mne.Epochs</em></a>) – Trials in paradigm order. For Epochs, use an estimator that ignores
+event codes and metadata containing the true labels.</p></li>
+<li><p><strong>y</strong> (<em>array-like</em>) – Class labels.</p></li>
+<li><p><strong>metadata</strong> (<a class="reference external" href="https://pandas.pydata.org/pandas-docs/stable/reference/api/pandas.DataFrame.html#pandas.DataFrame" title="(in pandas v3.1)"><em>pandas.DataFrame</em></a>) – One row per trial, in the same order as X.</p></li>
+<li><p><strong>splits</strong> (<em>iterable</em><em> of </em><em>pairs</em><em> of </em><em>integer arrays</em>) – Positional train and test indices. MOABB splitters use index labels,
+so pass <code class="docutils literal notranslate"><span class="pre">metadata.reset_index(drop=True)</span></code> to their <code class="docutils literal notranslate"><span class="pre">split</span></code> method.
+Keep related trials together when constructing the splits.</p></li>
+<li><p><strong>method</strong> (<em>{'predict'</em><em>, </em><em>'predict_proba'}</em>) – Collect predicted labels or class probabilities.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>One row per test appearance, with metadata, zero-based trial and fold,
+truth, and either prediction or score_&lt;class&gt; columns. No result cache
+is read or written.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://pandas.pydata.org/pandas-docs/stable/reference/api/pandas.DataFrame.html#pandas.DataFrame" title="(in pandas v3.1)">pandas.DataFrame</a></p>
+</dd>
+</dl>
+</dd></dl>
+
 <p>A cross-subject transfer protocol additionally states what the estimator is
 allowed to see of the held-out target subject, and how the rest of that
 subject is scored.</p>
@@ -1712,14 +1741,17 @@ for more info.</p>
 <tr class="row-even"><td><p><a class="reference internal" href="generated/moabb.pipelines.classification.SSVEP_eCCA.html#moabb.pipelines.classification.SSVEP_eCCA" title="moabb.pipelines.classification.SSVEP_eCCA"><code class="xref py py-obj docutils literal notranslate"><span class="pre">classification.SSVEP_eCCA</span></code></a>([n_harmonics, ...])</p></td>
 <td><p>Extended CCA (eCCA) for SSVEP detection <a class="reference internal" href="generated/moabb.pipelines.classification.SSVEP_eCCA.html#rd15f3b9780b1-1" id="id57"><span>[Rd15f3b9780b1-1]</span></a>.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/moabb.pipelines.classification.SSVEP_TRCA_R.html#moabb.pipelines.classification.SSVEP_TRCA_R" title="moabb.pipelines.classification.SSVEP_TRCA_R"><code class="xref py py-obj docutils literal notranslate"><span class="pre">classification.SSVEP_TRCA_R</span></code></a>([n_fbands, ...])</p></td>
-<td><p>TRCA with sinusoidal references (TRCA-R) for SSVEP detection <a class="reference internal" href="generated/moabb.pipelines.classification.SSVEP_TRCA_R.html#ra4f1f6a65bfe-1" id="id58"><span>[Ra4f1f6a65bfe-1]</span></a>.</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/moabb.pipelines.classification.SSVEP_ttCCA.html#moabb.pipelines.classification.SSVEP_ttCCA" title="moabb.pipelines.classification.SSVEP_ttCCA"><code class="xref py py-obj docutils literal notranslate"><span class="pre">classification.SSVEP_ttCCA</span></code></a>([n_harmonics, ...])</p></td>
+<td><p>Transfer template CCA for cross-subject SSVEP detection <a class="reference internal" href="generated/moabb.pipelines.classification.SSVEP_ttCCA.html#rb93369ff66e6-1" id="id58"><span>[Rb93369ff66e6-1]</span></a>.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/moabb.pipelines.classification.SSVEP_SSCOR.html#moabb.pipelines.classification.SSVEP_SSCOR" title="moabb.pipelines.classification.SSVEP_SSCOR"><code class="xref py py-obj docutils literal notranslate"><span class="pre">classification.SSVEP_SSCOR</span></code></a>([n_fbands, ...])</p></td>
-<td><p>Sum of Squared Correlations (SSCOR) for SSVEP detection <a class="reference internal" href="generated/moabb.pipelines.classification.SSVEP_SSCOR.html#r7d4302723069-1" id="id59"><span>[R7d4302723069-1]</span></a>.</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/moabb.pipelines.classification.SSVEP_TRCA_R.html#moabb.pipelines.classification.SSVEP_TRCA_R" title="moabb.pipelines.classification.SSVEP_TRCA_R"><code class="xref py py-obj docutils literal notranslate"><span class="pre">classification.SSVEP_TRCA_R</span></code></a>([n_fbands, ...])</p></td>
+<td><p>TRCA with sinusoidal references (TRCA-R) for SSVEP detection <a class="reference internal" href="generated/moabb.pipelines.classification.SSVEP_TRCA_R.html#ra4f1f6a65bfe-1" id="id59"><span>[Ra4f1f6a65bfe-1]</span></a>.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/moabb.pipelines.classification.SSVEP_TDCA.html#moabb.pipelines.classification.SSVEP_TDCA" title="moabb.pipelines.classification.SSVEP_TDCA"><code class="xref py py-obj docutils literal notranslate"><span class="pre">classification.SSVEP_TDCA</span></code></a>([n_fbands, ...])</p></td>
-<td><p>Task Discriminant Component Analysis (TDCA) for SSVEP detection <a class="reference internal" href="generated/moabb.pipelines.classification.SSVEP_TDCA.html#r0cf9e5080bfb-1" id="id60"><span>[R0cf9e5080bfb-1]</span></a>.</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/moabb.pipelines.classification.SSVEP_SSCOR.html#moabb.pipelines.classification.SSVEP_SSCOR" title="moabb.pipelines.classification.SSVEP_SSCOR"><code class="xref py py-obj docutils literal notranslate"><span class="pre">classification.SSVEP_SSCOR</span></code></a>([n_fbands, ...])</p></td>
+<td><p>Sum of Squared Correlations (SSCOR) for SSVEP detection <a class="reference internal" href="generated/moabb.pipelines.classification.SSVEP_SSCOR.html#r7d4302723069-1" id="id60"><span>[R7d4302723069-1]</span></a>.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/moabb.pipelines.classification.SSVEP_TDCA.html#moabb.pipelines.classification.SSVEP_TDCA" title="moabb.pipelines.classification.SSVEP_TDCA"><code class="xref py py-obj docutils literal notranslate"><span class="pre">classification.SSVEP_TDCA</span></code></a>([n_fbands, ...])</p></td>
+<td><p>Task Discriminant Component Analysis (TDCA) for SSVEP detection <a class="reference internal" href="generated/moabb.pipelines.classification.SSVEP_TDCA.html#r0cf9e5080bfb-1" id="id61"><span>[R0cf9e5080bfb-1]</span></a>.</p></td>
 </tr>
 </tbody>
 </table>
@@ -1921,6 +1953,7 @@ the easiest way to run a benchmark.</p>
 </ul>
 </li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#evaluations">Evaluations</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#moabb.evaluations.trial_predictions"><code class="docutils literal notranslate"><span class="pre">trial_predictions()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id52">Utilities</a></li>
 </ul>
 </li>
