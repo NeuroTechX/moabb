@@ -541,10 +541,10 @@ class SSVEP_CCA(ClassifierMixin, BaseEstimator):
         )
         self.le_ = LabelEncoder().fit(self.freqs_)
         self.one_hot_ = {label: idx for idx, label in enumerate(self.classes_)}
+        self.sfreq_ = X.info["sfreq"]
         self.class_freqs_ = _infer_label_frequencies(X, y, self.classes_, self.freq_map)
         if self.n_fbands is not None:
             n_classes = len(self.classes_)
-            self.sfreq_ = X.info["sfreq"]
             peaks = set(self.class_freqs_.values())
             if len(peaks) != n_classes or not all(0 < f < self.sfreq_ / 2 for f in peaks):
                 raise ValueError("Expected distinct frequencies between 0 and Nyquist")
