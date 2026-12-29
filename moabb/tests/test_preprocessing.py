@@ -992,12 +992,46 @@ def test_set_raw_annotations_with_first_samp_and_meas_date():
     assert out.annotations.extras[0] == {"k": "v"}
 
 
+@pytest.mark.parametrize("stim", [False, True])
+def test_set_raw_annotations_cropped_without_meas_date(stim):
+    """Keep trial metadata and reject the right trial after cropping."""
+    info = mne.create_info(["Cz", "STI"], 100, ["eeg", "stim" if stim else "eeg"])
+    data = np.zeros((2, 1000))
+    if stim:
+        data[1, [200, 600]] = 1
+    raw = mne.io.RawArray(data, info, verbose=False)
+    raw.set_annotations(
+        mne.Annotations(
+            [2, 6, 6],
+            [0, 0, 0.25],
+            ["left", "left", "BAD_blink"],
+            extras=[{"trial": 1}, {"trial": 2}, {"blink": 1}],
+        )
+    )
+    raw.crop(tmin=1)
+    event_id = {"left": 1}
+    SetRawAnnotations(event_id, (0, 1)).transform(raw)
+    events = RawToEvents(event_id, (0, 1)).transform(raw)
+    epochs = RawToEpochs(
+        event_id=event_id, tmin=0, tmax=0.5, baseline=None, reject_by_annotation=True
+    ).transform({"raw": raw, "events": events})
+
+    np.testing.assert_array_equal(epochs.events[:, 0], [200])
+    np.testing.assert_array_equal(events[:, 0], [200, 600])
+    trials = raw.annotations[raw.annotations.description == "left"]
+    assert list(trials.extras) == [{"trial": 1}, {"trial": 2}]
+
+
 def test_strip_non_preserved_annotations():
     from moabb.datasets.preprocessing import _strip_non_preserved_annotations
 
     raw = mne.io.RawArray(
-        np.zeros((1, 200)), mne.create_info(["C3"], 100.0, ["eeg"]), verbose=False
+        np.zeros((1, 200)),
+        mne.create_info(["C3"], 100.0, ["eeg"]),
+        first_samp=100,
+        verbose=False,
     )
     raw.set_annotations(mne.Annotations([0.1, 0.5], [0.1, 0.1], ["trial", "BAD_blink"]))
     _strip_non_preserved_annotations(raw)
     assert list(raw.annotations.description) == ["BAD_blink"]
+    np.testing.assert_allclose(raw.annotations.onset, [1.5])
