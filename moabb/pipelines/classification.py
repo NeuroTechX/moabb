@@ -95,6 +95,7 @@ def _infer_label_frequencies(X, y, classes, freq_map=None):
             range(n_classes)
         ) or class_vals == list(range(1, n_classes + 1))
 
+    encoded = class_labels_look_ordinal or np.array_equal(y, X.events[:, -1])
     inferred = {}
     label_event_code = {}
     for cls in classes:
@@ -117,15 +118,11 @@ def _infer_label_frequencies(X, y, classes, freq_map=None):
         cls_float = class_numeric[cls]
         event_float = _to_float_or_none(event_label)
 
-        # Prefer numeric class labels when they are not ordinal class IDs.
-        if cls_float is not None and not class_labels_look_ordinal:
+        if cls_float is not None and not encoded:
             inferred[cls] = cls_float
             continue
         if event_float is not None:
             inferred[cls] = event_float
-            continue
-        if cls_float is not None:
-            inferred[cls] = cls_float
             continue
 
         raise ValueError(
@@ -134,20 +131,14 @@ def _infer_label_frequencies(X, y, classes, freq_map=None):
             "Use freq_map={class_label: frequency_hz}."
         )
 
-    # Ordinal event labels such as 1,2,3 (or 0,1,2) are often event codes,
-    # not physical stimulation frequencies. In this ambiguous case, fail fast.
-    inferred_vals = sorted(inferred.values())
-    n_classes = len(classes)
-    looks_consecutive = inferred_vals == list(range(n_classes)) or inferred_vals == list(
-        range(1, n_classes + 1)
-    )
+    # MNE can name events after their triggers, including nonconsecutive codes.
     matches_event_codes = all(
         np.isclose(inferred[cls], label_event_code[cls]) for cls in classes
     )
-    if class_labels_look_ordinal and looks_consecutive and matches_event_codes:
+    if encoded and matches_event_codes:
         raise ValueError(
             "Could not infer physical stimulus frequencies from class labels/events. "
-            "Detected ordinal event labels matching event codes. "
+            "Event names match trigger codes. "
             "Pass freq_map={class_label: frequency_hz} or fit with non-encoded labels."
         )
 
@@ -481,7 +472,8 @@ class SSVEP_CCA(ClassifierMixin, BaseEstimator):
         Defaults to ``3``.
     freq_map : dict or None
         Optional explicit mapping ``{class_label: stimulus_frequency_hz}``.
-        If None, frequencies are inferred from ``X.event_id`` and event codes.
+        If None, use numeric stimulus labels. Encoded classes require frequency
+        names in ``X.event_id`` distinct from the trigger codes.
         Defaults to ``None``.
 
     Attributes
@@ -1638,7 +1630,8 @@ class SSVEP_eCCA(ClassifierMixin, BaseEstimator):
         Defaults to ``3``.
     freq_map : dict or None
         Optional explicit mapping ``{class_label: stimulus_frequency_hz}``.
-        If None, frequencies are inferred from ``X.event_id`` and event codes.
+        If None, use numeric stimulus labels. Encoded classes require frequency
+        names in ``X.event_id`` distinct from the trigger codes.
         Defaults to ``None``.
 
     Attributes

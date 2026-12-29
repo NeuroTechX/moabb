@@ -3,12 +3,11 @@
 Within Session SSVEP
 =====================
 
-This Example shows how to perform a within-session SSVEP analysis on the
-MAMEM dataset 3, using a CCA pipeline.
+Estimate three-class SSVEP accuracy on Kalunga2016 with CCA.
 
 The within-session evaluation assesses the performance of a classification
 pipeline using a 5-fold cross-validation. The reported metric (here, accuracy)
-is the average of all fold.
+is the average across folds.
 """
 
 # Authors: Sylvain Chevallier <sylvain.chevallier@uvsq.fr>
@@ -38,58 +37,21 @@ moabb.set_log_level("info")
 #
 # Load 2 subjects of Kalunga2016 dataset
 
-subj = [1, 3]
-dataset = Kalunga2016()
-dataset.subject_list = subj
+dataset = Kalunga2016(subjects=[1, 3])
 
-###############################################################################
-# Choose Paradigm
-# ---------------
-#
-# We select the paradigm SSVEP, applying a bandpass filter (3-15 Hz) on
-# the data and we keep only the first 3 classes, that is stimulation
-# frequency of 13Hz, 17Hz and 21Hz.
+##############################################################################
+# Keep the 13, 17 and 21 Hz classes. CCA needs these frequencies to build
+# its reference signals, so preserve the original labels with ``mne_labels=True``.
 
 paradigm = SSVEP(fmin=10, fmax=40, n_classes=3)
-
-##############################################################################
-# Create Pipelines
-# ----------------
-#
-# Use a Canonical Correlation Analysis classifier
-
-interval = dataset.interval
-freqs = paradigm.used_events(dataset)
-
-pipeline = {}
-pipeline["CCA"] = make_pipeline(SSVEP_CCA(n_harmonics=3))
-
-##############################################################################
-# Get Data (optional)
-# -------------------
-#
-# To get access to the EEG signals downloaded from the dataset, you could
-# use `dataset.get_data(subjects=[subject_id])` to obtain the EEG under
-# MNE format, stored in a dictionary of sessions and runs.
-# Otherwise, `paradigm.get_data(dataset=dataset, subjects=[subject_id])`
-# allows to obtain the EEG data in scikit format, the labels and the meta
-# information. In `paradigm.get_data`, the EEG are preprocessed according
-# to the paradigm requirement.
-
-# sessions = dataset.get_data(subjects=[3])
-# X, labels, meta = paradigm.get_data(dataset=dataset, subjects=[3])
-
-##############################################################################
-# Evaluation
-# ----------
-#
-# The evaluation will return a DataFrame containing a single AUC score for
-# each subject and pipeline.
-
-overwrite = True  # set to True if we want to overwrite cached results
-
+pipeline = {"CCA": make_pipeline(SSVEP_CCA(n_harmonics=3))}
 evaluation = WithinSessionEvaluation(
-    paradigm=paradigm, datasets=dataset, suffix="examples", overwrite=overwrite
+    paradigm=paradigm,
+    datasets=dataset,
+    suffix="examples",
+    overwrite=True,
+    return_epochs=True,
+    mne_labels=True,
 )
 results = evaluation.process(pipeline)
 
