@@ -200,6 +200,10 @@ class Kalunga2016(BaseDataset):
     def _get_single_subject_data_from_nemar(self, subject, path=None):
         data = super()._get_single_subject_data_from_nemar(subject, path)
         if subject in self._shared_run_subjects:
+            if "0" not in data or "0" not in data["0"]:
+                raise ValueError(
+                    f"Expected shared run '0' in session '0' for subject {subject}"
+                )
             del data["0"]["0"]
         return data
 
