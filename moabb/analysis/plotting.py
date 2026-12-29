@@ -1246,11 +1246,17 @@ def emissions_summary(data, order_list=None, pipelines=None):
     # Calculate summary statistics per pipeline
     grouped = collapse_session_scores(data).groupby("pipeline", observed=True)
     # One measured fit may supply scores for several held-out sessions.
+    dedup_data = data
     if "codecarbon_task_name" in data:
-        task = data["codecarbon_task_name"]
-        duplicate = data.duplicated(["pipeline", "codecarbon_task_name"])
-        data = data[~duplicate | task.isna() | (task == "")]
-    emissions = data.groupby("pipeline", observed=True)["carbon_emission"]
+        key_cols = ["pipeline", "codecarbon_task_name"]
+        if "dataset" in data.columns:
+            key_cols.insert(0, "dataset")
+        # Prefer measured rows over NaN rows when deduplicating shared tasks.
+        ordered = data.sort_values("carbon_emission", na_position="last")
+        task = ordered["codecarbon_task_name"]
+        duplicate = ordered.duplicated(key_cols)
+        dedup_data = ordered[~duplicate | task.isna() | (task == "")]
+    emissions = dedup_data.groupby("pipeline", observed=True)["carbon_emission"]
     summary = pd.DataFrame(
         {
             "avg_score": grouped["score"].mean(),
