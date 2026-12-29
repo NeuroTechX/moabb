@@ -197,7 +197,9 @@ plt.show()
 # also a regular scikit-learn transformer, so its **inductive**, leakage-free
 # form drops straight into a pipeline for any MOABB evaluation: ``fit`` learns
 # the reference whitener from the training trials only and ``transform`` reuses
-# it on the test trials. For example::
+# it on the test trials. In cross-subject evaluation this learns **one pooled
+# whitener**. To align subjects individually, use the per-subject loop above.
+# The following example illustrates only the pooled transformation::
 #
 #     from moabb.evaluations import CrossSubjectEvaluation
 #
