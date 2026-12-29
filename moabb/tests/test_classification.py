@@ -47,6 +47,21 @@ def test_trcsp_fit_transform(metric, nfilter):
     assert np.isfinite(transformed).all()
 
 
+def test_trcsp_odd_filter_selects_stronger_eigenvalue_and_validates():
+    # Diagonal covariances: class 0 has ratio 10:1 on ch0, class 1 has ratio 3:1 on ch1.
+    cov0 = np.diag([10.0, 1.0, 1.0])
+    cov1 = np.diag([1.0, 3.0, 1.0])
+    X = np.array([cov0, cov0, cov1, cov1])
+    y = np.array([0, 0, 1, 1])
+    trcsp = TRCSP(nfilter=1, metric="euclid").fit(X, y)
+    assert trcsp.filters_.shape == (1, 3)
+    # The single filter must select channel 0 (stronger class-0 ratio 10 vs 3).
+    assert np.argmax(np.abs(trcsp.filters_[0])) == 0
+    for bad in (0, -1, True, 1.5, 7):
+        with pytest.raises(ValueError):
+            TRCSP(nfilter=bad, metric="euclid").fit(X, y)
+
+
 @pytest.mark.parametrize("method", ["riemann", "logeuclid"])
 def test_trca_riemannian_covariance_mean(method):
     X = np.random.default_rng(42).standard_normal((5, 3, 100))
