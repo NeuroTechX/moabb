@@ -2,7 +2,7 @@ import logging
 import math
 import sys
 from abc import ABC, abstractmethod
-from collections import defaultdict
+from collections import Counter, defaultdict
 from copy import deepcopy
 from hashlib import sha256
 from itertools import chain
@@ -1434,8 +1434,12 @@ class BaseEvaluation(ABC):
                 seen_score_cols.add(col)
                 all_score_cols.append(col)
 
+        # Allocate each shared fit across its sessions before dropping task IDs.
+        shares = Counter()
         groups = defaultdict(list)
         for res in fold_results:
+            if task := res.get("codecarbon_task_name"):
+                shares[task] += 1
             groups[(res["subject"], res["session"], res["pipeline"])].append(res)
 
         def _to_float(v):
@@ -1486,11 +1490,11 @@ class BaseEvaluation(ABC):
             has_carbon = any("carbon_emission" in r for r in rows)
             if has_carbon:
                 c_vals = [
-                    fv
+                    fv / shares.get(r.get("codecarbon_task_name"), 1)
                     for r in rows
                     if not math.isnan(fv := _to_float(r.get("carbon_emission")))
                 ]
-                template["carbon_emission"] = sum(c_vals) if c_vals else 0.0
+                template["carbon_emission"] = sum(c_vals) if c_vals else np.nan
                 template["codecarbon_task_name"] = ""
             else:
                 template.pop("codecarbon_task_name", None)

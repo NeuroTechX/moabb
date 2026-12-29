@@ -27,10 +27,10 @@ or :func:`moabb.datasets.utils.plot_datasets_cluster`.
 This overview allows to quickly compare the number of subjects, trials, and sessions across different datasets.
 Each bubble is one subject: its size is the number of trials of that subject, all sessions and runs together
 (**#Classes** × **#Trials / class** in the tables below), and its transparency the number of sessions.
-The function will generate a figure like this:
+The figure shows the datasets in the :doc:`benchmark study <paper_results>`.
 
 .. figure:: images/datasets_overview.png
-   :alt: Visual overview from the datasets used on the `The largest EEG-based BCI reproducibility study for open science: the MOABB benchmark <https://universite-paris-saclay.hal.science/hal-04537061v1/file/MOABB-arXiv.pdf>`_
+   :alt: Participant counts by dataset for motor imagery, P300 and SSVEP.
    :width: 100%
 
 

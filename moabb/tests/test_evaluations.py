@@ -1636,15 +1636,10 @@ class TestUtilEvaluation:
         trials[0], trials[1] = np.zeros((3, 10)), np.zeros((3, 20))
         assert _get_nchan(trials) == 3
 
-    def test_save_model_cv(self):
-        model = Dummy()
-        save_path = "test_save_path"
-        cv_index = 0
-
-        save_model_cv(model, save_path, cv_index)
-
-        # Assert that the saved model file exists
-        assert os.path.isfile(os.path.join(save_path, "fitted_model_0.pkl"))
+    def test_save_model_cv(self, tmp_path):
+        save_path = tmp_path / "models"
+        save_model_cv(Dummy(), save_path, 0)
+        assert (save_path / "fitted_model_0.pkl").is_file()
 
     def test_create_save_path(self):
         hdf5_path = "base_path"
@@ -1741,7 +1736,7 @@ class TestUtilEvaluation:
             "evaluation_name",
         )
 
-    def test_save_model_cv_with_pytorch_model(self):
+    def test_save_model_cv_with_pytorch_model(self, tmp_path):
         try:
             import torch
             from skorch import NeuralNetClassifier
@@ -1751,15 +1746,9 @@ class TestUtilEvaluation:
         step = NeuralNetClassifier(module=torch.nn.Linear(10, 2))
         step.initialize()
         model = Pipeline([("step", step)])
-        save_path = "."
-        cv_index = 0
-        save_model_cv(model, save_path, cv_index)
-
-        # Assert that the saved model files exist
-        assert os.path.isfile(os.path.join(save_path, "step_fitted_0_model.pkl"))
-        assert os.path.isfile(os.path.join(save_path, "step_fitted_0_optim.pkl"))
-        assert os.path.isfile(os.path.join(save_path, "step_fitted_0_history.json"))
-        assert os.path.isfile(os.path.join(save_path, "step_fitted_0_criterion.pkl"))
+        save_model_cv(model, tmp_path, 0)
+        for suffix in ("model.pkl", "optim.pkl", "history.json", "criterion.pkl"):
+            assert (tmp_path / f"step_fitted_0_{suffix}").is_file()
 
     def test_save_model_cv_search_over_pytorch_pipeline(self, tmp_path):
         torch = pytest.importorskip("torch")
@@ -2845,6 +2834,22 @@ class TestAggregateFoldResults:
         assert len(agg) == 1
         # Average of 0.9 and 0.0 = 0.45, not 0.9 (old behavior dropped errors)
         np.testing.assert_almost_equal(agg[0]["score"], 0.45)
+
+    def test_shared_and_unmeasured_folds(self):
+        from moabb.evaluations.base import BaseEvaluation
+
+        rows = [
+            self._make_fold(
+                1,
+                session,
+                "csp",
+                0.7,
+                {"carbon_emission": g, "codecarbon_task_name": task},
+            )
+            for session, g, task in [(0, 2, "fit"), (1, 2, "fit"), (2, np.nan, "")]
+        ]
+        totals = BaseEvaluation._aggregate_fold_results(rows)
+        np.testing.assert_allclose([r["carbon_emission"] for r in totals], [1, 1, np.nan])
 
     def test_all_folds_errored_still_produces_result(self):
         """When every fold errors, the group still appears with error_score."""

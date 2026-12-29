@@ -235,9 +235,9 @@ If you want to cite the scientific contributions of MOABB, please use the follow
 > Sylvain Chevallier, Igor Carrara, Bruno Aristimunha, Pierre Guetschel, Sara Sedlar,
 > Bruna Junqueira Lopes, Sébastien Velut, Salim Khazem, Thomas Moreau
 >
-> **["The largest EEG-based BCI reproducibility study for open science: the MOABB benchmark"](https://cnrs.hal.science/hal-04537061/)**
+> **["The largest EEG-based BCI reproducibility study for open science: the MOABB benchmark"](https://doi.org/10.48550/arXiv.2404.15319)**
 >
-> HAL: hal-04537061
+> arXiv:2404.15319 (2024)
 
 #### Original MOABB Paper
 

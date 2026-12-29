@@ -13,6 +13,7 @@ from moabb.datasets.fake import FakeDataset
 from moabb.paradigms import SSVEP
 from moabb.pipelines import (
     SSVEP_CCA,
+    SSVEP_MSI,
     SSVEP_SSCOR,
     SSVEP_TDCA,
     SSVEP_TRCA,
@@ -31,7 +32,7 @@ from moabb.pipelines.features import (
     Resampler_Epoch,
     StandardScaler_Epoch,
 )
-from moabb.pipelines.utils import FilterBank
+from moabb.pipelines.utils import FilterBank, filterbank
 
 
 @pytest.mark.parametrize("metric", ["euclid", "riemann", "logeuclid"])
@@ -163,6 +164,31 @@ _EXPECTED_FIT_ATTRIBUTES = {
 }
 
 
+@pytest.mark.parametrize("clf_cls", [SSVEP_CCA, SSVEP_eCCA])
+def test_cca_duplicate_channel_order(clf_cls):
+    X, y = _correlated_noise_ssvep(9, 1e-6, seed=1)
+    X_3 = X.copy().pick(X.ch_names[:3])
+    data = X_3.get_data()
+    # Fit on 3 channels where channel 0 and 1 are identical copies.
+    X_dup_a = mne.EpochsArray(
+        data[:, [0, 0, 1]], X_3.info.copy(), events=X_3.events, event_id=X_3.event_id
+    )
+    X_dup_b = mne.EpochsArray(
+        data[:, [0, 1, 0]], X_3.info.copy(), events=X_3.events, event_id=X_3.event_id
+    )
+    clf_a = clf_cls(n_harmonics=2).fit(X_dup_a, y)
+    clf_b = clf_cls(n_harmonics=2).fit(X_dup_b, y)
+    trial = np.random.default_rng(1).normal(size=(1, 2, 128))
+    # Mixed scales must not drop the smaller independent channel either.
+    scaled = np.stack([trial[0, 0] * 1e6, trial[0, 1] * 1e-6])[None]
+    for sample in (trial, scaled):
+        np.testing.assert_allclose(
+            clf_a.predict_proba(sample[:, [0, 0, 1]]),
+            clf_b.predict_proba(sample[:, [0, 1, 0]]),
+            atol=1e-10,
+        )
+
+
 @pytest.mark.parametrize("clf_name", _CCA_STYLE_CLASSIFIERS)
 def test_ssvep_cca_style_fit_attributes(clf_name, ssvep_epochs_data):
     X, y, _ = ssvep_epochs_data
@@ -202,11 +228,28 @@ def test_ssvep_cca_style_raises_when_not_fitted(clf_name, ssvep_epochs_data):
         clf.predict_proba(X)
 
 
+def test_cca_trigger_labels_use_frequency_names(ssvep_epochs_data):
+    X, _, _ = ssvep_epochs_data
+    X = X.copy()
+    X.events[:, -1] += 1
+    X.event_id = {"13": 2, "17": 3, "21": 4}
+    clf = SSVEP_CCA().fit(X, X.events[:, -1])
+    assert clf.class_freqs_ == {2: 13, 3: 17, 4: 21}
+    X.event_id = {"2": 2, "3": 3, "4": 4}
+    with pytest.raises(ValueError, match="trigger codes"):
+        SSVEP_CCA().fit(X, X.events[:, -1])
+
+
 @pytest.mark.parametrize("clf_name", ("SSVEP_CCA", "SSVEP_eCCA"))
+@pytest.mark.parametrize("events", [None, ["2", "3", "4"], ["left", "right", "up"]])
 def test_ssvep_cca_frequency_mapping_required_for_encoded_labels(
-    clf_name, ssvep_epochs_data
+    clf_name, ssvep_epochs_data, events
 ):
     X, y, _ = ssvep_epochs_data
+    if events:
+        X = X.copy()
+        X.events[:, -1] += 1
+        X.event_id = dict(zip(events, np.unique(X.events[:, -1])))
     y_encoded = LabelEncoder().fit_transform(y)
     clf = _build_ssvep_classifier(clf_name)
     with pytest.raises(ValueError):
@@ -229,6 +272,18 @@ def test_ssvep_cca_frequency_mapping_override_for_encoded_labels(
     assert inferred_freqs == {13.0, 17.0, 21.0}
     y_pred = np.asarray(clf.predict(X))
     assert set(y_pred).issubset(set(clf.classes_))
+
+
+def test_msi_counts_independent_synchronized_components(ssvep_epochs_data):
+    X, y, _ = ssvep_epochs_data
+    clf = SSVEP_MSI(n_harmonics=1).fit(X.copy().crop(tmax=X.times[0] + 255 / 256), y)
+    t = 2 * np.pi * np.arange(256) / 256
+    # One matched direction at 13 Hz, two at 17 Hz, none at 21 Hz.
+    trial = np.array([np.sin(13 * t), np.sin(13 * t), np.sin(17 * t), np.cos(17 * t)])
+    np.testing.assert_allclose(
+        clf.predict_proba(trial[None]), [[1 / 3, 2 / 3, 0]], atol=1e-9
+    )
+    assert clf.predict(trial[None]) == ["17"]
 
 
 class TestSSVEP_TRCA(unittest.TestCase):
@@ -284,6 +339,42 @@ class TestSSVEP_TRCA(unittest.TestCase):
         self.assertRaises(NotFittedError, self.clf.predict, self.X)
         self.assertRaises(NotFittedError, self.clf.predict_proba, self.X)
         # Note: fit() testing is done in test_fit() which is xfail due to filterbank issues
+
+
+def test_trca_r_reference_projection():
+    from scipy.linalg import eigh
+
+    X, y = _correlated_noise_ssvep(12, 1e-6, seed=1)
+    clf = SSVEP_TRCA_R(n_fbands=1, n_harmonics=1).fit(X, y)
+    trials = filterbank(X.get_data(copy=False), 128, 0, [9, 11, 13])
+    for k, label in enumerate(clf.classes_):
+        phase = 2 * np.pi * float(label) * X.times
+        reference = np.array([np.sin(phase), np.cos(phase)])
+        projection = np.linalg.pinv(reference) @ reference
+        group = trials[y == label]
+        group -= group.mean(axis=-1, keepdims=True)
+        projected = group.sum(axis=0) @ projection
+        _, filters = eigh(projected @ projected.T, sum(x @ x.T for x in group))
+        np.testing.assert_allclose(
+            abs(clf.weights_[0, k]), abs(filters[:, -1]), rtol=1e-6
+        )
+
+
+def test_trca_r_silent_class():
+    X, y = _correlated_noise_ssvep(12, 1e-6, seed=1)
+    X = _epochs_with(X, lambda data: data * (y != "11")[:, None, None])
+    clf = SSVEP_TRCA_R(n_fbands=1).fit(X, y)
+    assert "11" not in clf.predict(X[y != "11"])
+
+
+def test_trca_r_freq_map_and_compat_warning():
+    X, y = _correlated_noise_ssvep(9, 1e-6, seed=1)
+    y_enc = LabelEncoder().fit_transform(y)
+    freq_map = {i: float(f) for i, f in enumerate(sorted(set(y)))}
+    clf = SSVEP_TRCA_R(n_fbands=1, freq_map=freq_map).fit(X, y_enc)
+    assert len(clf.predict(X)) == len(X)
+    with pytest.warns(UserWarning, match="ignored"):
+        SSVEP_TRCA_R(n_fbands=1, method="riemann", freq_map=freq_map).fit(X, y_enc)
 
 
 class TestSSVEP_TRCA_R(unittest.TestCase):
