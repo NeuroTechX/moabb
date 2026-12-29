@@ -22,6 +22,7 @@ Version 1.9  (Source - GitHub)
 
 Enhancements
 ~~~~~~~~~~~~
+- Compare subject recentering and dimensionality transcending in the cross-system transfer tutorial (:gh:`1406` by `Angelic Charles`_).
 - Add ``error_score`` to :func:`moabb.benchmark`: with a number such as ``numpy.nan``, a pipeline that fails in ``fit`` no longer stops the benchmark. :func:`moabb.analysis.meta_analysis.compute_dataset_statistics` leaves missing scores out, with a warning, instead of raising an error. See :ref:`the example <sphx_glr_auto_examples_how_to_benchmark_plot_failing_pipeline.py>` (:gh:`1465` by `Bruno Aristimunha`_).
 - Add ``on_few_trials="clip"`` to :class:`~moabb.evaluations.splitters.LearningCurveSplitter`: a ``per_class`` size above a session's smallest class is lowered to it instead of raising, and learning-curve results gain a ``data_size_value`` column with the requested size, which ``plot_critical_difference`` compares (:gh:`1371` by `Bhargav Kowshik`_).
 - Add ``Average`` and ``Mean rank`` columns to the tables of the benchmark results page (:doc:`paper_results`): the mean of a pipeline's scores over the datasets of the table, each dataset counting once, and its mean rank across them. The tables now open sorted by ``Average`` (:gh:`1481` by `Bhargav Kowshik`_).
@@ -1460,3 +1461,4 @@ API changes
 .. _Atomic00725: https://github.com/Atomic00725
 .. _Cemil Aydın: https://github.com/aydincemil35-cell
 .. _Junye Fang: https://github.com/fjy1009
+.. _Angelic Charles: https://github.com/visionbyangelic

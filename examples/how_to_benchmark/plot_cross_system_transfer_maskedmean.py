@@ -25,7 +25,7 @@ that are only partially observed. We will:
 2. describe the channels recorded by each system with a mask matrix;
 3. estimate covariance matrices at the sampling rate of each system;
 4. estimate class centroids with a masked mean of the covariance matrices;
-5. compare this classifier with two simpler ways of handling missing channels.
+5. compare masked means, subject recentering, identity padding and two baselines.
 """
 
 # Author: Quentin Barthélemy
@@ -39,8 +39,9 @@ from matplotlib.colors import ListedColormap
 from matplotlib.lines import Line2D
 from pyriemann.classification import MDM
 from pyriemann.estimation import Covariances
+from pyriemann.geometry.base import invsqrtm
 from pyriemann.geometry.distance import distance_riemann
-from pyriemann.geometry.mean import maskedmean_riemann
+from pyriemann.geometry.mean import maskedmean_riemann, mean_riemann
 from sklearn import config_context
 from sklearn.base import BaseEstimator, TransformerMixin
 from sklearn.model_selection import LeaveOneGroupOut
@@ -58,8 +59,8 @@ from moabb.paradigms import LeftRightImagery
 #
 # We simulate three systems. The two source systems record seven channels
 # each, but not the same ones. The target system records six channels: only
-# Cz and Pz are recorded by both sources, while C3 and P3 are recorded by
-# Source 1 only, and C4 and P4 by Source 2 only. The three systems also have
+# Cz and Pz are recorded by both sources, while C4 and P3 are recorded by
+# Source 1 only, and C3 and P4 by Source 2 only. The three systems also have
 # different sampling rates.
 #
 # Each simulated dataset is recorded with its own device, given by
@@ -307,9 +308,13 @@ class MDMM(MDM):
         self.classes_ = np.unique(y)
         self.target_ = held_out(self.masks, device)
         masks = [self._mask(d) for d in device]
-        self.covmeans_ = np.stack(
+        # The optimizer starts at identity and uses an absolute tolerance.
+        scale = np.trace(X, axis1=1, axis2=2).sum() / sum(m.shape[1] for m in masks)
+        self.covmeans_ = scale * np.stack(
             [
-                maskedmean_riemann(X[y == c], [m for m, yi in zip(masks, y) if yi == c])
+                maskedmean_riemann(
+                    X[y == c] / scale, [m for m, yi in zip(masks, y) if yi == c], tol=1e-5
+                )
                 for c in self.classes_
             ]
         )
@@ -337,8 +342,42 @@ class MDMM(MDM):
 # montages of the systems are known in advance, so the common channels are
 # given to the pipeline as a parameter.
 #
-# Note that none of these three methods applies a recentering of the
-# covariances by subject.
+# Identity padding [3]_ preserves distances within devices. Recentering [4]_
+# whitens each subject independently. At prediction it uses an unlabeled
+# batch from one held-out subject/session (transductive alignment).
+
+
+class UnionCovariances(TrialCovariances):
+    """Lift covariance matrices to the union, optionally recentering each subject."""
+
+    def __init__(self, masks, recenter=False):
+        self.masks = masks
+        self.recenter = recenter
+        super().__init__("scm")
+
+    def fit(self, X, y=None, *, device=None, subject=None):
+        self.target_ = held_out(self.masks, device)
+        return self
+
+    def fit_transform(self, X, y=None, *, device=None, subject=None):
+        self.fit(X, device=device)
+        return self._align(X, device, subject)
+
+    def transform(self, X):
+        if self.recenter and len(X) < 2:
+            raise ValueError("Recenter at least two trials from one target session.")
+        return self._align(X, [self.target_] * len(X), np.zeros(len(X)))
+
+    def _align(self, X, device, subject):
+        X = super().transform(X)
+        masks = np.stack([self.masks[d] for d in device])
+        lifted = X + np.eye(X.shape[-1]) * (~masks)[:, None, :]
+        if self.recenter:
+            for group in np.unique(subject):
+                rows = np.asarray(subject) == group
+                W = invsqrtm(mean_riemann(lifted[rows]))
+                lifted[rows] = W @ lifted[rows] @ W
+        return lifted
 
 
 class ChannelSelector(TransformerMixin, BaseEstimator):
@@ -358,6 +397,11 @@ common = np.flatnonzero(np.all(list(system_masks.values()), axis=0))
 
 with config_context(enable_metadata_routing=True):
     mdmm = MDMM(masks=system_masks).set_fit_request(device=True)
+    recenter = UnionCovariances(system_masks, True).set_fit_request(
+        device=True, subject=True
+    )
+    aligned_mdmm = MDMM(system_masks).set_fit_request(device=True)
+    lift = UnionCovariances(system_masks).set_fit_request(device=True)
 
 pipelines = {
     "Zero-filled MDM": make_pipeline(channel_union(), TrialCovariances("oas"), MDM()),
@@ -365,6 +409,8 @@ pipelines = {
         channel_union(), TrialCovariances("scm"), ChannelSelector(common), MDM()
     ),
     "Masked-mean MDM": make_pipeline(channel_union(), TrialCovariances("scm"), mdmm),
+    "Recentred MDMM": make_pipeline(channel_union(), recenter, aligned_mdmm),
+    "Transcended MDM": make_pipeline(channel_union(), lift, MDM()),
 }
 
 
@@ -372,7 +418,7 @@ pipelines = {
 # Channels used by each cross-system classifier
 # ---------------------------------------------
 #
-# When the target system is held out, the three classifiers do not use the
+# When the target system is held out, the three baseline classifiers do not use the
 # same channels, neither to train on the source systems nor to predict the
 # target trials:
 #
@@ -478,7 +524,7 @@ print(
 # Inspect paired target results
 # -----------------------------
 #
-# Each thin line below connects the three pipelines on the same target subject
+# Each thin line below connects the five pipelines on the same target subject
 # and session. The diamonds show pipeline means.
 #
 # Do not interpret the ranking produced by ``FakeDataset``: its labels contain
@@ -492,7 +538,7 @@ paired = target_results.pivot(
 )
 order = list(pipelines)
 scores = paired[order].dropna().to_numpy()
-colors = ["#4C78A8", "#F58518", "#54A24B"]
+colors = ["#4C78A8", "#F58518", "#54A24B", "#E45756", "#9467BD"]
 positions = np.arange(len(order))
 offsets = np.linspace(-0.06, 0.06, len(scores))
 
@@ -604,3 +650,5 @@ plt.show()
 #        Geodesically-convex optimization for averaging partially observed
 #        covariance matrices. *Asian Conference on Machine Learning (ACML)*,
 #        417-432. https://hal.archives-ouvertes.fr/hal-02984423
+# .. [3] Rodrigues et al. (2021). https://doi.org/10.1109/TBME.2020.3010854
+# .. [4] Zanini et al. (2018). https://doi.org/10.1109/TBME.2017.2742541
