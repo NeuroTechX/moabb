@@ -51,6 +51,7 @@ _LAZY_IMPORTS = {
     "BNCI2024_001": ".bnci",
     "BNCI2025_001": ".bnci",
     "BNCI2025_002": ".bnci",
+    "Bondi2025": ".bondi2025",
     "BI2012": ".braininvaders",
     "BI2013a": ".braininvaders",
     "BI2014a": ".braininvaders",

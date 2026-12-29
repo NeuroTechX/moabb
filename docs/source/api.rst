@@ -87,6 +87,7 @@ Motor Imagery Datasets
     BNCI2022_001
     BNCI2025_001
     BNCI2025_002
+    Bondi2025
     Cho2017
     Kaneshiro2015
     Dreyer2023
