@@ -189,6 +189,7 @@ class PardoGarcia2026(BaseDataset):
         ),
         documentation=DocumentationMetadata(
             senior_author="M. A. Pozo",
+            associated_paper_doi="10.1177/15500594261471204",
             ethics_approval=[
                 "Medical Ethical Reviewing Committee of the Hospital Clínico San Carlos in Madrid, Spain (Nº22/459-E_Tesis)"
             ],

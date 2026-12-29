@@ -1,7 +1,4 @@
 {
-    "_metadata": {
-        "total": 273
-    },
     "10.1002/hbm.23730": {
         "authors": [
             "Robin Tibor Schirrmeister",
@@ -19,14 +16,14 @@
         "year": 2017
     },
     "10.1007/978-3-642-21852-1_54": {
-        "title": "A Longitudinal Study of P300 Brain-Computer Interface and Progression of Amyotrophic Lateral Sclerosis",
         "authors": [
             "Nathan A. Gates",
             "Christopher K. Hauser",
             "Eric W. Sellers"
         ],
-        "year": 2011,
-        "doi": "10.1007/978-3-642-21852-1_54"
+        "doi": "10.1007/978-3-642-21852-1_54",
+        "title": "A Longitudinal Study of P300 Brain-Computer Interface and Progression of Amyotrophic Lateral Sclerosis",
+        "year": 2011
     },
     "10.1007/s00500-012-0895-4": {
         "authors": [
@@ -62,7 +59,6 @@
         "year": 2013
     },
     "10.1016/j.clinph.2017.07.397": {
-        "title": "Evaluating brain-computer interface performance using color in the P300 checkerboard speller",
         "authors": [
             "D.B. Ryan",
             "G. Townsend",
@@ -70,8 +66,9 @@
             "K. Colwell",
             "E.W. Sellers"
         ],
-        "year": 2017,
-        "doi": "10.1016/j.clinph.2017.07.397"
+        "doi": "10.1016/j.clinph.2017.07.397",
+        "title": "Evaluating brain-computer interface performance using color in the P300 checkerboard speller",
+        "year": 2017
     },
     "10.1016/j.cmpb.2023.107357": {
         "authors": [
@@ -655,6 +652,19 @@
         "title": "An EEG-EMG-kinematics dataset of wrist movements with a rehabilitation exoskeleton",
         "year": 2026
     },
+    "10.1038/s41597-026-08165-4": {
+        "authors": [
+            "Jiaqi Wang",
+            "Ming Tang",
+            "Lingrong Jia",
+            "Jinxiang Zhang",
+            "Cheng Cheng",
+            "Jiahui Han"
+        ],
+        "doi": "10.1038/s41597-026-08165-4",
+        "title": "Dataset for Multiple Basketball Motor Observation and Motor Imagery Based on Functional Connectivity Analysis",
+        "year": 2026
+    },
     "10.1038/s41597-026-08237-5": {
         "authors": [
             "Marie-Constance Corsi",
@@ -731,7 +741,6 @@
         "year": 2025
     },
     "10.1080/10447318.2011.535754": {
-        "title": "Predictive Spelling With a P300-Based Brain\u2013Computer Interface: Increasing the Rate of Communication",
         "authors": [
             "D. B. Ryan",
             "G. E. Frye",
@@ -741,17 +750,18 @@
             "N. A. Gates",
             "E. W. Sellers"
         ],
-        "year": 2010,
-        "doi": "10.1080/10447318.2011.535754"
+        "doi": "10.1080/10447318.2011.535754",
+        "title": "Predictive Spelling With a P300-Based Brain\u2013Computer Interface: Increasing the Rate of Communication",
+        "year": 2010
     },
     "10.1080/2326263X.2018.1433776": {
-        "title": "P300 brain-computer interface: comparing faces to size matched non-face stimuli",
         "authors": [
             "M. R. Kellicut-Jones",
             "E. W. Sellers"
         ],
-        "year": 2018,
-        "doi": "10.1080/2326263X.2018.1433776"
+        "doi": "10.1080/2326263X.2018.1433776",
+        "title": "P300 brain-computer interface: comparing faces to size matched non-face stimuli",
+        "year": 2018
     },
     "10.1080/2326263X.2021.1878727": {
         "authors": [
@@ -766,6 +776,18 @@
         "doi": "10.1080/2326263X.2021.1878727",
         "title": "BciPy: brain\u2013computer interface software in Python",
         "year": 2021
+    },
+    "10.1080/2326263X.2023.2264000": {
+        "authors": [
+            "Diogo Batista",
+            "Gustavo Caetano",
+            "Mathis Fleury",
+            "Patricia Figueiredo",
+            "Athanasios Vourvopoulos"
+        ],
+        "doi": "10.1080/2326263X.2023.2264000",
+        "title": "Effect of head-mounted virtual reality and vibrotactile feedback in ERD during motor imagery Brain\u2013computer interface training",
+        "year": 2023
     },
     "10.1088/1741-2552/aa7525": {
         "authors": [
@@ -803,13 +825,13 @@
         "year": 2017
     },
     "10.1088/1741-2552/aaff22": {
-        "title": "Faces, locations, and tools: a proposed two-stimulus P300 brain computer interface",
         "authors": [
             "M R Jones",
             "E W Sellers"
         ],
-        "year": 2019,
-        "doi": "10.1088/1741-2552/aaff22"
+        "doi": "10.1088/1741-2552/aaff22",
+        "title": "Faces, locations, and tools: a proposed two-stimulus P300 brain computer interface",
+        "year": 2019
     },
     "10.1088/1741-2552/ab4057": {
         "authors": [
@@ -936,6 +958,22 @@
         "title": "Simultaneous encoding of speed, distance, and direction in discrete reaching: an EEG study",
         "year": 2024
     },
+    "10.1088/1741-2552/aec594": {
+        "authors": [
+            "Betts Peters",
+            "Daniel Klee",
+            "Michelle Kinsella",
+            "Yonah Hendin",
+            "Matthew Lawhead",
+            "Tab Memmott",
+            "Barry Oken",
+            "Melanie Fried-Oken",
+            ""
+        ],
+        "doi": "10.1088/1741-2552/aec594",
+        "title": "BCI-FIT: feasibility of a customization protocol for communication brain\u2013computer interface systems",
+        "year": 2026
+    },
     "10.1088/1741-2560/11/2/026009": {
         "authors": [
             "M S Treder",
@@ -976,7 +1014,6 @@
         "year": 2015
     },
     "10.1088/1741-2560/13/6/066018": {
-        "title": "Applying dynamic data collection to improve dry electrode system performance for a P300-based brain\u2013computer interface",
         "authors": [
             "J M Clements",
             "E W Sellers",
@@ -985,8 +1022,9 @@
             "L M Collins",
             "C S Throckmorton"
         ],
-        "year": 2016,
-        "doi": "10.1088/1741-2560/13/6/066018"
+        "doi": "10.1088/1741-2560/13/6/066018",
+        "title": "Applying dynamic data collection to improve dry electrode system performance for a P300-based brain\u2013computer interface",
+        "year": 2016
     },
     "10.1088/1741-2560/5/2/001": {
         "authors": [
@@ -1000,15 +1038,15 @@
         "year": 2008
     },
     "10.1088/1741-2560/8/2/025024": {
-        "title": "Suppressing flashes of items surrounding targets during calibration of a P300-based brain\u2013computer interface improves performance",
         "authors": [
             "G E Frye",
             "C K Hauser",
             "G Townsend",
             "E W Sellers"
         ],
-        "year": 2011,
-        "doi": "10.1088/1741-2560/8/2/025024"
+        "doi": "10.1088/1741-2560/8/2/025024",
+        "title": "Suppressing flashes of items surrounding targets during calibration of a P300-based brain\u2013computer interface improves performance",
+        "year": 2011
     },
     "10.1088/1741-2560/8/5/056001": {
         "authors": [
@@ -1070,6 +1108,22 @@
         "doi": "10.1093/gigascience/giac015",
         "title": "The Nencki-Symfonia electroencephalography/event-related potential dataset: Multiple cognitive tasks and resting-state data collected in a sample of healthy adults",
         "year": 2022
+    },
+    "10.1093/gigascience/giag065": {
+        "authors": [
+            "Benjakarn Uengsawapak",
+            "Supavit Kongwudhikunakorn",
+            "Suktipol Kiatthaveephong",
+            "Wipamas Polpakdee",
+            "Rattanaphon Chaisaen",
+            "Chanitsada Chuenchit",
+            "Poramate Manoonpong",
+            "Gun Bhakdisongkhram",
+            "Theerawit Wilaiprasitporn"
+        ],
+        "doi": "10.1093/gigascience/giag065",
+        "title": "EEG-based dataset explicitly targets the transitions between sitting and standing for exploring neural activation patterns in motor imagery and execution",
+        "year": 2026
     },
     "10.1093/gigascience/gix034": {
         "authors": [
@@ -1147,6 +1201,23 @@
         "doi": "10.1109/BCI69045.2026.11435072",
         "title": "An enhanced experimental paradigm for auditory BCIs by addressing both acoustic and human factors.",
         "year": 2026
+    },
+    "10.1109/EMBC.2014.6944647": {
+        "authors": [
+            "Ian Daly",
+            "James Hallowell",
+            "Faustina Hwang",
+            "Alexis Kirke",
+            "Asad Malik",
+            "Etienne Roesch",
+            "James Weaver",
+            "Duncan Williams",
+            "Eduardo Miranda",
+            "Slawomir J. Nasuto"
+        ],
+        "doi": "10.1109/EMBC.2014.6944647",
+        "title": "Changes in music tempo entrain movement related brain activity",
+        "year": 2014
     },
     "10.1109/MCI.2018.2807039": {
         "authors": [
@@ -1229,7 +1300,6 @@
         "year": 2024
     },
     "10.1109/TBME.2026.3751654": {
-        "title": "Bayesian Adaptive Stimulus Optimization in P300 Brain Computer Interfaces",
         "authors": [
             "Xinlin J. Chen",
             "Dmitry Kalika",
@@ -1237,8 +1307,9 @@
             "Leslie M. Collins",
             "Boyla O. Mainsah"
         ],
-        "year": 2026,
-        "doi": "10.1109/TBME.2026.3751654"
+        "doi": "10.1109/TBME.2026.3751654",
+        "title": "Bayesian Adaptive Stimulus Optimization in P300 Brain Computer Interfaces",
+        "year": 2026
     },
     "10.1109/THMS.2020.3038339": {
         "authors": [
@@ -1395,7 +1466,6 @@
         "year": 2019
     },
     "10.1177/1550059417737443": {
-        "title": "Evaluating Brain-Computer Interface Performance in an ALS Population: Checkerboard and Color Paradigms",
         "authors": [
             "David B. Ryan",
             "Kenneth A. Colwell",
@@ -1404,8 +1474,25 @@
             "Kevin Caves",
             "Eric W. Sellers"
         ],
-        "year": 2017,
-        "doi": "10.1177/1550059417737443"
+        "doi": "10.1177/1550059417737443",
+        "title": "Evaluating Brain-Computer Interface Performance in an ALS Population: Checkerboard and Color Paradigms",
+        "year": 2017
+    },
+    "10.1177/15500594261471204": {
+        "authors": [
+            "Rebeca Pardo-Garcia",
+            "Maria Ruiz-Izquierdo",
+            "Mercedes Mart\u00edn Garc\u00eda de la Vega",
+            "Rocio Calvillo-Torres",
+            "George Kontaxakis",
+            "Idoya Barca Fernandez",
+            "Eva M. Moreno",
+            "Lucia Garvin Ocampos",
+            "Miguel A. Pozo"
+        ],
+        "doi": "10.1177/15500594261471204",
+        "title": "Mu and Beta Oscillatory Changes During a Motor Task Following Rehabilitation in Chronic MCA Stroke: Insights from EEG",
+        "year": 2026
     },
     "10.1184/R1/32293995.v1": {
         "authors": [
@@ -1915,15 +2002,25 @@
         "year": 2014
     },
     "10.3217/978-3-85125-378-8-80": {
-        "title": "Extending Language Modeling To Improve Dynamic Data Collection In Erp-Based Spellers",
         "authors": [
             "",
             "",
             "",
             ""
         ],
-        "year": 2014,
-        "doi": "10.3217/978-3-85125-378-8-80"
+        "doi": "10.3217/978-3-85125-378-8-80",
+        "title": "Extending Language Modeling To Improve Dynamic Data Collection In Erp-Based Spellers",
+        "year": 2014
+    },
+    "10.3217/978-3-99161-093-9-017": {
+        "authors": [
+            "",
+            "",
+            ""
+        ],
+        "doi": "10.3217/978-3-99161-093-9-017",
+        "title": "The Effect of Single Session Implicit Motor Learning on Finger Motor Imagery for EEG BCI",
+        "year": 2026
     },
     "10.3389/fnhum.2013.00732": {
         "authors": [
@@ -2178,6 +2275,21 @@
         "title": "Impact of Stimulus Features on the Performance of a Gaze-Independent Brain-Computer Interface Based on Covert Spatial Attention Shifts",
         "year": 2020
     },
+    "10.3389/fnrgo.2023.1080794": {
+        "authors": [
+            "Andrea Farabbi",
+            "Patricia Figueiredo",
+            "Fabiola Ghiringhelli",
+            "Luca Mainardi",
+            "Joao Miguel Sanches",
+            "Plinio Moreno",
+            "Jose Santos-Victor",
+            "Athanasios Vourvopoulos"
+        ],
+        "doi": "10.3389/fnrgo.2023.1080794",
+        "title": "Investigating the impact of visual perspective in a motor imagery-based brain-robot interaction: A pilot study with healthy participants",
+        "year": 2023
+    },
     "10.3389/frvir.2023.1265010": {
         "authors": [
             "Katarina Vagaja",
@@ -2275,6 +2387,43 @@
         "doi": "10.48550/arXiv.1602.00904",
         "title": "Comparative evaluation of state-of-the-art algorithms for SSVEP-based BCIs",
         "year": 2016
+    },
+    "10.48550/arXiv.1903.11297": {
+        "authors": [
+            "Gr\u00e9goire Cattan",
+            "A. Andreev",
+            "P. Rodrigues",
+            "M. Congedo"
+        ],
+        "doi": "10.48550/arXiv.1903.11297",
+        "title": "Dataset of an EEG-based BCI experiment in Virtual Reality and on a Personal Computer",
+        "year": 2019
+    },
+    "10.48550/arXiv.1904.09111": {
+        "authors": [
+            "Erwan Vaineau",
+            "Alexandre Barachant",
+            "Anton Andreev",
+            "Pedro C. Rodrigues",
+            "Gr\u00e9goire Cattan",
+            "Marco Congedo"
+        ],
+        "doi": "10.48550/arXiv.1904.09111",
+        "title": "Brain Invaders Adaptive versus Non-Adaptive P300 Brain-Computer Interface dataset",
+        "year": 2019
+    },
+    "10.48550/arXiv.1905.05182": {
+        "authors": [
+            "Gijsbrecht Van Veen",
+            "Alexandre Barachant",
+            "Anton Andreev",
+            "Gr\u00e9goire Cattan",
+            "Pedro Coelho Rodrigues",
+            "Marco Congedo"
+        ],
+        "doi": "10.48550/arXiv.1905.05182",
+        "title": "Building Brain Invaders: EEG data of an experimental validation",
+        "year": 2019
     },
     "10.48550/arXiv.2109.06011": {
         "authors": [
@@ -2401,6 +2550,17 @@
         "doi": "10.5061/dryad.6qs86",
         "title": "Data from: Classifying three imaginary states of the same upper extremity using time-domain features",
         "year": 2018
+    },
+    "10.5220/0012575700003657": {
+        "authors": [
+            "Roman Mou\u010dek",
+            "Jakub Kodera",
+            "Pavel Mautner",
+            "Jaroslav Pr\u016fcha"
+        ],
+        "doi": "10.5220/0012575700003657",
+        "title": "Augmentation of Motor Imagery Data for Brain-Controlled Robot-Assisted Rehabilitation",
+        "year": 2024
     },
     "10.5281/zenodo.10229480": {
         "authors": [
@@ -3277,5 +3437,8 @@
             "Huiguang He"
         ],
         "title": "Multi-channel EEG recording during motor imagery of different joints from the same limb (dataset)"
+    },
+    "_metadata": {
+        "total": 273
     }
 }

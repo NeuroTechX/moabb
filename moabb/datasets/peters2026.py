@@ -358,7 +358,10 @@ class Peters2026(OpenNeuroMirrorMixin, BaseBIDSDataset):
             data_url="https://openneuro.org/datasets/ds007720",
             license="CC0",
             publication_year=2026,
-            related_paper_dois=["10.1080/2326263X.2021.1878727"],
+            related_paper_dois=[
+                "10.1088/1741-2552/aec594",
+                "10.1080/2326263X.2021.1878727",
+            ],
             funding=[
                 "National Institutes of Health, National Institute on "
                 "Deafness and Other Communication Disorders, grant R01DC009834"

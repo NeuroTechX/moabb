@@ -161,6 +161,7 @@ class Batista2022(BaseDataset):
         documentation=DocumentationMetadata(
             senior_author="Athanasios Vourvopoulos",
             doi="10.5281/zenodo.7664068",
+            associated_paper_doi="10.1080/2326263X.2023.2264000",
             description=(
                 "Motor-imagery EEG plus PPG, respiration, ECG and accelerometry "
                 "from 20 healthy volunteers performing cued left/right-hand "

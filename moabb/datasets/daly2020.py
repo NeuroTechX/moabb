@@ -137,6 +137,7 @@ class Daly2020(OpenNeuroMirrorMixin, BaseBIDSDataset):
             senior_author="Slawomir J. Nasuto",
             repository="OpenNeuro",
             doi="10.18112/openneuro.ds002720.v1.0.1",
+            associated_paper_doi="10.1109/EMBC.2014.6944647",
             investigators=[
                 "Ian Daly",
                 "Nicoletta Nicolaou",

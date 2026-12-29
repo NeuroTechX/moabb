@@ -192,6 +192,7 @@ def _make_metadata(cohort=None):
         ),
         documentation=DocumentationMetadata(
             doi="10.5281/zenodo.7893846",
+            related_paper_dois=["10.5220/0012575700003657"],
             description=description,
             investigators=[
                 "Jakub Kodera",
