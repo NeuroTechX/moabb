@@ -23,20 +23,53 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: ${{ github.event_name == 'pull_request' && 0 || 1 }}
+
+      - name: Select files to check
+        id: targets
+        shell: bash
+        run: |
+          if [[ "${{ github.event_name }}" == "pull_request" ]]; then
+            changed=$(git diff --name-only --diff-filter=ACMR "${{ github.event.pull_request.base.sha }}...HEAD" -- '*.md' '*.rst' '.github/workflows/link-check.yml')
+            if echo "$changed" | grep -qx '.github/workflows/link-check.yml'; then
+              echo 'paths="./**/*.md" "./**/*.rst"' >> "$GITHUB_OUTPUT"
+              echo "has_files=true" >> "$GITHUB_OUTPUT"
+            else
+              doc_files=$(echo "$changed" | grep -E '\.(md|rst)$' || true)
+              if [[ -z "$doc_files" ]]; then
+                echo "has_files=false" >> "$GITHUB_OUTPUT"
+              else
+                quoted=""
+                while IFS= read -r f; do
+                  quoted+="\"$f\" "
+                done <<< "$doc_files"
+                echo "paths=${quoted% }" >> "$GITHUB_OUTPUT"
+                echo "has_files=true" >> "$GITHUB_OUTPUT"
+              fi
+            fi
+          else
+            echo 'paths="./**/*.md" "./**/*.rst"' >> "$GITHUB_OUTPUT"
+            echo "has_files=true" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Check links in Markdown and RST files
+        if: steps.targets.outputs.has_files == 'true'
         uses: lycheeverse/lychee-action@v2
         with:
-          # On PRs and pushes 5xx are treated as transient server outages
-          # (dataia.eu 500, GitHub 503); the weekly scheduled run stays strict so
-          # a host that keeps answering 5xx is still reported. A dead link fails
-          # on 404/410/DNS errors everywhere.
+          # On PRs, check only modified docs/Markdown files (unless this
+          # workflow itself changed) and treat 5xx as transient server outages.
+          # Bounded concurrency and retry backoff prevent academic hosts
+          # (hal.science, doi.org, zenodo.org) from timing out under bursts.
+          # Weekly scheduled runs stay strict across the entire repository.
           args: >-
             --verbose
             --no-progress
             --accept ${{ github.event_name == 'schedule' && '200,204,206,301,302,303,307,308,429' || '200,204,206,301,302,303,307,308,429,500,502,503,504' }}
-            --timeout 30
+            --timeout 45
             --max-retries 3
+            --retry-wait-time 2
+            --max-concurrency 16
             --exclude "^mailto:"
             --exclude "^https://github\\.com/NeuroTechX/moabb/(issues|pulls|compare)"
             --exclude "^https://github\\.com/.*/(fork|new)"
@@ -54,14 +87,13 @@ jobs:
             --exclude "gitlab\\.com"
             --exclude "dx\\.doi\\.org"
             --exclude "doi\\.org/10\\.5281/zenodo"
-            "./**/*.md"
-            "./**/*.rst"
+            ${{ steps.targets.outputs.paths }}
           fail: true
           output: ./lychee-report.md
 
       - name: Upload link check report
         uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && steps.targets.outputs.has_files == 'true'
         with:
           name: link-check-report
           path: ./lychee-report.md
