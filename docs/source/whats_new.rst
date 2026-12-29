@@ -37,6 +37,7 @@ Enhancements
 
 Bugs
 ~~~~
+- Fix evaluations reusing scores after a change to the scorer, random seed, cross-validation settings, selected sessions, cross-subject cohort or mode, metadata requests, filter bank or the search grid. Callable scorers are recomputed because their behavior can change under the same name. Existing scores without these settings stay on disk and are recomputed on first use (:gh:`1458`).
 - Fix :class:`~moabb.pipelines.classification.SSVEP_TRCA_R` learning from the residual after removing the reference harmonics. It now maximizes power in the reference subspace. Refit saved models and recompute cached TRCA-R results.
 - Report filtering errors on short SSVEP trials. Previously the filter bank silently passed zeros or unfiltered data to the classifier. Recompute affected scores (by `Bruno Aristimunha`_).
 - Report SSVEP filter errors and nonfinite output. Previously the filter bank could pass zeros, NaNs or unfiltered data to the classifier. Recompute affected scores (by `Bruno Aristimunha`_).

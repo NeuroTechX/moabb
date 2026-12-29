@@ -4,7 +4,9 @@ import sys
 from abc import ABC, abstractmethod
 from collections import Counter, defaultdict
 from copy import deepcopy
+from hashlib import sha256
 from itertools import chain
+from pickle import PicklingError, dumps
 from time import perf_counter
 from typing import Optional, Union
 from uuid import uuid4
@@ -765,6 +767,49 @@ class BaseEvaluation(ABC):
             additional_columns=self.additional_columns,
         )
 
+        self._set_score_context(None)
+
+    def _set_score_context(self, param_grid, dataset=None):
+        if dataset is None and len(self.datasets) == 1:
+            dataset = self.datasets[0]
+        cv = (self.n_splits, self.cv_class, self.cv_kwargs, self.groups)
+        protocol = (getattr(self, "splitter", None), getattr(self, "cs_mode", None))
+        sessions = None if dataset is None else dataset._selected_sessions
+        cohort = (
+            dataset.subject_list
+            if dataset is not None and self._needs_all_subjects
+            else None
+        )
+        filters = getattr(self.paradigm, "filters", None)
+        config = {
+            k: v
+            for k, v in self._build_eval_config(param_grid).items()
+            if k
+            not in {
+                "hdf5_path",
+                "save_model",
+                "codecarbon_config",
+                "suffix",
+                "param_grid",
+            }
+        }
+        scoring = config["scoring"]
+        if isinstance(scoring, dict):
+            scorers = scoring.values()
+        elif isinstance(scoring, (list, tuple, set)):
+            scorers = scoring
+        else:
+            scorers = (scoring,)
+        try:
+            # Pickle stores a function's name, which can outlive its implementation.
+            if any(map(callable, scorers)):
+                raise PicklingError("Callable scorer")
+            settings = (config, cv, protocol, sessions, cohort, filters)
+            self.results._score_key = sha256(dumps(settings)).hexdigest()
+        except (PicklingError, TypeError, AttributeError):
+            self.results._score_key = uuid4().hex  # Never reuse unidentifiable settings.
+        self.results._score_grids = param_grid or {}
+
     def _resolve_cv(self, default_class, default_kwargs=None):
         """Resolve the cross-validation class and kwargs for a splitter."""
         cv_class = default_class if self.cv_class is None else self.cv_class
@@ -1317,6 +1362,7 @@ class BaseEvaluation(ABC):
         self.cv = dataset_splitter
 
         if work_plan is None:
+            self._set_score_context(param_grid, dataset)
             work_plan = self.results.batch_not_yet_computed(
                 pipelines, dataset, dataset.subject_list, process_pipeline
             )
@@ -1507,9 +1553,7 @@ class BaseEvaluation(ABC):
         again needs ``overwrite=True`` or another ``suffix``.
 
         The returned rows belong to the requested datasets and subjects.
-        Cross-subject cache rows identify the held-out subject. Use a distinct
-        ``suffix`` when changing the training cohort so the scores come from
-        models fitted on that cohort.
+        Changing the training cohort or search grid recomputes scores.
         """
 
         # check pipelines
@@ -1520,6 +1564,7 @@ class BaseEvaluation(ABC):
             if not (isinstance(pipeline, BaseEstimator)):
                 raise (ValueError("pipelines must only contains Pipelines instance"))
 
+        self._set_score_context(param_grid)
         # Try flattened parallel approach first
         if self._create_splitter() is not None:
             return self._process_parallel(pipelines, param_grid, postprocess_pipeline)
@@ -1571,6 +1616,7 @@ class BaseEvaluation(ABC):
         for (dataset, process_pipeline), results in zip(
             processing_params, parallel_results
         ):
+            self._set_score_context(param_grid, dataset)
             for res in results:
                 self.push_result(res, pipelines, process_pipeline)
 
@@ -1589,6 +1635,7 @@ class BaseEvaluation(ABC):
             if not self.is_valid(dataset):
                 continue
 
+            self._set_score_context(param_grid, dataset)
             process_pipeline = self.paradigm.make_process_pipelines(
                 dataset,
                 return_epochs=self.return_epochs,

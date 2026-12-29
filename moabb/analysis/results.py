@@ -13,6 +13,7 @@ import pandas as pd
 from mne import get_config, set_config
 from sklearn.base import BaseEstimator
 from sklearn.pipeline import Pipeline
+from sklearn.utils.metadata_routing import get_routing_for_object
 
 from moabb.utils import _open_lock_hdf5
 
@@ -265,6 +266,27 @@ class Results:
                         datetime.now().strftime("%Y-%m-%d, %H:%M")
                     )
 
+    _score_key = ""
+    _score_grids = {}
+
+    def _score_digests(self, pipelines, process_pipeline, names):
+        keys = _pipeline_digests(pipelines, process_pipeline, names)
+        if not self._score_key:
+            return keys
+        # get_params omits metadata requests, and grids can differ by name.
+        return {
+            name: self._score_key
+            + get_digest(
+                (
+                    name,
+                    get_routing_for_object(pipelines[name]),
+                    self._score_grids.get(name),
+                )
+            )
+            + key
+            for name, key in keys.items()
+        }
+
     def add(self, results, pipelines, process_pipeline):  # noqa: C901
         """Add results."""
 
@@ -290,7 +312,7 @@ class Results:
         else:
             n_cols = 5
 
-        digests = _pipeline_digests(pipelines, process_pipeline, results)
+        digests = self._score_digests(pipelines, process_pipeline, results)
         add_cols_tuple = tuple(self.additional_columns)
         n_add_cols = len(add_cols_tuple)
 
@@ -459,7 +481,7 @@ class Results:
         # get the list of pipeline hash
         digests = None
         if pipelines is not None and process_pipeline is not None:
-            digests = _pipeline_digests(pipelines, process_pipeline, pipelines).values()
+            digests = self._score_digests(pipelines, process_pipeline, pipelines).values()
         elif pipelines is not None or process_pipeline is not None:
             raise ValueError(
                 "Either both of none of pipelines and process_pipeline must be specified."
@@ -495,7 +517,7 @@ class Results:
     def _read_work_plan(
         self, pipelines, dataset, subjects, process_pipeline, *, load_scores
     ):
-        digests = _pipeline_digests(pipelines, process_pipeline, pipelines)
+        digests = self._score_digests(pipelines, process_pipeline, pipelines)
         dcode = dataset.code
         with _open_lock_hdf5(self.filepath, "r") as f:
             cached_ids = {} if load_scores else None
@@ -600,51 +622,6 @@ class Results:
         return self.batch_not_yet_computed(
             pipelines, dataset, [subj], process_pipeline
         ).get(subj, {})
-
-    def _already_computed(
-        self, pipeline, dataset, subject, process_pipeline, session=None
-    ):
-        """Check existing results for pipeline / dataset / subject combination.
-
-        Parameters
-        ----------
-        pipeline : dict of pipeline instance.
-            A dict containing the sklearn pipeline to evaluate.
-        dataset : Dataset instance
-            The dataset to check for
-        subject : str
-            The subject to check for
-        process_pipeline : Pipeline | None
-            Optional pipeline to apply to the data after the preprocessing.
-            This pipeline must be "fixed" because it will not be trained,
-            i.e. no call to ``fit`` will be made.
-        session : str | None
-            Not used, kept for compatibility reason.
-
-        Returns
-        -------
-        bool
-            True if the pipeline has already been computed for the given
-            dataset and subject, False otherwise.
-        """
-        import h5py
-
-        with h5py.File(self.filepath, "r") as f:
-            # get the digest from repr
-            digest = get_pipeline_digest(process_pipeline, pipeline)
-
-            # check if digest present
-            if digest not in f.keys():
-                return False
-            else:
-                pipe_grp = f[digest]
-                # if present, check for dataset code
-                if dataset.code not in pipe_grp.keys():
-                    return False
-                else:
-                    # if dataset, check for subject
-                    dset = pipe_grp[dataset.code]
-                    return str(subject).encode("utf-8") in dset["id"][:, 0]
 
 
 def _score_rows_match(group, id_shape):

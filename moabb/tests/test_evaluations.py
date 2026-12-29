@@ -2012,8 +2012,59 @@ def test_oas_grid_preserves_inner_scores_and_held_out_decisions(spatial_name):
     )
 
 
+def _custom_score(estimator, X, y):
+    return _custom_score.value
+
+
 class TestBatchNotYetComputed:
     """Tests for Results.batch_not_yet_computed()."""
+
+    @pytest.fixture
+    def single_session(self, tmp_path):
+        ds = FakeDataset(["left_hand", "right_hand"], n_subjects=1, n_sessions=1, seed=1)
+        return ev.WithinSessionEvaluation(
+            paradigm=FakeImageryParadigm(),
+            random_state=1,
+            datasets=[ds],
+            hdf5_path=str(tmp_path),
+        )
+
+    @pytest.mark.parametrize("scorer", [_custom_score, {"custom": _custom_score}])
+    def test_callable_scorer_changes(self, single_session, monkeypatch, scorer):
+        single_session.paradigm.scorer = scorer
+        for value in (0.1, 0.9):
+            monkeypatch.setattr(_custom_score, "value", value, raising=False)
+            assert single_session.process({"A": Dummy()}).score.item() == pytest.approx(
+                value
+            )
+
+    def test_named_grids(self, single_session):
+        pipes = {"A": Dummy(), "B/C": Dummy()}
+        grid = {"A": {"strategy": ["prior"]}, "B/C": {"strategy": ["most_frequent"]}}
+        cold = single_session.process(pipes, param_grid=grid)
+        assert sorted(cold.pipeline) == ["A", "B/C"]
+        warm = single_session.process(pipes, param_grid=grid)
+        pd.testing.assert_series_equal(
+            cold.set_index("pipeline").score.sort_index(),
+            warm.set_index("pipeline").score.sort_index(),
+        )
+        # Adding another dataset, pipeline grid, or path form must reuse cached scores.
+        ds1 = single_session.datasets[0]
+        ds2 = FakeDataset(["left_hand", "right_hand"], n_subjects=1, n_sessions=1, seed=2)
+        ds2.code = "FakeDataset-two"
+        ev2 = ev.WithinSessionEvaluation(
+            paradigm=FakeImageryParadigm(),
+            random_state=1,
+            datasets=[ds1, ds2],
+            hdf5_path=str(Path(single_session.hdf5_path) / "."),
+        )
+        ev2._set_score_context({**grid, "D": {"strategy": ["uniform"]}}, ds1)
+        proc = ev2.paradigm.make_process_pipelines(ds1)[0]
+        assert (
+            ev2.results.batch_not_yet_computed(pipes, ds1, ds1.subject_list, proc) == {}
+        )
+        # No-arg to_dataframe() must still read results saved under any score key.
+        assert len(ev2.results.to_dataframe()) == 2
 
     def test_matches_per_subject_not_yet_computed(self, tmp_path):
         """batch_not_yet_computed() matches per-subject not_yet_computed()."""
@@ -2062,6 +2113,8 @@ class TestBatchNotYetComputed:
             pipelines, dataset, dataset.subject_list, process_pipeline
         )
         assert batch_result == {}
+        evaluation.paradigm.scorer = "accuracy"
+        assert list(evaluation.evaluate(dataset, pipelines, None, process_pipeline))
 
     def test_batch_or_cache_returns_cached_df_when_complete(self, tmp_path):
         """Atomic helper returns cached dataframe when no work remains."""
@@ -2927,6 +2980,13 @@ def test_cross_subject_calibration_routes_to_estimator():
     assert _TRANSFER_CAPTURE, "transfer step was never fitted"
     assert all(c["n_subjects"] > 0 for c in _TRANSFER_CAPTURE)
     assert all(c["n_target"] > 0 for c in _TRANSFER_CAPTURE)
+
+    # Changing only the metadata request must invalidate the cached scores.
+    _TRANSFER_CAPTURE.clear()
+    with config_context(enable_metadata_routing=True):
+        step.set_fit_request(subjects=False, X_target_unlabeled=False)
+    evaluation.process({"T": pipe})
+    assert _TRANSFER_CAPTURE and all(c["n_subjects"] == 0 for c in _TRANSFER_CAPTURE)
 
 
 def test_cross_subject_calibration_leaves_plain_pipeline_unaffected():
