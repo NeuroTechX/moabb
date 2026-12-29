@@ -173,6 +173,33 @@ def ssvep_epochs_data():
     return X, np.asarray(y), paradigm.used_events(dataset)
 
 
+def test_fbcca_weights_raw_correlations(ssvep_epochs_data):
+    X, y, _ = ssvep_epochs_data
+    X = X.copy().crop(tmax=2)
+    trial = np.random.default_rng(14).standard_normal((1, 3, 513))
+    clf = SSVEP_CCA(n_fbands=3).fit(X, y)
+    # From cosines of the smallest SciPy subspace angles. Band 1 picks
+    # 13 Hz and equal weights pick 21 Hz.
+    assert clf.predict(trial) == ["17"]
+    np.testing.assert_allclose(
+        clf.predict_proba(trial), [[0.17694789, 0.82305211, 0]], atol=1e-7
+    )
+
+
+@pytest.mark.parametrize("count", [0, True, 1.5, 4])
+def test_fbcca_invalid_band_count(ssvep_epochs_data, count):
+    X, y, _ = ssvep_epochs_data
+    with pytest.raises(ValueError, match="n_fbands"):
+        SSVEP_CCA(n_fbands=count).fit(X, y)
+
+
+@pytest.mark.parametrize("freq", [13, 128])
+def test_fbcca_distinct_frequencies(ssvep_epochs_data, freq):
+    X, y, _ = ssvep_epochs_data
+    with pytest.raises(ValueError, match="distinct"):
+        SSVEP_CCA(n_fbands=3, freq_map={"13": 13, "17": freq, "21": 21}).fit(X, y)
+
+
 def _build_ssvep_classifier(name):
     if name == "SSVEP_CCA":
         return SSVEP_CCA(n_harmonics=3)
