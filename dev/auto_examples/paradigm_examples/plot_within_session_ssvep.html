@@ -737,29 +737,19 @@ its reference signals, so preserve the original labels with <code class="docutil
 </span><span class="w">
 </span><span class="nb">print</span><span class="p">(</span><a class="sphx-glr-backref-module-pandas sphx-glr-backref-type-py-method reference external" href="https://pandas.pydata.org/pandas-docs/stable/reference/api/pandas.DataFrame.head.html#pandas.DataFrame.head" title="pandas.DataFrame.head"><span class="n">results</span><span class="o">.</span><span class="n">head</span></a><span class="p">(</span><span class="p">)</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
-<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>2026-12-29 20:57:56,983 WARNING MainThread moabb.paradigms.ssvep Choosing the first 3 classes from all possible events
-This is nemar-py 0.4.0.
+<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>This is nemar-py 0.4.0.
 Preparing to download nm000123 from https://data.nemar.org/
-2026-12-29 20:57:57,678 INFO MainThread httpx HTTP Request: GET https://data.nemar.org/nm000123/ "HTTP/1.1 200 OK"
-2026-12-29 20:57:57,838 INFO MainThread httpx HTTP Request: GET https://data.nemar.org/nm000123/metadata.json "HTTP/1.1 200 OK"
-2026-12-29 20:57:57,882 INFO MainThread httpx HTTP Request: GET https://data.nemar.org/nm000123/v1.0.3/manifest.json "HTTP/1.1 200 OK"
 Retrieving 18 of 247 manifest files (16 concurrent downloads).
 All selected files already exist locally.
 Finished downloading nm000123 v1.0.3.
 This is nemar-py 0.4.0.
 Preparing to download nm000123 from https://data.nemar.org/
-2026-12-29 20:57:58,658 INFO MainThread httpx HTTP Request: GET https://data.nemar.org/nm000123/ "HTTP/1.1 200 OK"
-2026-12-29 20:57:58,839 INFO MainThread httpx HTTP Request: GET https://data.nemar.org/nm000123/metadata.json "HTTP/1.1 200 OK"
-2026-12-29 20:57:58,888 INFO MainThread httpx HTTP Request: GET https://data.nemar.org/nm000123/v1.0.3/manifest.json "HTTP/1.1 200 OK"
 Retrieving 18 of 247 manifest files (16 concurrent downloads).
 All selected files already exist locally.
 Finished downloading nm000123 v1.0.3.
-[codecarbon WARNING @ 20:57:59] Multiple instances of codecarbon are allowed to run at the same time.
-2026-12-29 20:58:01,113 INFO MainThread moabb.evaluations.base CCA | Kalunga-clean2016 | 3 | 0: Score 0.870
-2026-12-29 20:58:01,532 INFO MainThread moabb.evaluations.base CCA | Kalunga-clean2016 | 1 | 0: Score 0.771
       score      time  ... pipeline codecarbon_task_name
-0  0.870000  0.003294  ...      CCA
-1  0.771111  0.003196  ...      CCA
+0  0.880000  0.001696  ...      CCA
+1  0.766667  0.001583  ...      CCA
 
 [2 rows x 13 columns]
 </pre></div>
@@ -771,10 +761,7 @@ Finished downloading nm000123 v1.0.3.
 <div class="highlight-Python notranslate"><div class="highlight"><pre><a class="sphx-glr-backref-module-matplotlib-pyplot sphx-glr-backref-type-py-function reference external" href="https://matplotlib.org/stable/api/_as_gen/matplotlib.pyplot.figure.html#matplotlib.pyplot.figure" title="matplotlib.pyplot.figure"><span class="n">plt</span><span class="o">.</span><span class="n">figure</span></a><span class="p">(</span><span class="p">)</span><span class="w">
 </span><span class="n">sns</span><span class="o">.</span><span class="n">barplot</span><span class="p">(</span><span class="n">data</span><span class="o">=</span><a class="sphx-glr-backref-module-pandas sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://pandas.pydata.org/pandas-docs/stable/reference/api/pandas.DataFrame.html#pandas.DataFrame" title="pandas.DataFrame"><span class="n">results</span></a><span class="p">,</span> <span class="n">y</span><span class="o">=</span><span class="s2">&quot;</span><span class="s2">score</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">x</span><span class="o">=</span><span class="s2">&quot;</span><span class="s2">session</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">hue</span><span class="o">=</span><span class="s2">&quot;</span><span class="s2">subject</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">palette</span><span class="o">=</span><span class="s2">&quot;</span><span class="s2">viridis</span><span class="s2">&quot;</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
-<img src="../../_images/sphx_glr_plot_within_session_ssvep_001.png" srcset="../../_images/sphx_glr_plot_within_session_ssvep_001.png" alt="plot within session ssvep" class = "sphx-glr-single-img"/><div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>2026-12-29 20:58:01,564 INFO MainThread matplotlib.category Using categorical units to plot a list of strings that are all parsable as floats or dates. If these strings should be plotted as numbers, cast to the appropriate data type before plotting.
-2026-12-29 20:58:01,570 INFO MainThread matplotlib.category Using categorical units to plot a list of strings that are all parsable as floats or dates. If these strings should be plotted as numbers, cast to the appropriate data type before plotting.
-
-&lt;Axes: xlabel='session', ylabel='score'&gt;
+<img src="../../_images/sphx_glr_plot_within_session_ssvep_001.png" srcset="../../_images/sphx_glr_plot_within_session_ssvep_001.png" alt="plot within session ssvep" class = "sphx-glr-single-img"/><div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>&lt;Axes: xlabel='session', ylabel='score'&gt;
 </pre></div>
 </div>
 <p>And the computation time in seconds</p>
@@ -783,11 +770,7 @@ Finished downloading nm000123 v1.0.3.
 </span><a class="sphx-glr-backref-module-matplotlib-axes sphx-glr-backref-type-py-method reference external" href="https://matplotlib.org/stable/api/_as_gen/matplotlib.axes.Axes.set_ylabel.html#matplotlib.axes.Axes.set_ylabel" title="matplotlib.axes.Axes.set_ylabel"><span class="n">ax</span><span class="o">.</span><span class="n">set_ylabel</span></a><span class="p">(</span><span class="s2">&quot;</span><span class="s2">Time (s)</span><span class="s2">&quot;</span><span class="p">)</span><span class="w">
 </span><a class="sphx-glr-backref-module-matplotlib-pyplot sphx-glr-backref-type-py-function reference external" href="https://matplotlib.org/stable/api/_as_gen/matplotlib.pyplot.show.html#matplotlib.pyplot.show" title="matplotlib.pyplot.show"><span class="n">plt</span><span class="o">.</span><span class="n">show</span></a><span class="p">(</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
-<img src="../../_images/sphx_glr_plot_within_session_ssvep_002.png" srcset="../../_images/sphx_glr_plot_within_session_ssvep_002.png" alt="plot within session ssvep" class = "sphx-glr-single-img"/><div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>2026-12-29 20:58:01,645 INFO MainThread matplotlib.category Using categorical units to plot a list of strings that are all parsable as floats or dates. If these strings should be plotted as numbers, cast to the appropriate data type before plotting.
-2026-12-29 20:58:01,649 INFO MainThread matplotlib.category Using categorical units to plot a list of strings that are all parsable as floats or dates. If these strings should be plotted as numbers, cast to the appropriate data type before plotting.
-</pre></div>
-</div>
-<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 8.000 seconds)</p>
+<img src="../../_images/sphx_glr_plot_within_session_ssvep_002.png" srcset="../../_images/sphx_glr_plot_within_session_ssvep_002.png" alt="plot within session ssvep" class = "sphx-glr-single-img"/><p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 1.634 seconds)</p>
 <div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-auto-examples-paradigm-examples-plot-within-session-ssvep-py">
 <div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
 <p><a class="reference download internal" download="" href="../../_downloads/ddb95468daccb0c135f3c3e8fc36749c/plot_within_session_ssvep.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">plot_within_session_ssvep.ipynb</span></code></a></p>
