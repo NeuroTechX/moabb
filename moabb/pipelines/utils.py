@@ -483,8 +483,10 @@ def filterbank(X, sfreq, idx_fb, peaks):
     Code based on the Matlab implementation from authors of [1]_
     (https://github.com/mnakanishi/TRCA-SSVEP).
     """
-    if idx_fb >= len(peaks):
-        raise ValueError("idx_fb should be less than number of SSVEP stimulus frequency")
+    if not 0 <= idx_fb < len(peaks):
+        raise ValueError(
+            "idx_fb should be between 0 and number of SSVEP stimulus frequencies - 1"
+        )
 
     if X.ndim not in (2, 3):
         raise ValueError("Input data must be 2D or 3D array")
