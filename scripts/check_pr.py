@@ -9,8 +9,8 @@ QUERY = """
 query($n: Int!, $head: GitObjectID!) {
   repository(owner: "NeuroTechX", name: "moabb") {
     pullRequest(number: $n) {
-      state isDraft baseRefName baseRefOid headRefOid reviewDecision mergeStateStatus
-      baseRef { branchProtectionRule { requiredStatusCheckContexts } }
+      state isDraft baseRefName headRefOid reviewDecision mergeStateStatus
+      baseRef { target { oid } branchProtectionRule { requiredStatusCheckContexts } }
       latestOpinionatedReviews(last: 100, writersOnly: true) { nodes { state commit { oid } } }
       reviewThreads(first: 100) { nodes { isResolved } pageInfo { hasNextPage } }
     }
@@ -84,7 +84,11 @@ if __name__ == "__main__":
     if not rollup:
         sys.exit("No CI results for this commit")
     errors = list(blockers(pr, rollup["contexts"]))
-    if run(["git", "merge-base", "--is-ancestor", pr["baseRefOid"], head]).returncode:
+    # baseRefOid can still name the commit from before develop advanced.
+    base = pr["baseRef"]
+    if not base or run(
+        ["git", "merge-base", "--is-ancestor", base["target"]["oid"], head]
+    ).returncode:
         errors.append("Fetch develop and update the branch before repeating validation")
     if check_output(["git", "status", "--porcelain", "--untracked-files=normal"]):
         errors.append("Review local changes outside the PR commit")
