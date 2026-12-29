@@ -1,4 +1,5 @@
 import logging
+import warnings
 
 import numpy as np
 import scipy.linalg as linalg
@@ -178,7 +179,16 @@ def _score_matrix_from_trials(X, classes, score_trial_fn):
 
 
 def _fb_corr_scores(
-    X, sfreq, n_fbands, n_classes, peaks, one_hot, templates, weights, is_ensemble
+    X,
+    sfreq,
+    n_fbands,
+    n_classes,
+    peaks,
+    one_hot,
+    templates,
+    weights,
+    is_ensemble,
+    center=False,
 ):
     """Compute filterbank correlation array of shape (n_trials, n_fbands, n_classes)."""
     X_data = X.get_data(copy=False) if isinstance(X, BaseEpochs) else np.asarray(X)
@@ -191,6 +201,8 @@ def _fb_corr_scores(
         X_filter = filterbank(X_data, sfreq, band_n, peaks)
         if X_filter.ndim == 2:
             X_filter = X_filter[np.newaxis, ...]
+        if center:
+            X_filter = X_filter - X_filter.mean(axis=-1, keepdims=True)
         X_T = np.swapaxes(X_filter, 1, 2)
         if is_ensemble:
             w_ens = weights[band_n].T
@@ -210,7 +222,10 @@ def _fb_corr_scores(
 
             t_vec = np.dot(template.T, w).ravel()
             t_c = t_vec - t_vec.mean()
-            corr_array[:, band_n, k] = (X_c @ t_c) / (X_norm * np.linalg.norm(t_c))
+            denom = X_norm * np.linalg.norm(t_c)
+            corr_array[:, band_n, k] = np.divide(
+                X_c @ t_c, denom, out=np.full(n_trials, -1.0), where=denom > 0
+            )
 
     return corr_array
 
@@ -1786,28 +1801,11 @@ class SSVEP_eCCA(ClassifierMixin, BaseEstimator):
 
 
 class SSVEP_TRCA_R(ClassifierMixin, BaseEstimator):
-    """Regularized TRCA (TRCA-R) for SSVEP detection [1]_.
+    """TRCA with sinusoidal references (TRCA-R) for SSVEP detection [1]_.
 
-    TRCA-R extends the standard TRCA method by incorporating reference signal
-    projection as regularization. Training data is projected into the orthogonal
-    complement of the sinusoidal reference signals before computing TRCA spatial
-    filters. This removes the sinusoidal component and forces TRCA to learn
-    filters from the residual, improving performance with limited training data.
-
-    **Mathematical Formulation**
-
-    For each stimulus frequency :math:`f_n`, sinusoidal references
-    :math:`\\mathbf{Y}_n` are constructed. The projection matrix
-    :math:`\\mathbf{P}_{\\perp}` removes the reference component:
-
-    .. math::
-
-        \\mathbf{P}_{\\perp} = \\mathbf{I} -
-        \\mathbf{Y}_n (\\mathbf{Y}_n^T \\mathbf{Y}_n)^{-1} \\mathbf{Y}_n^T
-
-    Projected training data: :math:`\\tilde{\\mathbf{X}} = \\mathbf{X} \\mathbf{P}_{\\perp}`
-
-    TRCA spatial filters are then computed on the projected data as in standard TRCA.
+    For each class, maximize the power of the summed trials projected onto
+    the reference harmonics relative to the total power of the individual
+    trials. Correlate filtered test trials with the unprojected templates.
 
     Parameters
     ----------
@@ -1820,12 +1818,11 @@ class SSVEP_TRCA_R(ClassifierMixin, BaseEstimator):
     is_ensemble : bool
         If True, use ensemble TRCA with combined spatial filters.
         Defaults to ``True``.
-    method : str
-        Covariance estimation method: 'original', 'riemann', or 'logeuclid'.
-        Defaults to ``'original'``.
-    estimator : str
-        Covariance estimator: 'scm', 'lwf', 'oas', or 'schaefer'.
-        Defaults to ``'scm'``.
+    method, estimator : str
+        Retained for compatibility. TRCA-R uses empirical covariance.
+    freq_map : dict or None
+        Optional explicit mapping ``{class_label: stimulus_frequency_hz}``.
+        Defaults to ``None``.
 
     Attributes
     ----------
@@ -1857,66 +1854,19 @@ class SSVEP_TRCA_R(ClassifierMixin, BaseEstimator):
         is_ensemble=True,
         method="original",
         estimator="scm",
+        freq_map=None,
     ):
         self.n_fbands = n_fbands
         self.n_harmonics = n_harmonics
         self.is_ensemble = is_ensemble
         self.method = method
         self.estimator = estimator
+        self.freq_map = freq_map
         self.fb_coefs = [(x + 1) ** (-1.25) + 0.25 for x in range(self.n_fbands)]
         self.one_hot_, self.one_inv_ = {}, {}
         self.sfreq_, self.freqs_, self.peaks_ = None, None, None
         self.le_, self.classes_, self.n_classes = None, None, None
         self.templates_, self.weights_ = None, None
-
-    def _build_reference(self, freq, n_samples, sfreq):
-        """Build sinusoidal reference signal for a given frequency."""
-        t = np.arange(n_samples, dtype=float) / sfreq
-        h = np.arange(1, self.n_harmonics + 1, dtype=float)[:, None]
-        phases = (2.0 * np.pi * freq) * h * t[None, :]
-        yf = np.empty((2 * self.n_harmonics, n_samples), dtype=float)
-        yf[0::2, :] = np.sin(phases)
-        yf[1::2, :] = np.cos(phases)
-        return yf
-
-    def _project_orthogonal(self, X, Y):
-        """Project X into orthogonal complement of Y.
-
-        Parameters
-        ----------
-        X : numpy.ndarray
-            Input data, of shape ``(..., n_channels, n_samples)``.
-        Y : ndarray
-            Reference signals, of shape ``(2*n_harmonics, n_samples)``.
-
-        Returns
-        -------
-        X_proj : numpy.ndarray
-            Projected data, same shape as X.
-        """
-        # Avoid forming the (n_samples, n_samples) projection matrix P:
-        # X @ Y.T @ (Y @ Y.T)^{-1} @ Y is O(T * C * K * S) instead of O(T * C * S^2).
-        YtY_inv_Y = np.linalg.solve(Y @ Y.T, Y)  # (2*n_harmonics, n_samples)
-        return X - (X @ Y.T) @ YtY_inv_Y
-
-    def _compute_trca(self, data):
-        """Compute TRCA spatial filters."""
-        if data.ndim == 2:
-            data = data[np.newaxis, ...]
-
-        n_trials, n_channels, n_samples = data.shape
-
-        data_c = data - np.mean(data, axis=-1, keepdims=True)
-        sum_x = data_c.sum(axis=0)
-        diag_cov = np.einsum("tcs,tds->cd", data_c, data_c)
-        S = sum_x @ sum_x.T - diag_cov
-
-        UX = data.transpose(1, 0, 2).reshape(n_channels, n_samples * n_trials)
-        UX = UX - np.mean(UX, axis=1, keepdims=True)
-        Q = UX @ UX.T
-
-        W = _reproducibility_filters(S, Q)
-        return W[:, 0], W
 
     def fit(self, X, y):
         """Extract spatial filters and templates with reference projection.
@@ -1937,13 +1887,21 @@ class SSVEP_TRCA_R(ClassifierMixin, BaseEstimator):
         if not isinstance(X, BaseEpochs):
             raise ValueError("X should be an MNE Epochs object.")
 
+        if self.method != "original" or self.estimator != "scm":
+            warnings.warn(
+                "SSVEP_TRCA_R always uses empirical covariance; "
+                "'method' and 'estimator' are ignored and kept only for compatibility.",
+                UserWarning,
+                stacklevel=2,
+            )
         y = np.array(y)
         n_channels, n_samples = X.info["nchan"], len(X.times)
         self.sfreq_ = X.info["sfreq"]
         self.freqs_ = list(np.unique(y))
-        self.peaks_ = np.array([float(f) for f in self.freqs_])
         self.fb_coefs = [(x + 1) ** (-1.25) + 0.25 for x in range(self.n_fbands)]
         self.le_ = LabelEncoder().fit(self.freqs_)
+        frequencies = _infer_label_frequencies(X, y, self.freqs_, self.freq_map)
+        self.peaks_ = np.array(list(frequencies.values()))
         self.classes_ = np.asarray(self.freqs_)
         self.n_classes = len(self.classes_)
         self.one_hot_, self.one_inv_ = {}, {}
@@ -1955,21 +1913,67 @@ class SSVEP_TRCA_R(ClassifierMixin, BaseEstimator):
         self.weights_ = np.zeros((self.n_fbands, self.n_classes, n_channels))
 
         X_data = X.get_data(copy=False)
-        class_masks = {k: (y == freq) for freq, k in self.one_hot_.items()}
-        Y_refs = {
-            k: self._build_reference(float(freq), n_samples, self.sfreq_)
-            for freq, k in self.one_hot_.items()
-        }
-        for band_n in range(self.n_fbands):
-            X_filter_all = filterbank(X_data, self.sfreq_, band_n, self.peaks_)
-            for k, mask in class_masks.items():
-                X_filter = X_filter_all[mask]
-                X_proj = self._project_orthogonal(X_filter, Y_refs[k])
-                w_best, _ = self._compute_trca(X_proj)
-                self.templates_[k, band_n, :, :] = np.mean(X_filter, axis=0)
-                self.weights_[band_n, k, :] = w_best
+        references = _build_sinusoidal_references(
+            frequencies, self.n_harmonics, X.times[-1] - X.times[0], n_samples
+        )
+        bases = [
+            linalg.orth(
+                (references[label] - references[label].mean(axis=1, keepdims=True)).T,
+                rcond=1e-12,
+            )
+            for label in self.classes_
+        ]
+        if any(not basis.size for basis in bases):
+            raise ValueError("TRCA-R requires a nonconstant reference for every class")
+        for band in range(self.n_fbands):
+            filtered = filterbank(X_data, self.sfreq_, band, self.peaks_)
+            for k, label in enumerate(self.classes_):
+                trials = filtered[y == label]
+                trials -= trials.mean(axis=-1, keepdims=True)
+                self.templates_[k, band] = trials.mean(axis=0)
+                # Only the numerator uses the reference subspace.
+                projected = trials.sum(axis=0) @ bases[k]
+                Q = np.einsum("tcs,tds->cd", trials, trials)
+                w = _reproducibility_filters(projected @ projected.T, Q)[:, 0]
+                # Unit pooled power keeps ensemble filters on the same scale.
+                power = w @ Q @ w
+                self.weights_[band, k] = w / np.sqrt(power) if power > 0 else w
 
         return self
+
+    def _scores(self, X):
+        check_is_fitted(
+            self,
+            [
+                "classes_",
+                "n_classes",
+                "peaks_",
+                "one_hot_",
+                "one_inv_",
+                "freqs_",
+                "le_",
+                "sfreq_",
+            ],
+        )
+        if self.n_classes is None:
+            raise NotFittedError(
+                "This SSVEP_TRCA_R instance is not fitted yet. "
+                "Call 'fit' with appropriate arguments before using this method."
+            )
+
+        corr_array = _fb_corr_scores(
+            X,
+            self.sfreq_,
+            self.n_fbands,
+            self.n_classes,
+            self.peaks_,
+            self.one_hot_,
+            self.templates_,
+            self.weights_,
+            self.is_ensemble,
+            center=True,
+        )
+        return np.average(corr_array, axis=1, weights=self.fb_coefs)
 
     def predict(self, X):
         """Predict class labels.
@@ -1984,38 +1988,7 @@ class SSVEP_TRCA_R(ClassifierMixin, BaseEstimator):
         y_pred : list of int
             Predicted labels.
         """
-        check_is_fitted(
-            self,
-            [
-                "classes_",
-                "n_classes",
-                "peaks_",
-                "one_hot_",
-                "one_inv_",
-                "freqs_",
-                "le_",
-                "sfreq_",
-            ],
-        )
-        if self.n_classes is None:
-            raise NotFittedError(
-                "This SSVEP_TRCA_R instance is not fitted yet. "
-                "Call 'fit' with appropriate arguments before using this method."
-            )
-
-        corr_array = _fb_corr_scores(
-            X,
-            self.sfreq_,
-            self.n_fbands,
-            self.n_classes,
-            self.peaks_,
-            self.one_hot_,
-            self.templates_,
-            self.weights_,
-            self.is_ensemble,
-        )
-        rhos = np.tensordot(corr_array, self.fb_coefs, axes=([1], [0]))
-        return [self.one_inv_[tau] for tau in np.argmax(rhos, axis=1)]
+        return _predict_labels_from_scores(self._scores(X), self.classes_)
 
     def predict_proba(self, X):
         """Predict class probabilities.
@@ -2030,39 +2003,7 @@ class SSVEP_TRCA_R(ClassifierMixin, BaseEstimator):
         y_pred : numpy.ndarray
             Probabilities per class, of shape ``(n_trials, n_classes)``.
         """
-        check_is_fitted(
-            self,
-            [
-                "classes_",
-                "n_classes",
-                "peaks_",
-                "one_hot_",
-                "one_inv_",
-                "freqs_",
-                "le_",
-                "sfreq_",
-            ],
-        )
-        if self.n_classes is None:
-            raise NotFittedError(
-                "This SSVEP_TRCA_R instance is not fitted yet. "
-                "Call 'fit' with appropriate arguments before using this method."
-            )
-
-        corr_array = _fb_corr_scores(
-            X,
-            self.sfreq_,
-            self.n_fbands,
-            self.n_classes,
-            self.peaks_,
-            self.one_hot_,
-            self.templates_,
-            self.weights_,
-            self.is_ensemble,
-        )
-        normalized_coefs = np.asarray(self.fb_coefs) / np.sum(self.fb_coefs)
-        rhos = np.tensordot(corr_array, normalized_coefs, axes=([1], [0]))
-        return _normalize_score_matrix(rhos)
+        return _normalize_score_matrix(self._scores(X))
 
 
 class SSVEP_SSCOR(ClassifierMixin, BaseEstimator):

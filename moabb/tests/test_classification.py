@@ -31,7 +31,7 @@ from moabb.pipelines.features import (
     Resampler_Epoch,
     StandardScaler_Epoch,
 )
-from moabb.pipelines.utils import FilterBank
+from moabb.pipelines.utils import FilterBank, filterbank
 
 
 @pytest.mark.parametrize("metric", ["euclid", "riemann", "logeuclid"])
@@ -284,6 +284,42 @@ class TestSSVEP_TRCA(unittest.TestCase):
         self.assertRaises(NotFittedError, self.clf.predict, self.X)
         self.assertRaises(NotFittedError, self.clf.predict_proba, self.X)
         # Note: fit() testing is done in test_fit() which is xfail due to filterbank issues
+
+
+def test_trca_r_reference_projection():
+    from scipy.linalg import eigh
+
+    X, y = _correlated_noise_ssvep(12, 1e-6, seed=1)
+    clf = SSVEP_TRCA_R(n_fbands=1, n_harmonics=1).fit(X, y)
+    trials = filterbank(X.get_data(copy=False), 128, 0, [9, 11, 13])
+    for k, label in enumerate(clf.classes_):
+        phase = 2 * np.pi * float(label) * X.times
+        reference = np.array([np.sin(phase), np.cos(phase)])
+        projection = np.linalg.pinv(reference) @ reference
+        group = trials[y == label]
+        group -= group.mean(axis=-1, keepdims=True)
+        projected = group.sum(axis=0) @ projection
+        _, filters = eigh(projected @ projected.T, sum(x @ x.T for x in group))
+        np.testing.assert_allclose(
+            abs(clf.weights_[0, k]), abs(filters[:, -1]), rtol=1e-6
+        )
+
+
+def test_trca_r_silent_class():
+    X, y = _correlated_noise_ssvep(12, 1e-6, seed=1)
+    X = _epochs_with(X, lambda data: data * (y != "11")[:, None, None])
+    clf = SSVEP_TRCA_R(n_fbands=1).fit(X, y)
+    assert "11" not in clf.predict(X[y != "11"])
+
+
+def test_trca_r_freq_map_and_compat_warning():
+    X, y = _correlated_noise_ssvep(9, 1e-6, seed=1)
+    y_enc = LabelEncoder().fit_transform(y)
+    freq_map = {i: float(f) for i, f in enumerate(sorted(set(y)))}
+    clf = SSVEP_TRCA_R(n_fbands=1, freq_map=freq_map).fit(X, y_enc)
+    assert len(clf.predict(X)) == len(X)
+    with pytest.warns(UserWarning, match="ignored"):
+        SSVEP_TRCA_R(n_fbands=1, method="riemann", freq_map=freq_map).fit(X, y_enc)
 
 
 class TestSSVEP_TRCA_R(unittest.TestCase):
