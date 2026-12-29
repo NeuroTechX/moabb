@@ -1151,13 +1151,14 @@ class SSVEP_MsetCCA_R(SSVEP_CCA):
             trials -= trials.mean(axis=-1, keepdims=True)
             # Whiten each trial separately. The thin SVD avoids a block
             # eigenproblem with one row per channel per trial.
-            basis = np.hstack([linalg.orth(trial.T) for trial in trials])
+            basis = np.hstack([linalg.orth(trial.T, rcond=1e-12) for trial in trials])
             harmonics = linalg.orth(
                 (ref - ref.mean(axis=1, keepdims=True)).T, rcond=1e-12
             )
             filters = linalg.orth(basis.T @ harmonics, rcond=1e-12)
             if not filters.size:
                 raise ValueError(f"No reference signal for class {label!r}")
+            # shortcut: template rank capped at n_channels; expose n_filters if sub-channel control is requested.
             self.Yf[label] = filters[:, : trials.shape[1]].T @ basis.T
         return self
 
