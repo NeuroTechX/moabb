@@ -86,9 +86,8 @@ if __name__ == "__main__":
     errors = list(blockers(pr, rollup["contexts"]))
     # baseRefOid can still name the commit from before develop advanced.
     base = pr["baseRef"]
-    if not base or run(
-        ["git", "merge-base", "--is-ancestor", base["target"]["oid"], head]
-    ).returncode:
+    tip = base and base["target"]["oid"]
+    if not tip or run(["git", "merge-base", "--is-ancestor", tip, head]).returncode:
         errors.append("Fetch develop and update the branch before repeating validation")
     if check_output(["git", "status", "--porcelain", "--untracked-files=normal"]):
         errors.append("Review local changes outside the PR commit")
