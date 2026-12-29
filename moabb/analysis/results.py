@@ -13,6 +13,7 @@ import pandas as pd
 from mne import get_config, set_config
 from sklearn.base import BaseEstimator
 from sklearn.pipeline import Pipeline
+from sklearn.utils.metadata_routing import get_routing_for_object
 
 from moabb.utils import _open_lock_hdf5
 
@@ -271,9 +272,11 @@ class Results:
         keys = _pipeline_digests(pipelines, process_pipeline, names)
         if not self._score_key:
             return keys
-        # Identical estimators can use different grids under different names.
+        # get_params omits metadata requests, and grids can differ by name.
         return {
-            name: self._score_key + hashlib.sha256(name.encode()).hexdigest() + key
+            name: self._score_key
+            + get_digest((name, get_routing_for_object(pipelines[name])))
+            + key
             for name, key in keys.items()
         }
 

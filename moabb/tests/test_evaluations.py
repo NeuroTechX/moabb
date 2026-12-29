@@ -2959,6 +2959,13 @@ def test_cross_subject_calibration_routes_to_estimator():
     assert all(c["n_subjects"] > 0 for c in _TRANSFER_CAPTURE)
     assert all(c["n_target"] > 0 for c in _TRANSFER_CAPTURE)
 
+    # Changing only the metadata request must invalidate the cached scores.
+    _TRANSFER_CAPTURE.clear()
+    with config_context(enable_metadata_routing=True):
+        step.set_fit_request(subjects=False, X_target_unlabeled=False)
+    evaluation.process({"T": pipe})
+    assert _TRANSFER_CAPTURE and all(c["n_subjects"] == 0 for c in _TRANSFER_CAPTURE)
+
 
 def test_cross_subject_calibration_leaves_plain_pipeline_unaffected():
     """A plain pipeline runs through calibration_size>0 unchanged (calib ignored)."""
