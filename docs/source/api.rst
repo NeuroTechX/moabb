@@ -597,6 +597,7 @@ for more info.
     classification.SSVEP_MsetCCA
     classification.SSVEP_itCCA
     classification.SSVEP_eCCA
+    classification.SSVEP_ttCCA
     classification.SSVEP_TRCA_R
     classification.SSVEP_SSCOR
     classification.SSVEP_TDCA

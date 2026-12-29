@@ -454,6 +454,19 @@ class TestSSVEP_TRCA_R(unittest.TestCase):
         self.assertRaises(NotFittedError, self.clf.predict_proba, self.X)
 
 
+def test_ttcca_weights_source_subjects_equally():
+    import pandas as pd
+
+    X, y = _correlated_noise_ssvep(9, 1e-6, seed=1)
+    test, _ = _correlated_noise_ssvep(3, 1e-6, seed=6)
+    X.metadata = pd.DataFrame({"subject": [1] * 3 + [2] * 6})
+    clf = moabb.pipelines.SSVEP_ttCCA(n_harmonics=2).fit(X, y)
+    # MetaBCI TtCCA with one and two training trials per class respectively.
+    np.testing.assert_allclose(
+        clf.predict_proba(test)[0], [0.12336079, 0, 0.87663921], atol=1e-6
+    )
+
+
 class TestSSVEP_SSCOR(unittest.TestCase):
     def setUp(self):
         dataset = FakeDataset(

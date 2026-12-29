@@ -17,6 +17,7 @@ _LAZY_IMPORTS = {
     "SSVEP_TRCA": ".classification",
     "SSVEP_TRCA_R": ".classification",
     "SSVEP_eCCA": ".classification",
+    "SSVEP_ttCCA": ".classification",
     "SSVEP_itCCA": ".classification",
     "SSVEP_MsetCCA": ".classification",
     "FM": ".features",
