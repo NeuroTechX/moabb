@@ -23,6 +23,7 @@ Version 1.9  (Source - GitHub)
 Enhancements
 ~~~~~~~~~~~~
 - Measure first commands and unwanted selections during :ref:`continuous SSVEP replay <sphx_glr_auto_examples_advanced_examples_noplot_continuous_ssvep.py>`.
+- Collect held-out labels or scores with trial metadata using :func:`moabb.evaluations.trial_predictions`.
 - Add ``error_score`` to :func:`moabb.benchmark`: with a number such as ``numpy.nan``, a pipeline that fails in ``fit`` no longer stops the benchmark. :func:`moabb.analysis.meta_analysis.compute_dataset_statistics` leaves missing scores out, with a warning, instead of raising an error. See :ref:`the example <sphx_glr_auto_examples_how_to_benchmark_plot_failing_pipeline.py>` (:gh:`1465` by `Bruno Aristimunha`_).
 - Add :class:`~moabb.pipelines.classification.SSVEP_MSI` for SSVEP frequency recognition using the multivariate synchronization index.
 - Compare EEG and eye signals and measure the effect of :ref:`a damaged electrode <sphx_glr_auto_examples_advanced_examples_noplot_sensor_robustness.py>`.
