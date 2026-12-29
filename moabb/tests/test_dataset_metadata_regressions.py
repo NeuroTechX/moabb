@@ -14,6 +14,7 @@ from moabb.datasets import (
     BNCI2014_009,
     BNCI2015_004,
     BI2015b,
+    Forenzo2023,
     Wang2016,
 )
 from moabb.paradigms import MotorImagery
@@ -59,3 +60,8 @@ def test_metadata_events_match_constructor(dataset_cls):
     event_id), not the raw GDF codes or another spelling of the class names."""
     ds = dataset_cls()
     assert dataset_cls.METADATA.experiment.events == ds.event_id
+
+
+def test_forenzo_lr_targets():
+    """KiltHub 23677098 assigns target 1 to right and 2 to left."""
+    assert Forenzo2023().event_id == {"right_hand": 1, "left_hand": 2}
