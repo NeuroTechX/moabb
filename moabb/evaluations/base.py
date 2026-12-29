@@ -770,6 +770,8 @@ class BaseEvaluation(ABC):
         self._set_score_context(None)
 
     def _set_score_context(self, param_grid, dataset=None):
+        if dataset is None and len(self.datasets) == 1:
+            dataset = self.datasets[0]
         cv = (self.n_splits, self.cv_class, self.cv_kwargs, self.groups)
         protocol = (getattr(self, "splitter", None), getattr(self, "cs_mode", None))
         sessions = None if dataset is None else dataset._selected_sessions
