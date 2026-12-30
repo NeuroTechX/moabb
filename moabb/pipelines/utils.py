@@ -166,7 +166,8 @@ def parse_pipelines_from_directory(dir_path):
     -------
     pipeline_configs : list of dict
         Generated pipeline config dictionaries. Each entry contains name,
-        pipeline and paradigms; YAML configs may also contain param_grid.
+        pipeline and paradigms; YAML configs may also contain param_grid and
+        postprocess_pipeline.
 
     Notes
     -----

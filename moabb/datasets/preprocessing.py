@@ -491,17 +491,6 @@ class ForkPipelines(TransformerMixin, BaseEstimator):
         branches = ", ".join(n for n, _ in self.transformers)
         return f"ForkPipelines([{branches}])"
 
-    def get_params(self, deep=True):
-        out = super().get_params(deep=False)
-        if not deep:
-            return out
-        for name, transformer in self.transformers:
-            out[name] = transformer
-            if hasattr(transformer, "get_params"):
-                for key, value in transformer.get_params(deep=True).items():
-                    out[f"{name}__{key}"] = value
-        return out
-
     def transform(self, X, y=None):
         return OrderedDict([(n, t.transform(X)) for n, t in self.transformers])
 

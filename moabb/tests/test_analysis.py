@@ -1367,3 +1367,82 @@ def test_find_significant_differences_partial_pipeline_coverage():
     assert np.isnan(dfT.loc["B", "D"])
     assert np.isnan(dfP.loc["D", "B"])
     assert np.isnan(dfT.loc["D", "B"])
+
+
+def _pp_scale_two(x):
+    return x * 2
+
+
+def _pp_scale_three(x):
+    return x * 3
+
+
+def test_postprocess_pipeline_digest_compatibility_and_isolation(tmp_path):
+    """Default digests match legacy hashes; custom postprocess_pipelines isolate caches."""
+    import hashlib
+
+    import h5py
+    from pyriemann.estimation import Covariances
+    from sklearn.discriminant_analysis import LinearDiscriminantAnalysis as LDA
+    from sklearn.pipeline import Pipeline, make_pipeline
+    from sklearn.preprocessing import FunctionTransformer as FT
+
+    from moabb.analysis.results import (
+        _ADDRESS_RE,
+        get_digest,
+        get_pipeline_digest,
+        get_string_rep,
+    )
+    from moabb.evaluations import WithinSessionEvaluation
+    from moabb.paradigms import FakeImageryParadigm
+    from moabb.pipelines import LogVariance
+
+    def legacy_rep(obj):
+        raw = repr(obj.get_params()) if hasattr(obj, "get_params") else repr(obj)
+        return _ADDRESS_RE.sub("0x__", raw).replace("\n", "").encode("utf8")
+
+    def legacy_md5(obj):
+        return hashlib.md5(legacy_rep(obj)).hexdigest()
+
+    ds = FakeDataset(["left_hand", "right_hand"], n_subjects=1, n_sessions=1, n_runs=1)
+    paradigm, clf = FakeImageryParadigm(), make_pipeline(LogVariance(), LDA())
+
+    for ret_ep in (False, True):
+        proc = paradigm.make_process_pipelines(ds, return_epochs=ret_ep)[0]
+        assert get_digest(proc) == legacy_md5(proc)
+        assert get_string_rep(proc) == legacy_rep(proc)
+        assert get_pipeline_digest(proc, clf) == legacy_md5(
+            Pipeline([("process", proc), ("clf", clf)])
+        )
+
+    proc0 = paradigm.make_process_pipelines(ds, return_epochs=False)[0]
+    pipes = {"LogVarLDA": clf}
+    store = Results(WithinSessionEvaluation, FakeImageryParadigm, hdf5_path=str(tmp_path))
+    row = {
+        "time": 0.1,
+        "dataset": ds,
+        "subject": 1,
+        "session": "0",
+        "score": 0.75,
+        "n_samples": 60,
+        "n_channels": 3,
+    }
+    store.add({"LogVarLDA": row}, pipelines=pipes, process_pipeline=proc0)
+    with h5py.File(store.filepath, "r") as f:
+        assert legacy_md5(Pipeline([("process", proc0), ("clf", clf)])) in f
+    assert store.batch_not_yet_computed(pipes, ds, [1], proc0) == {}
+    loaded = store.to_dataframe(pipelines=pipes, process_pipeline=proc0)
+    assert len(loaded) == 1 and np.isclose(loaded["score"].iloc[0], 0.75)
+
+    for pp_a, pp_b in [
+        (FT(_pp_scale_two), FT(_pp_scale_three)),
+        (Covariances("oas"), Covariances("lwf")),
+    ]:
+        pa = paradigm.make_process_pipelines(ds, postprocess_pipeline=pp_a)[0]
+        pb = paradigm.make_process_pipelines(ds, postprocess_pipeline=pp_b)[0]
+        assert get_digest(pa) != get_digest(pb)
+        assert get_pipeline_digest(pa, clf) != get_pipeline_digest(pb, clf)
+        for p in (pa, pb):
+            assert get_pipeline_digest(p, clf) == get_digest(
+                Pipeline([("process", p), ("clf", clf)])
+            )

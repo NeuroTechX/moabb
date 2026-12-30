@@ -348,7 +348,9 @@ def benchmark(  # noqa: C901
                     frame["evaluation"] = evaluation
                     group_results.append(frame)
             eval_results[paradigm] = (
-                group_results[0] if len(group_results) == 1 else pd.concat(group_results)
+                group_results[0]
+                if len(group_results) == 1
+                else pd.concat(group_results, ignore_index=True)
             )
 
         if not eval_results:
