@@ -9,6 +9,8 @@ No test touches the network: the OSF API and the downloads are faked.
 
 from pathlib import Path
 
+import mne
+import numpy as np
 import pandas as pd
 import pytest
 
@@ -312,3 +314,33 @@ def test_force_update_replaces_a_cached_bids_copy(monkeypatch, fake_download, tm
 
     for name in ERP:
         assert _source_of(tmp_path, name) == _source(name)
+
+
+@pytest.mark.parametrize(
+    "dataset_cls, subject, sessions",
+    [
+        (Lee2021Mobile_SSVEP, 18, ["2"]),
+        (Lee2021Mobile_SSVEP, 5, ["2", "5"]),
+        (Lee2021Mobile_ERP, 18, ["2", "5"]),
+    ],
+)
+def test_subject_18_does_not_repeat_subject_5(
+    monkeypatch, dataset_cls, subject, sessions
+):
+    """OSF's sub-18 ses-05 SSVEP holds the bytes of sub-05 ses-05."""
+    ds = dataset_cls()
+    stem = f"sub-{subject:02d}_ses-{{}}_task-{ds._task_name}_eeg.vhdr"
+    monkeypatch.setattr(ds, "data_path", lambda s: [stem.format(x) for x in ("02", "05")])
+    raw = mne.io.RawArray(
+        np.zeros((1, 500)), mne.create_info(["Oz"], 500, "eeg"), verbose=False
+    )
+    markers = [
+        "Stimulus/S 11",
+        "Stimulus/S 12",
+        "Stimulus/S 13",
+        "Stimulus/S  1",
+        "Stimulus/S  2",
+    ]
+    raw.set_annotations(mne.Annotations([0, 0.1, 0.2, 0.3, 0.4], 0, markers))
+    monkeypatch.setattr(mne.io, "read_raw_brainvision", lambda *a, **k: raw.copy())
+    assert list(ds._get_single_subject_data(subject)) == sessions

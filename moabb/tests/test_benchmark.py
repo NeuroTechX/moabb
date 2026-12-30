@@ -292,3 +292,130 @@ def test_every_epochs_only_ssvep_classifier_is_detected(name):
     from moabb.pipelines import classification
 
     assert _pipeline_requires_epochs(getattr(classification, name)())
+
+
+def _pp_shift(X):
+    return X * 2.0 + 100.0
+
+
+def _pp_sq(X):
+    return X**2
+
+
+def _pp_mean(X):
+    return X.mean(axis=-1)
+
+
+def _pp_ds():
+    return FakeDataset(
+        ["left_hand", "right_hand"], n_subjects=1, n_sessions=1, n_runs=1, seed=42
+    )
+
+
+def _pp_run(tmp_path, tag, pipes, ds, **kw):
+    return benchmark(
+        pipelines=pipes,
+        evaluations=["WithinSession"],
+        include_datasets=[ds],
+        results=str(tmp_path / f"r_{tag}"),
+        output=str(tmp_path / f"o_{tag}"),
+        n_jobs=1,
+        **kw,
+    )
+
+
+def _pp_cfg(name, pipe, **extra):
+    return {"name": name, "paradigms": ["FakeImageryParadigm"], "pipeline": pipe, **extra}
+
+
+def test_benchmark_postprocess_pipeline_behavior_and_yaml(tmp_path):
+    """Global, per-pipeline, opt-out, and YAML postprocess_pipeline work."""
+    from pyriemann.estimation import Covariances
+    from pyriemann.spatialfilters import CSP
+    from sklearn.pipeline import make_pipeline as mp
+    from sklearn.preprocessing import FunctionTransformer as FT
+
+    ds = _pp_ds()
+    cov, seen, LDA = Covariances("oas"), {}, LinearDiscriminantAnalysis
+
+    class Spy(LDA):
+        def __init__(self, tag="g"):
+            super().__init__()
+            self.tag = tag
+
+        def fit(self, X, y):
+            seen[self.tag] = (X.shape[1], float(np.mean(X)))
+            return super().fit(X, y)
+
+    p_in = [_pp_cfg("In", mp(cov, CSP(2), LDA()))]
+    p_pp = [_pp_cfg("Pp", mp(CSP(2), LDA()))]
+    r_in = _pp_run(tmp_path, "in", p_in, ds, overwrite=True)
+    r_pp = _pp_run(tmp_path, "pp", p_pp, ds, overwrite=True, postprocess_pipeline=cov)
+    np.testing.assert_allclose(r_in["score"], r_pp["score"])
+
+    pipes = [
+        _pp_cfg("WithCov", mp(CSP(2), Spy("cov")), postprocess_pipeline=cov),
+        _pp_cfg("Global", mp(FT(_pp_mean), Spy("glob"))),
+        _pp_cfg("OptOut", mp(FT(_pp_mean), Spy("out")), postprocess_pipeline=None),
+    ]
+    res = _pp_run(
+        tmp_path, "dict", pipes, ds, overwrite=True, postprocess_pipeline=FT(_pp_shift)
+    )
+    assert set(res["pipeline"]) == {"WithCov", "Global", "OptOut"}
+    assert list(res.index) == list(range(len(res)))
+    assert seen["cov"][0] == 2 and seen["glob"][0] == 3 and seen["out"][0] == 3
+    assert seen["glob"][1] > 50.0 and abs(seen["out"][1]) < 50.0
+
+    yml = tmp_path / "cov.yml"
+    yml.write_text(
+        "name: YCov\nparadigms: [FakeImageryParadigm]\npostprocess_pipeline:\n"
+        "  - {name: Covariances, from: pyriemann.estimation, parameters: {estimator: oas}}\n"
+        "pipeline:\n"
+        "  - {name: CSP, from: pyriemann.spatialfilters, parameters: {nfilter: 2}}\n"
+        "  - {name: LinearDiscriminantAnalysis, from: sklearn.discriminant_analysis}\n"
+    )
+    r_yml = _pp_run(tmp_path, "yml", str(yml), ds, overwrite=True)
+    assert list(r_yml["pipeline"]) == ["YCov"]
+    cov_s = res.loc[res["pipeline"] == "WithCov", "score"].to_numpy()
+    np.testing.assert_allclose(r_yml["score"].to_numpy(), cov_s)
+
+
+def test_benchmark_postprocess_pipeline_cache_isolation(tmp_path, monkeypatch):
+    """Changing postprocess_pipeline in a reused results dir recomputes cleanly."""
+    from sklearn.pipeline import make_pipeline as mp
+    from sklearn.preprocessing import FunctionTransformer as FT
+
+    from moabb.pipelines import LogVariance
+
+    ds = _pp_ds()
+    pipes = [_pp_cfg("LV", mp(LogVariance(), LinearDiscriminantAnalysis()))]
+    kw = {"overwrite": False}
+    r0 = _pp_run(tmp_path, "sh", pipes, ds, **kw)
+    r1 = _pp_run(tmp_path, "sh", pipes, ds, postprocess_pipeline=FT(_pp_shift), **kw)
+    r2 = _pp_run(tmp_path, "sh", pipes, ds, postprocess_pipeline=FT(_pp_sq), **kw)
+    rf = _pp_run(tmp_path, "fr", pipes, ds, postprocess_pipeline=FT(_pp_sq), **kw)
+    assert not np.allclose(r0["score"], r2["score"])
+    assert not np.allclose(r1["score"], r2["score"])
+    np.testing.assert_allclose(r2["score"], rf["score"])
+
+    monkeypatch.setattr(ds, "get_data", lambda *a, **k: pytest.fail("hit EEG"))
+    rc = _pp_run(tmp_path, "sh", pipes, ds, postprocess_pipeline=FT(_pp_sq), **kw)
+    pd.testing.assert_frame_equal(rc, r2, check_exact=True)
+
+
+@pytest.mark.parametrize("bad_pp", ["bad", 123, DummyClassifier(), "no_transform"])
+def test_benchmark_invalid_postprocess_pipeline_raises(tmp_path, bad_pp):
+    """Invalid postprocess_pipeline raises TypeError in benchmark and process."""
+    from sklearn.pipeline import make_pipeline as mp
+
+    from moabb.evaluations import WithinSessionEvaluation
+
+    bad = mp(DummyClassifier()) if bad_pp == "no_transform" else bad_pp
+    ds, clf = _pp_ds(), mp(DummyClassifier())
+    with pytest.raises(TypeError, match="postprocess_pipeline must be"):
+        _pp_run(tmp_path, "g", [_pp_cfg("D", clf)], ds, postprocess_pipeline=bad)
+    with pytest.raises(TypeError, match="postprocess_pipeline must be"):
+        _pp_run(tmp_path, "p", [_pp_cfg("D", clf, postprocess_pipeline=bad)], ds)
+    ev = WithinSessionEvaluation(FakeImageryParadigm(), [ds], hdf5_path=str(tmp_path))
+    with pytest.raises(TypeError, match="postprocess_pipeline must be"):
+        ev.process({"D": clf}, postprocess_pipeline=bad)

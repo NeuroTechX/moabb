@@ -73,6 +73,7 @@ def analyze(results, out_path, name="analysis", plot=False):
 _LAZY_IMPORTS = {
     "adjusted_chance_level": ".chance_level",
     "chance_by_chance": ".chance_level",
+    "compute_confusion_matrix": ".meta_analysis",
     "compute_dataset_statistics": ".meta_analysis",
     "find_significant_differences": ".meta_analysis",
     "Results": ".results",
@@ -85,6 +86,7 @@ _LAZY_IMPORTS = {
     "session_structure_svg": ".timeline",
     "stimulus_timeline_svg": ".timeline",
     "codecarbon_plot": ".plotting",
+    "confusion_matrix_plot": ".plotting",
     "distribution_plot": ".plotting",
     "emissions_summary": ".plotting",
     "plot_critical_difference": ".plotting",

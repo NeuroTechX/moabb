@@ -1,7 +1,8 @@
 from __future__ import annotations
 
 import logging
-from typing import Any, Literal, Sequence
+from collections.abc import Sequence
+from typing import Any, Literal
 
 import matplotlib.gridspec as gridspec
 import matplotlib.pyplot as plt
@@ -16,9 +17,12 @@ from scipy.stats import friedmanchisquare, rankdata, studentized_range, t
 
 from moabb.analysis._utils import _compute_n_trials, _match_float, _match_int
 from moabb.analysis.meta_analysis import (
+    _VALID_CM_NORMALIZE,
+    _validate_cm_labels,
     collapse_session_scores,
     combine_effects,
     combine_pvalues,
+    compute_confusion_matrix,
 )
 from moabb.analysis.style import (
     FONT_SIZES,
@@ -2024,3 +2028,260 @@ def dataset_bubble_plot(
         ax.axis("equal")
         ax.autoscale()
     return ax
+
+
+def _is_real_numeric_dtype(dtype) -> bool:
+    """Return True for real integer/floating dtypes, rejecting bool/complex/object."""
+    return (
+        pd.api.types.is_numeric_dtype(dtype)
+        and not pd.api.types.is_bool_dtype(dtype)
+        and not pd.api.types.is_complex_dtype(dtype)
+    )
+
+
+def _is_predictions_dataframe(df: pd.DataFrame) -> bool:
+    """Return True if *df* looks like ``trial_predictions`` output rather than a matrix."""
+    if not {"truth", "prediction"}.issubset(df.columns):
+        return False
+    if (
+        df.shape[0] > 0
+        and df.shape[0] == df.shape[1]
+        and list(df.index) == list(df.columns)
+        and all(_is_real_numeric_dtype(dt) for dt in df.dtypes)
+    ):
+        return False
+    return True
+
+
+def _normalize_confusion_matrix(
+    values: np.ndarray, normalize: Literal["true", "pred", "all"] | None
+) -> np.ndarray:
+    """Normalize a 2D numeric confusion matrix without division warnings."""
+    if normalize is None:
+        return values
+    if normalize not in _VALID_CM_NORMALIZE:
+        raise ValueError(
+            f"normalize must be one of None, 'true', 'pred', or 'all', got {normalize!r}"
+        )
+    arr = np.asarray(values, dtype=float)
+    if np.any(arr < 0):
+        raise ValueError("Cannot normalize a confusion matrix with negative values")
+    if normalize == "true":
+        denom = arr.sum(axis=1, keepdims=True)
+    elif normalize == "pred":
+        denom = arr.sum(axis=0, keepdims=True)
+    else:
+        denom = arr.sum()
+    return np.divide(arr, denom, out=np.zeros_like(arr, dtype=float), where=denom != 0)
+
+
+def _coerce_confusion_matrix(
+    cm: pd.DataFrame | np.ndarray,
+    *,
+    labels: Sequence[Any] | None = None,
+    normalize: Literal["true", "pred", "all"] | None = None,
+) -> pd.DataFrame:
+    """Convert a predictions DataFrame or precomputed matrix into a validated DataFrame."""
+    if normalize not in _VALID_CM_NORMALIZE:
+        raise ValueError(
+            f"normalize must be one of None, 'true', 'pred', or 'all', got {normalize!r}"
+        )
+
+    if isinstance(cm, pd.DataFrame):
+        if _is_predictions_dataframe(cm):
+            return compute_confusion_matrix(cm, labels=labels, normalize=normalize)
+
+        if cm.empty:
+            raise ValueError("Confusion matrix must not be empty")
+        if cm.shape[0] != cm.shape[1]:
+            raise ValueError(f"Confusion matrix must be square, got shape {cm.shape}")
+
+        existing_norm = cm.attrs.get("normalize")
+        if existing_norm is not None and normalize is not None:
+            raise ValueError(
+                f"Confusion matrix is already normalized ({existing_norm!r}); "
+                f"cannot normalize again with {normalize!r}"
+            )
+
+        if not all(_is_real_numeric_dtype(dt) for dt in cm.dtypes):
+            raise ValueError("Confusion matrix must contain numeric values")
+        if cm.isna().any().any():
+            raise ValueError("Confusion matrix must contain only finite values")
+
+        all_int = all(pd.api.types.is_integer_dtype(dt) for dt in cm.dtypes)
+        arr = cm.to_numpy(dtype=np.int64 if all_int else np.float64)
+        if not np.isfinite(arr).all():
+            raise ValueError("Confusion matrix must contain only finite values")
+
+        cm_df = pd.DataFrame(arr, index=cm.index, columns=cm.columns)
+        if labels is not None:
+            label_list = _validate_cm_labels(labels)
+            if len(label_list) != cm_df.shape[0]:
+                raise ValueError(
+                    f"labels length ({len(label_list)}) must match confusion matrix "
+                    f"size ({cm_df.shape[0]})"
+                )
+            can_reindex = (
+                cm_df.index.is_unique
+                and cm_df.columns.is_unique
+                and (cm_df.index.get_indexer(label_list) >= 0).all()
+                and (cm_df.columns.get_indexer(label_list) >= 0).all()
+            )
+            if can_reindex:
+                cm_df = cm_df.reindex(index=label_list, columns=label_list)
+            else:
+                cm_df = pd.DataFrame(
+                    cm_df.to_numpy(),
+                    index=pd.Index(label_list, name=cm.index.name or "True label"),
+                    columns=pd.Index(
+                        label_list, name=cm.columns.name or "Predicted label"
+                    ),
+                )
+
+        if normalize is not None:
+            normed = _normalize_confusion_matrix(cm_df.to_numpy(), normalize)
+            cm_df = pd.DataFrame(normed, index=cm_df.index, columns=cm_df.columns)
+            cm_df.attrs["normalize"] = normalize
+        elif existing_norm is not None:
+            cm_df.attrs["normalize"] = existing_norm
+        return cm_df
+
+    arr = np.asarray(cm)
+    if arr.ndim != 2:
+        raise ValueError(f"Confusion matrix must be 2D, got {arr.ndim}D array")
+    if arr.size == 0:
+        raise ValueError("Confusion matrix must not be empty")
+    if arr.shape[0] != arr.shape[1]:
+        raise ValueError(f"Confusion matrix must be square, got shape {arr.shape}")
+    if not _is_real_numeric_dtype(arr.dtype):
+        raise ValueError("Confusion matrix must contain numeric values")
+    if not np.isfinite(arr).all():
+        raise ValueError("Confusion matrix must contain only finite values")
+
+    if labels is not None:
+        label_list = _validate_cm_labels(labels)
+        if len(label_list) != arr.shape[0]:
+            raise ValueError(
+                f"labels length ({len(label_list)}) must match confusion matrix "
+                f"size ({arr.shape[0]})"
+            )
+    else:
+        label_list = [str(i) for i in range(arr.shape[0])]
+
+    if normalize is not None:
+        arr = _normalize_confusion_matrix(arr, normalize)
+
+    cm_df = pd.DataFrame(
+        arr,
+        index=pd.Index(label_list, name="True label"),
+        columns=pd.Index(label_list, name="Predicted label"),
+    )
+    if normalize is not None:
+        cm_df.attrs["normalize"] = normalize
+    return cm_df
+
+
+@moabb_style
+def confusion_matrix_plot(
+    cm: pd.DataFrame | np.ndarray,
+    *,
+    ax=None,
+    normalize: Literal["true", "pred", "all"] | None = None,
+    cmap: str = "Blues",
+    annot: bool = True,
+    fmt: str | None = None,
+    title: str | None = None,
+    labels: Sequence[Any] | None = None,
+    colorbar: bool = True,
+):
+    """Plot a confusion matrix heatmap.
+
+    Accepts either a precomputed confusion matrix (:class:`pandas.DataFrame`
+    or 2D :class:`numpy.ndarray`) or a trial-level predictions DataFrame
+    returned by :func:`moabb.evaluations.trial_predictions`.
+
+    Parameters
+    ----------
+    cm : pandas.DataFrame or numpy.ndarray
+        Precomputed square confusion matrix or a DataFrame containing
+        ``"truth"`` and ``"prediction"`` columns.
+    ax : matplotlib.axes.Axes or None, default=None
+        Axes to draw on. When ``None``, a new figure and axes are created.
+    normalize : {'true', 'pred', 'all'} or None, default=None
+        Optional normalization applied to counts (rows, columns, or all
+        entries).
+    cmap : str or matplotlib.colors.Colormap, default="Blues"
+        Colormap passed to :func:`seaborn.heatmap`.
+    annot : bool, default=True
+        Whether to annotate each cell with its numeric value.
+    fmt : str or None, default=None
+        String formatting code for cell annotations. Defaults to ``".2f"``
+        when values are floating-point (including normalized matrices) and
+        ``"d"`` for integer counts.
+    title : str or None, default=None
+        Title for the axes. When ``None``, defaults to ``"Confusion matrix"``.
+    labels : sequence or None, default=None
+        Class labels to order or label the rows and columns.
+    colorbar : bool, default=True
+        Whether to draw a colorbar alongside the heatmap.
+
+    Returns
+    -------
+    fig : matplotlib.figure.Figure
+        Figure containing the heatmap.
+    ax : matplotlib.axes.Axes
+        Axes containing the heatmap.
+    """
+    cm_df = _coerce_confusion_matrix(cm, labels=labels, normalize=normalize)
+    values = cm_df.to_numpy()
+    is_normalized = normalize is not None or cm_df.attrs.get("normalize") is not None
+    is_float = is_normalized or np.issubdtype(values.dtype, np.floating)
+    resolved_fmt = fmt if fmt is not None else (".2f" if is_float else "d")
+
+    created_fig = ax is None
+    if created_fig:
+        n_classes = cm_df.shape[0]
+        side = max(4.5, 0.9 * n_classes + 2.5)
+        fig, ax = plt.subplots(figsize=(side, side * 0.88))
+    else:
+        fig = ax.get_figure()
+
+    heatmap_kw: dict[str, Any] = {
+        "ax": ax,
+        "annot": annot,
+        "fmt": resolved_fmt,
+        "cmap": cmap,
+        "cbar": colorbar,
+        "square": True,
+        "linewidths": 0.5,
+        "linecolor": "0.85",
+        "annot_kws": {"size": FONT_SIZES["annotation"]},
+    }
+    if is_normalized:
+        heatmap_kw["vmin"] = 0.0
+        heatmap_kw["vmax"] = 1.0
+    elif np.all(values >= 0):
+        heatmap_kw["vmin"] = 0
+
+    sea.heatmap(cm_df, **heatmap_kw)
+
+    ax.grid(False)
+    ax.set_xlabel(
+        cm_df.columns.name or "Predicted label", fontsize=FONT_SIZES["axis_label"]
+    )
+    ax.set_ylabel(cm_df.index.name or "True label", fontsize=FONT_SIZES["axis_label"])
+    ax.set_title(
+        "Confusion matrix" if title is None else title,
+        fontsize=FONT_SIZES["title"] if created_fig else FONT_SIZES["subtitle"],
+        fontweight="bold",
+        color=MOABB_DARK_TEXT,
+        pad=10,
+    )
+    for lb in ax.get_xticklabels():
+        lb.set_rotation(45)
+        lb.set_ha("right")
+    ax.tick_params(axis="y", rotation=0)
+
+    if created_fig:
+        fig.tight_layout()
+    return fig, ax

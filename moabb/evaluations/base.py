@@ -3,6 +3,7 @@ import math
 import sys
 from abc import ABC, abstractmethod
 from collections import Counter, defaultdict
+from collections.abc import Iterable, Iterator
 from copy import deepcopy
 from hashlib import sha256
 from itertools import chain
@@ -29,7 +30,11 @@ from moabb.datasets.base import (  # noqa: F401 - CacheConfig used in type hints
     BaseDataset,
     CacheConfig,
 )
-from moabb.evaluations.splitters import _cv_keyword_capability, _ResolvedCV
+from moabb.evaluations.splitters import (
+    _cv_keyword_capability,
+    _resolve_groups,
+    _ResolvedCV,
+)
 from moabb.evaluations.utils import (
     Emissions,
     _carbonfootprint,
@@ -71,6 +76,21 @@ RESULT_COLUMNS = frozenset(
         "n_sessions",
     }
 )
+
+
+def _validate_postprocess_pipeline(postprocess_pipeline):
+    """Validate that postprocess_pipeline is None or a scikit-learn transformer."""
+    if postprocess_pipeline is None:
+        return
+    if not (
+        isinstance(postprocess_pipeline, BaseEstimator)
+        and callable(getattr(postprocess_pipeline, "transform", None))
+    ):
+        raise TypeError(
+            "postprocess_pipeline must be a scikit-learn transformer "
+            "(a BaseEstimator implementing 'transform') or None, "
+            f"got {type(postprocess_pipeline).__name__}."
+        )
 
 
 def _dataset_result_rows(frame, dataset):
@@ -119,6 +139,81 @@ def _score_trialwise(estimator, X, y, scoring):
 
 
 # Making the optuna soft dependency
+
+
+def _validate_inner_cv(inner_cv):
+    """Validate ``inner_cv`` eagerly so invalid values fail at init time."""
+    if inner_cv is None:
+        return
+    if isinstance(inner_cv, bool):
+        raise TypeError(
+            "inner_cv must be a cross-validation splitter instance, an integer "
+            ">= 2, a reusable iterable of splits, or None, not bool."
+        )
+    if isinstance(inner_cv, (int, np.integer)):
+        if inner_cv < 2:
+            raise ValueError(f"inner_cv integer must be >= 2; got {int(inner_cv)}.")
+        return
+    if isinstance(inner_cv, type):
+        raise TypeError(
+            "inner_cv must be a cross-validation splitter instance, int, or "
+            "None, not a class (e.g. pass GroupKFold(3) instead of GroupKFold)."
+        )
+    if isinstance(inner_cv, (str, bytes)):
+        raise TypeError(
+            "inner_cv must be a cross-validation splitter, int >= 2, reusable "
+            f"iterable of splits, or None; got {type(inner_cv).__name__}."
+        )
+    if isinstance(inner_cv, Iterator):
+        raise TypeError(
+            "inner_cv cannot be a single-use iterator/generator because it is "
+            "reused across outer folds; pass a splitter instance or a reusable "
+            "iterable instead."
+        )
+    if callable(getattr(inner_cv, "split", None)) and callable(
+        getattr(inner_cv, "get_n_splits", None)
+    ):
+        return
+    if isinstance(inner_cv, Iterable):
+        return
+    raise TypeError(
+        "inner_cv must be a cross-validation splitter (with split and "
+        "get_n_splits methods), an integer >= 2, a reusable iterable of "
+        f"splits, or None; got {type(inner_cv).__name__}."
+    )
+
+
+def _resolve_inner_cv(inner_cv, random_state):
+    """Return the inner CV splitter for hyperparameter search.
+
+    When ``inner_cv`` is ``None``, defaults to a 3-fold shuffled
+    :class:`~sklearn.model_selection.StratifiedKFold`. Otherwise returns an
+    isolated copy so stateful splitters are not mutated across folds.
+    """
+    if inner_cv is None:
+        return StratifiedKFold(3, shuffle=True, random_state=random_state)
+    return clone(inner_cv, safe=False)
+
+
+def _inner_cv_uses_groups(inner_cv):
+    """Return whether ``inner_cv`` consumes a ``groups`` array in ``split``."""
+    if inner_cv is None or isinstance(inner_cv, (bool, int, np.integer)):
+        return False
+    try:
+        with config_context(enable_metadata_routing=True):
+            return "groups" in get_routing_for_object(inner_cv).consumes(
+                "split", {"groups"}
+            )
+    except Exception:
+        return False
+
+
+def _resolve_inner_groups(inner_cv, group_spec, metadata, train_idx=None):
+    """Resolve the training-fold group array when ``inner_cv`` consumes groups."""
+    if group_spec is None or not _inner_cv_uses_groups(inner_cv):
+        return None
+    train_metadata = metadata if train_idx is None else metadata.iloc[train_idx]
+    return _resolve_groups(group_spec, train_metadata)
 
 
 def _grid_search_static(
@@ -294,8 +389,9 @@ def _evaluate_fold(
         y_test = y[test_idx]
 
     cloned_pipe = clone(pipeline)
+    inner_groups = None
     if param_grid is not None and pipeline_name in param_grid:
-        inner_cv = StratifiedKFold(3, shuffle=True, random_state=random_state)
+        inner_cv = _resolve_inner_cv(config.get("inner_cv"), random_state)
         cvclf, is_search = _grid_search_static(
             param_grid=param_grid,
             name=pipeline_name,
@@ -306,6 +402,10 @@ def _evaluate_fold(
             optuna=config["optuna"],
             time_out=config["time_out"],
         )
+        if is_search:
+            inner_groups = _resolve_inner_groups(
+                inner_cv, config.get("inner_groups"), metadata, train_idx
+            )
     else:
         cvclf, is_search = cloned_pipe, False
 
@@ -369,6 +469,7 @@ def _evaluate_fold(
         is_search
         and not config["save_model"]
         and not fit_params
+        and inner_groups is None
         and isinstance(X, np.ndarray)
         and X.ndim == 3
         and X.shape[1] <= X.shape[2]  # The covariance fits within the epoch's shape.
@@ -385,8 +486,13 @@ def _evaluate_fold(
     t_start = perf_counter()
     try:
         if fit_params:
+            fit_kwargs = dict(fit_params)
+            if inner_groups is not None:
+                fit_kwargs["groups"] = inner_groups
             with config_context(enable_metadata_routing=True):
-                cvclf.fit(X[train_idx], y_train, **fit_params)
+                cvclf.fit(X[train_idx], y_train, **fit_kwargs)
+        elif inner_groups is not None:
+            cvclf.fit(X[train_idx], y_train, groups=inner_groups)
         else:
             cvclf.fit(X[train_idx], y_train)
     except Exception:
@@ -617,6 +723,24 @@ class BaseEvaluation(ABC):
         before the folds are evaluated). Useful when reading is
         latency-bound, e.g. raw files on a network filesystem. Defaults to
         ``1`` (sequential, the previous behavior).
+    inner_cv : int, cross-validation generator, or None
+        Cross-validation splitting strategy used inside hyperparameter search
+        (when ``param_grid`` is passed to :meth:`process` or :meth:`evaluate`).
+        When ``None`` (the default), uses a 3-fold shuffled
+        :class:`~sklearn.model_selection.StratifiedKFold` seeded with
+        ``random_state``. When a group-aware splitter (e.g.
+        :class:`~sklearn.model_selection.GroupKFold`,
+        :class:`~sklearn.model_selection.StratifiedGroupKFold`, or
+        :class:`~sklearn.model_selection.LeaveOneGroupOut`) is supplied, the
+        training fold's group labels are forwarded automatically via
+        ``groups`` using ``self.groups`` if set, or the evaluation's default
+        grouping (``"subject"`` in :class:`CrossSubjectEvaluation`,
+        ``"session"`` in :class:`CrossSessionEvaluation`, ``"run"`` in
+        :class:`WithinSessionEvaluation`, and ``("session", "run")`` in
+        :class:`WithinSubjectEvaluation`). Custom group-aware splitters should
+        inherit from :class:`~sklearn.model_selection._split.GroupsConsumerMixin`
+        or declare ``__metadata_request__split = {"groups": True}``.
+        Defaults to ``None``.
 
     Notes
     -----
@@ -632,6 +756,7 @@ class BaseEvaluation(ABC):
 
     search = False
     _eval_type = None
+    _default_inner_groups: Optional[Union[str, tuple[str, ...]]] = None
     _score_per_session = False
     _score_per_subject = False
     _needs_all_subjects = False
@@ -663,7 +788,9 @@ class BaseEvaluation(ABC):
         verbose: Optional[Union[bool, str, int]] = None,
         codecarbon_config: Optional[dict] = None,
         n_jobs_data: int = 1,
+        inner_cv=None,
     ):
+        _validate_inner_cv(inner_cv)
         self.random_state = random_state
         self.n_jobs = n_jobs
         self.error_score = error_score
@@ -685,6 +812,7 @@ class BaseEvaluation(ABC):
         self.verbose = verbose
         self.emissions = Emissions(codecarbon_config=codecarbon_config)
         self.n_jobs_data = n_jobs_data
+        self.inner_cv = inner_cv
 
         # Copy, because columns are added below and the list belongs to the caller.
         self.additional_columns = list(additional_columns or [])
@@ -781,17 +909,20 @@ class BaseEvaluation(ABC):
             else None
         )
         filters = getattr(self.paradigm, "filters", None)
+        excluded = {
+            "hdf5_path",
+            "save_model",
+            "codecarbon_config",
+            "suffix",
+            "param_grid",
+            "inner_groups",
+        }
+        if self.inner_cv is None or not param_grid:
+            excluded.add("inner_cv")
         config = {
             k: v
             for k, v in self._build_eval_config(param_grid).items()
-            if k
-            not in {
-                "hdf5_path",
-                "save_model",
-                "codecarbon_config",
-                "suffix",
-                "param_grid",
-            }
+            if k not in excluded
         }
         scoring = config["scoring"]
         if isinstance(scoring, dict):
@@ -935,7 +1066,7 @@ class BaseEvaluation(ABC):
             res["score"] = self.error_score
             return res
 
-    def _fit_cv(self, model, X_train, y_train, tracker=None):
+    def _fit_cv(self, model, X_train, y_train, tracker=None, groups=None):
         """Fit a model for a CV fold with optional CodeCarbon tracking."""
         task_name = None
         emissions = math.nan
@@ -943,7 +1074,10 @@ class BaseEvaluation(ABC):
             task_name = str(uuid4())
             tracker.start_task(task_name)
         t_start = perf_counter()
-        model.fit(X_train, y_train)
+        if groups is not None:
+            model.fit(X_train, y_train, groups=groups)
+        else:
+            model.fit(X_train, y_train)
         duration = perf_counter() - t_start
         if tracker is not None:
             emissions_data = tracker.stop_task()
@@ -1021,6 +1155,12 @@ class BaseEvaluation(ABC):
         """
         return None
 
+    def _inner_groups_spec(self):
+        """Return the grouping specification for a group-aware ``inner_cv``."""
+        if self.groups is not None:
+            return self.groups
+        return self._default_inner_groups
+
     def _build_eval_config(self, param_grid):
         """Build evaluation-wide config dict shared across all fold tasks."""
         return {
@@ -1044,6 +1184,8 @@ class BaseEvaluation(ABC):
             "score_per_subject": self._score_per_subject,
             "trialwise": getattr(self, "trialwise", False),
             "param_grid": None,  # overridden per-task below if needed
+            "inner_cv": self.inner_cv,
+            "inner_groups": self._inner_groups_spec(),
         }
 
     def _preview_splits(self, splitter, y, metadata):
@@ -1563,6 +1705,8 @@ class BaseEvaluation(ABC):
         for _, pipeline in pipelines.items():
             if not (isinstance(pipeline, BaseEstimator)):
                 raise (ValueError("pipelines must only contains Pipelines instance"))
+
+        _validate_postprocess_pipeline(postprocess_pipeline)
 
         self._set_score_context(param_grid)
         # Try flattened parallel approach first
