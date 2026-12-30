@@ -164,6 +164,8 @@ def verbose(function):
                 verbose_val = args[verbose_idx]
             else:
                 verbose_val = verbose_default
+        else:
+            verbose_val = verbose_default
 
         # Check self.verbose
         if verbose_val is None and len(args) > 0:
@@ -399,6 +401,9 @@ def depreciated_alias(name, expire_version):
     Not working on methods."""
 
     def factory(func):
+        if not (inspect.isclass(func) or inspect.isfunction(func)):
+            raise ValueError("Can only decorate functions and classes")
+
         warn_msg = (
             f"{name} has been renamed to {func.__name__}. "
             f"{name} will be removed in version {expire_version}."
@@ -417,7 +422,7 @@ def depreciated_alias(name, expire_version):
                 func.__init__(self, *args, **kwargs)
 
             namespace[name] = type(name, (func,), dict(func.__dict__, __init__=__init__))
-        elif inspect.isfunction(func):
+        else:
 
             def depreciated_func(*args, **kwargs):
                 log.warning(warn_msg)
@@ -425,8 +430,6 @@ def depreciated_alias(name, expire_version):
 
             depreciated_func.__name__ = name
             namespace[name] = depreciated_func
-        else:
-            raise ValueError("Can only decorate functions and classes")
         func.__doc__ = update_docstring_list(func.__doc__ or "", "Notes", note_msg)
         aliases_list.append((name, func.__name__, expire_version))
         return func

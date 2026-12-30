@@ -60,17 +60,17 @@ def create_pipeline_from_config(config):
         mod = __import__(component["from"], fromlist=[component["name"]])
         # create the instance
         if "parameters" in component.keys():
-            params = component["parameters"]
-            if "optimizer" in component["parameters"].keys():
-                for optm in component["parameters"]["optimizer"]:
+            params = dict(component["parameters"])
+            if "optimizer" in params:
+                for optm in params["optimizer"]:
                     mod_optm = __import__(name=optm["from"], fromlist=[optm["name"]])
                     params_optm = optm["parameters"]
                     instance = getattr(mod_optm, optm["name"])(**params_optm)
-                    component["parameters"]["optimizer"] = instance
+                    params["optimizer"] = instance
 
-            if "callbacks" in component["parameters"].keys():
+            if "callbacks" in params:
                 cb = []
-                for callbacks in component["parameters"]["callbacks"]:
+                for callbacks in params["callbacks"]:
                     mod_callbacks = __import__(
                         name=callbacks["from"], fromlist=[callbacks["name"]]
                     )
@@ -79,7 +79,7 @@ def create_pipeline_from_config(config):
                         **params_callbacks
                     )
                     cb.append(instance)
-                component["parameters"]["callbacks"] = cb
+                params["callbacks"] = cb
 
         else:
             params = {}

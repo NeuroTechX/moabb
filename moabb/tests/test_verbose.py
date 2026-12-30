@@ -73,3 +73,14 @@ def test_auto_selected_datasets_filtered_quietly(caplog):
 
     filtered = [r for r in caplog.records if "not compatible with" in r.getMessage()]
     assert filtered and all(r.levelno == logging.INFO for r in filtered)
+
+
+def test_verbose_decorator_without_verbose_parameter():
+    """@verbose works on functions that do not declare a verbose parameter."""
+    from moabb.utils import verbose
+
+    @verbose
+    def _add(a, b):
+        return a + b
+
+    assert _add(2, 3) == 5
