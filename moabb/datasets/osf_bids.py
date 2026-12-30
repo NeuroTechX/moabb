@@ -24,6 +24,7 @@ log = logging.getLogger(__name__)
 
 _OSF_API_BASE = "https://api.osf.io/v2"
 _OSF_API_HOST = "api.osf.io"
+_OSF_HOST_RE = re.compile(r"^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)*osf\.io$")
 _OSF_HOSTS = frozenset({"osf.io", "www.osf.io"})
 _OSF_PROJECT_ID_RE = re.compile(r"^[A-Za-z0-9]+$")
 _STORAGE_PROVIDER_RE = re.compile(r"^[A-Za-z0-9_-]+$")
@@ -146,19 +147,38 @@ def _normalize_root_path(root_path: str) -> tuple[str, ...]:
 
 def _validate_osf_url(url: Any, *, api_only: bool = False) -> str:
     """Validate that a remote OSF URL uses HTTPS and an allowed OSF host."""
-    if not isinstance(url, str) or not url or url != url.strip():
+    if (
+        not isinstance(url, str)
+        or not url
+        or "\\" in url
+        or any(ch.isspace() or ord(ch) < 32 or ord(ch) == 127 for ch in url)
+    ):
         raise ValueError(f"Invalid remote OSF URL: {url!r}.")
     parsed = urlparse(url)
+    try:
+        port = parsed.port
+    except ValueError as exc:
+        raise ValueError(f"Unsafe remote OSF URL {url!r}: invalid port.") from exc
     host = (parsed.hostname or "").lower()
-    if parsed.scheme != "https" or not host:
-        raise ValueError(f"Unsafe remote OSF URL {url!r}: expected an https URL.")
+    if (
+        parsed.scheme != "https"
+        or not host
+        or parsed.username is not None
+        or parsed.password is not None
+        or port not in (None, 443)
+        or parsed.netloc.lower() not in (host, f"{host}:443")
+    ):
+        raise ValueError(
+            f"Unsafe remote OSF URL {url!r}: expected an https OSF URL without "
+            "userinfo or non-443 port."
+        )
     if api_only:
         if host != _OSF_API_HOST:
             raise ValueError(
                 f"Unsafe OSF API URL {url!r}: expected host {_OSF_API_HOST!r}."
             )
     else:
-        if host != "osf.io" and not host.endswith(".osf.io"):
+        if not _OSF_HOST_RE.fullmatch(host):
             raise ValueError(
                 f"Unsafe OSF download URL {url!r}: expected host on 'osf.io'."
             )
