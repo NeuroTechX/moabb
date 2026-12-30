@@ -2094,3 +2094,102 @@ def test_mixed_all_dropped_and_valid_runs_succeed(paradigm, kwargs):
     X, y, meta = paradigm.get_data(ds, subjects=[1], **kwargs)
     assert len(X) == len(y) == len(meta) == 5
     assert set(meta["run"]) == {"1"}
+
+
+@pytest.mark.parametrize(
+    "paradigm,n_bands",
+    [(MotorImagery(), 1), (FilterBankMotorImagery(filters=[[8, 12], [12, 16]]), 2)],
+)
+def test_return_epochs_no_concatenate_and_cache(tmp_path, paradigm, n_bands):
+    """concatenate=False returns per-run BaseEpochs and preserves preload=False on cache."""
+    from moabb.datasets.base import CacheConfig
+
+    ds = FakeDataset(paradigm="imagery", n_sessions=1, n_runs=2, n_events=6, seed=42)
+    kw = {"subjects": [1], "return_epochs": True}
+    save_cfg = CacheConfig(save_epochs=True, use=True, path=tmp_path)
+    read_cfg = CacheConfig(use=True, path=tmp_path)
+    _, y0, m0 = paradigm.get_data(ds, concatenate=False, cache_config=save_cfg, **kw)
+    eps, y, meta = paradigm.get_data(ds, concatenate=False, cache_config=read_cfg, **kw)
+    assert isinstance(eps, list) and len(eps) == 2
+    np.testing.assert_array_equal(y, y0)
+    pd.testing.assert_frame_equal(meta, m0)
+    if n_bands == 1:
+        assert all(isinstance(e, BaseEpochs) and not e.preload for e in eps)
+        cat, yc, mc = paradigm.get_data(ds, concatenate=True, cache_config=read_cfg, **kw)
+        assert isinstance(cat, BaseEpochs) and cat.preload
+        np.testing.assert_array_equal(y, yc)
+        pd.testing.assert_frame_equal(meta, mc)
+        pd.testing.assert_frame_equal(
+            pd.concat([e.metadata for e in eps], ignore_index=True), meta
+        )
+        np.testing.assert_allclose(
+            np.concatenate([e.get_data() for e in eps]), cat.get_data()
+        )
+    else:
+        with pytest.raises(ValueError, match="several filters"):
+            paradigm.get_data(ds, concatenate=True, **kw)
+        assert all(
+            len(r) == n_bands
+            and all(isinstance(e, BaseEpochs) and not e.preload for e in r)
+            for r in eps
+        )
+        X_arr, _, _ = paradigm.get_data(ds, subjects=[1], return_epochs=False)
+        for b in range(n_bands):
+            pd.testing.assert_frame_equal(
+                pd.concat([r[b].metadata for r in eps], ignore_index=True), meta
+            )
+            data = np.concatenate([r[b].get_data() for r in eps])
+            np.testing.assert_allclose(data * ds.unit_factor, X_arr[..., b], rtol=1e-5)
+
+
+@pytest.mark.parametrize(
+    "re,rr,match",
+    [
+        (False, False, "only supported when return_epochs=True"),
+        (False, True, "only supported when return_epochs=True"),
+        (True, True, "Select only return_epochs or return_raws"),
+    ],
+)
+def test_return_epochs_no_concatenate_invalid_arguments(re, rr, match):
+    """concatenate=False requires return_epochs=True and return_raws=False."""
+    ds = FakeDataset(paradigm="imagery", n_sessions=1, n_runs=1, n_events=6, seed=42)
+    with pytest.raises(ValueError, match=match):
+        MotorImagery().get_data(
+            ds, [1], return_epochs=re, return_raws=rr, concatenate=False
+        )
+
+
+def test_return_epochs_no_concatenate_heterogeneous_and_resampled_cache(tmp_path):
+    """concatenate=False allows heterogeneous recordings and skips cropping cached epochs."""
+    from moabb.datasets.base import CacheConfig
+
+    eps, y, meta = LeftRightImagery().get_data(
+        _two_systems(), return_epochs=True, concatenate=False
+    )
+    assert len(eps) == 4 and sum(len(ep) for ep in eps) == len(y) == len(meta)
+    assert {len(ep.ch_names) for ep in eps} == {3, 4}
+    assert {ep.info["sfreq"] for ep in eps} == {128.0, 256.0}
+
+    ds = FakeDataset(
+        ["left_hand", "right_hand"],
+        n_subjects=2,
+        n_sessions=1,
+        n_runs=1,
+        n_events=6,
+        duration=60,
+        paradigm="imagery",
+        seed=7,
+        code="MixedRateCacheTest",
+    )
+    orig = ds._get_single_subject_data
+    ds._get_single_subject_data = lambda s: setattr(
+        ds, "sfreq", 250 if s == 1 else 256
+    ) or orig(s)
+    kw = {"subjects": [1, 2], "return_epochs": True, "concatenate": False}
+    p = LeftRightImagery(resample=128)
+    p.get_data(
+        ds, cache_config=CacheConfig(save_epochs=True, use=True, path=tmp_path), **kw
+    )
+    cached, _, _ = p.get_data(ds, cache_config=CacheConfig(use=True, path=tmp_path), **kw)
+    assert len(cached) == 2 and all(not ep.preload for ep in cached)
+    assert [len(ep.times) for ep in cached] == [385, 384]
