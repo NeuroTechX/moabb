@@ -79,6 +79,9 @@ class Kalunga2016(BaseDataset):
 
     nemar_id = "nm000123"
     nemar_use_bids = True
+    # NEMAR v1.x still holds the duplicate run and 1000x amplitudes. Until v2.0.0
+    # is published there, "auto" falls back to Zenodo and "nemar" raises.
+    nemar_bids_filters = {"tag": "v2.0.0"}
     _nemar_dataset_code = "Kalunga2016"
     _RUNS = {
         1: (1, 2),
