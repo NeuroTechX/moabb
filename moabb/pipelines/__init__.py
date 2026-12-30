@@ -28,6 +28,8 @@ _LAZY_IMPORTS = {
     "FilterBank": ".utils",
     "create_pipeline_from_config": ".utils",
     "get_benchmark_pipelines": ".utils",
+    "AdaptiveThresholdReject": "moabb.datasets.preprocessing",
+    "adaptive_threshold_reject": "moabb.datasets.preprocessing",
 }
 
 __all__ = list(_LAZY_IMPORTS)
