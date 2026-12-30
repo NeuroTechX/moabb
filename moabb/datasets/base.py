@@ -33,6 +33,7 @@ from moabb.datasets.bids_interface import (
 )
 from moabb.datasets.download import (
     NemarDownloadError,
+    _is_nemar_selection_error,
     _merge_bids_filter,
     _normalize_bids_entity_values,
     active_sourcedata_store,
@@ -1646,9 +1647,9 @@ class BaseDataset(metaclass=MetaclassDataset):
         lazy_bids_requested = sessions is not None or runs is not None
         if lazy_bids_requested:
             if sessions is not None:
-                _normalize_bids_entity_values(sessions, "ses", name="sessions")
+                sessions = _normalize_bids_entity_values(sessions, "ses", name="sessions")
             if runs is not None:
-                _normalize_bids_entity_values(runs, "run", name="runs")
+                runs = _normalize_bids_entity_values(runs, "run", name="runs")
             if provider == "upstream":
                 raise ValueError(
                     "Session/run-level lazy download is not supported when "
@@ -1702,14 +1703,21 @@ class BaseDataset(metaclass=MetaclassDataset):
                             verbose=verbose,
                         )
                 except NemarDownloadError as exc:
-                    if provider == "nemar":
+                    if provider == "nemar" or (
+                        lazy_bids_requested and _is_nemar_selection_error(exc)
+                    ):
                         raise
                     failed_subjects.append(subject)
+                    filter_note = (
+                        " (session/run filters are not applied on upstream fallback)"
+                        if lazy_bids_requested
+                        else ""
+                    )
                     warnings.warn(
                         f"Could not download {self.code} subject {subject!r} "
                         f"{'BIDS' if use_bids else 'sourcedata'} from "
                         f"NEMAR ({self.nemar_id}); falling back to the dataset "
-                        f"data_path downloader for it. Original error: {exc}",
+                        f"data_path downloader for it{filter_note}. Original error: {exc}",
                         RuntimeWarning,
                         stacklevel=2,
                     )
@@ -2480,8 +2488,11 @@ class BaseDataset(metaclass=MetaclassDataset):
             )
         filters = dict(self.nemar_bids_filters or {})
         if subjects is not None:
-            if isinstance(subjects, bool):
-                raise TypeError("subjects must be a subject id or iterable, not bool.")
+            if isinstance(subjects, (bool, bytes, bytearray)):
+                raise TypeError(
+                    f"subjects must be a subject id or iterable, "
+                    f"got {type(subjects).__name__}."
+                )
             if isinstance(subjects, (str, int, np.integer)):
                 raw_subjects = [subjects]
             elif isinstance(subjects, Iterable):
@@ -2495,6 +2506,11 @@ class BaseDataset(metaclass=MetaclassDataset):
                 raise ValueError("subjects must not be empty.")
             mapped = []
             for subj in raw_subjects:
+                if isinstance(subj, (bool, bytes, bytearray)):
+                    raise TypeError(
+                        f"subjects entries must be int or str, "
+                        f"got {type(subj).__name__}: {subj!r}."
+                    )
                 label = self._nemar_subject(subj)
                 mapped.append(str(subj) if label is None else label)
             filters["subject"] = _merge_bids_filter(

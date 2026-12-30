@@ -449,24 +449,79 @@ class PhysionetMI(BaseDataset):
         update_path=None,
         accept=False,
         verbose=None,
+        sessions=None,
+        runs=None,
     ):
         """Download recordings for the selected subjects from NEMAR or PhysioNet."""
-        runs = [1, 2] + self.hand_runs + self.feet_runs
         subjects = self.subject_list if subject_list is None else subject_list
-        for subject in subjects:
-            if get_download_provider() != "upstream":
-                root = self._mirror_root(
-                    subject, runs, path=path, force_update=force_update, verbose=verbose
+        if sessions is None and runs is None:
+            default_runs = [1, 2] + self.hand_runs + self.feet_runs
+            for subject in subjects:
+                if get_download_provider() != "upstream":
+                    root = self._mirror_root(
+                        subject,
+                        default_runs,
+                        path=path,
+                        force_update=force_update,
+                        verbose=verbose,
+                    )
+                    if root is not None:
+                        continue
+                self.data_path(
+                    subject,
+                    path=path,
+                    force_update=force_update,
+                    update_path=update_path,
+                    verbose=verbose,
                 )
-                if root is not None:
-                    continue
-            self.data_path(
-                subject,
-                path=path,
-                force_update=force_update,
-                update_path=update_path,
-                verbose=verbose,
+            return
+
+        if sessions is not None:
+            sessions = dl._normalize_bids_entity_values(sessions, "ses", name="sessions")
+        if runs is not None:
+            runs = dl._normalize_bids_entity_values(runs, "run", name="runs")
+        provider = get_download_provider()
+        if provider == "upstream":
+            raise ValueError(
+                "Session/run-level lazy download is not supported when "
+                "download provider is 'upstream'."
             )
+        extra_kwargs = {}
+        if sessions is not None:
+            extra_kwargs["session"] = sessions
+        if runs is not None:
+            extra_kwargs["run"] = runs
+        for subject in subjects:
+            try:
+                nemar_dl(
+                    self.nemar_id,
+                    self.code,
+                    path=path,
+                    force_update=force_update,
+                    subject=self._nemar_subject(subject),
+                    verbose=verbose,
+                    scope="raw",
+                    datatype="eeg",
+                    **extra_kwargs,
+                )
+            except dl.NemarDownloadError as exc:
+                if provider == "nemar" or dl._is_nemar_selection_error(exc):
+                    raise
+                warnings.warn(
+                    f"Could not fetch {self.code} subject {subject} from NEMAR "
+                    f"({self.nemar_id}); downloading from PhysioNet instead "
+                    "(session/run filters are not applied on upstream fallback). "
+                    f"Original error: {exc}",
+                    RuntimeWarning,
+                    stacklevel=2,
+                )
+                self.data_path(
+                    subject,
+                    path=path,
+                    force_update=force_update,
+                    update_path=update_path,
+                    verbose=verbose,
+                )
 
     def _load_one_run(self, subject, run, preload=True, mirror_root=_UNSET):
         if mirror_root is _UNSET:

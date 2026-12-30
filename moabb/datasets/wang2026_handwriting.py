@@ -13,7 +13,7 @@ import pandas as pd
 from mne.channels import get_builtin_montages, make_standard_montage
 
 from .base import BaseBIDSDataset
-from .download import data_dl, get_dataset_path
+from .download import _normalize_bids_entity_values, data_dl, get_dataset_path
 from .metadata.schema import (
     AcquisitionMetadata,
     BCIApplicationMetadata,
@@ -491,8 +491,19 @@ class Wang2026Handwriting(BaseBIDSDataset):
         update_path=None,
         accept=False,
         verbose=None,
+        sessions=None,
+        runs=None,
     ):
         """Download the BIDS trees of the requested subjects."""
+        if sessions is not None or runs is not None:
+            if sessions is not None:
+                _normalize_bids_entity_values(sessions, "ses", name="sessions")
+            if runs is not None:
+                _normalize_bids_entity_values(runs, "run", name="runs")
+            raise ValueError(
+                f"{self.code} declares no nemar_id; session/run-level lazy "
+                "download requires a NEMAR BIDS dataset."
+            )
         for subject in self.subject_list if subject_list is None else subject_list:
             self.data_path(subject, path, force_update, update_path, verbose)
 

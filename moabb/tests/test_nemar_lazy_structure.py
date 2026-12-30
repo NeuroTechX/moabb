@@ -5,13 +5,19 @@ from types import SimpleNamespace
 
 import pytest
 
+from moabb.datasets import Zhou2016
 from moabb.datasets import base as base_module
 from moabb.datasets import download as dl
 from moabb.datasets.base import BaseBIDSDataset
 from moabb.datasets.braininvaders import BI2012, Cattan2019_VR
 from moabb.datasets.erpcore2021 import ErpCore2021_P3
 from moabb.datasets.fake import FakeDataset
-from moabb.datasets.Zhou2016 import Zhou2016
+from moabb.datasets.ma2022 import Ma2022
+from moabb.datasets.nieto2022 import Nieto2022
+from moabb.datasets.peters2026 import Peters2026
+from moabb.datasets.physionet_mi import PhysionetMI
+from moabb.datasets.sosulski2019 import Sosulski2019
+from moabb.datasets.wang2026_handwriting import Wang2026Handwriting
 
 
 @dataclass(frozen=True)
@@ -474,10 +480,294 @@ def test_download_lazy_fallback_policy(tmp_path, monkeypatch):
     )
 
     monkeypatch.setattr(base_module, "get_download_provider", lambda: "auto")
-    with pytest.warns(RuntimeWarning, match="falling back"):
+    with pytest.warns(RuntimeWarning, match="session/run filters are not applied"):
         ds.download(subject_list=[1], path=tmp_path, sessions="01", runs="1")
     assert fallback_subjects == [1]
 
     monkeypatch.setattr(base_module, "get_download_provider", lambda: "nemar")
     with pytest.raises(dl.NemarDownloadError):
         ds.download(subject_list=[1], path=tmp_path, sessions="01", runs="1")
+
+
+# ---------------------------------------------------------------------------
+# Regression tests for review blockers & edge cases
+# ---------------------------------------------------------------------------
+
+
+def test_download_accepts_generator_sessions_and_runs(tmp_path, monkeypatch):
+    """Single-use generators for sessions/runs are materialized, not exhausted (Blocker 1)."""
+    calls = []
+    monkeypatch.setattr(dl.nemar, "download", lambda **kw: calls.append(kw))
+    monkeypatch.setattr(base_module, "get_download_provider", lambda: "auto")
+    monkeypatch.setattr(
+        "moabb.datasets._openneuro_mirror.get_download_provider", lambda: "auto"
+    )
+
+    ds = FakeDataset(n_subjects=2, n_sessions=2, n_runs=2)
+    ds.nemar_id = "nm000120"
+    ds.nemar_use_bids = True
+
+    ds.download(
+        subject_list=[1, 2],
+        path=tmp_path,
+        sessions=(s for s in ["ses-01", "02"]),
+        runs=(r for r in [1, "run-2"]),
+    )
+    assert len(calls) == 2
+    assert all(c["session"] == ["01", "02"] and c["run"] == ["1", "2"] for c in calls)
+
+    calls.clear()
+    Zhou2016().download(
+        subject_list=[1, 2],
+        path=tmp_path,
+        sessions=(s for s in ["ses-0"]),
+        runs=(r for r in [0, 1]),
+    )
+    assert len(calls) == 2
+    assert all(c["session"] == ["0"] and c["run"] == ["0", "1"] for c in calls)
+
+
+def test_selection_error_never_falls_back_on_lazy_download(tmp_path, monkeypatch):
+    """Mistyped session/run causing SelectionError raises instead of full fallback (Blocker 2)."""
+    nemar_calls = []
+    fallback_calls = []
+
+    def _no_match(**kw):
+        nemar_calls.append(kw)
+        raise dl.SelectionError("no files matched")
+
+    monkeypatch.setattr(dl.nemar, "download", _no_match)
+    monkeypatch.setattr(base_module, "get_download_provider", lambda: "auto")
+    monkeypatch.setattr(
+        "moabb.datasets._openneuro_mirror.get_download_provider", lambda: "auto"
+    )
+    monkeypatch.setattr(
+        "moabb.datasets.erpcore2021.get_download_provider", lambda: "auto"
+    )
+    monkeypatch.setattr(
+        "moabb.datasets.physionet_mi.get_download_provider", lambda: "auto"
+    )
+
+    # 1. BaseDataset with nemar_use_bids=True
+    ds = FakeDataset(n_subjects=1)
+    ds.nemar_id = "nm000120"
+    ds.nemar_use_bids = True
+    monkeypatch.setattr(ds, "data_path", lambda *a, **k: fallback_calls.append("base"))
+    with pytest.raises(dl.NemarSelectionError):
+        ds.download(subject_list=[1], path=tmp_path, sessions="nonexistent")
+    assert fallback_calls == []
+
+    # 2. OpenNeuroMirrorMixin (Zhou2016)
+    zhou = Zhou2016()
+    monkeypatch.setattr(zhou, "data_path", lambda *a, **k: fallback_calls.append("zhou"))
+    with pytest.raises(dl.NemarSelectionError):
+        zhou.download(subject_list=[1], path=tmp_path, sessions="nonexistent")
+    assert fallback_calls == []
+
+    # 3. ErpCore2021_P3
+    erp = ErpCore2021_P3()
+    monkeypatch.setattr(
+        erp, "download_by_subject", lambda *a, **k: fallback_calls.append("erp")
+    )
+    with pytest.raises(dl.NemarSelectionError):
+        erp.download(subject_list=[1], path=tmp_path, runs="99")
+    assert fallback_calls == []
+
+    # 4. PhysionetMI
+    pmi = PhysionetMI()
+    monkeypatch.setattr(pmi, "data_path", lambda *a, **k: fallback_calls.append("pmi"))
+    with pytest.raises(dl.NemarSelectionError):
+        pmi.download(subject_list=[1], path=tmp_path, runs="99")
+    assert fallback_calls == []
+
+
+def test_openneuro_mirror_transport_fallback_does_not_call_nemar_twice(
+    tmp_path, monkeypatch
+):
+    """Transport error in OpenNeuroMirrorMixin.download skips _mirror_root on fallback (Blocker 2)."""
+    nemar_calls = []
+    upstream_calls = []
+
+    def _transport_fail(**kw):
+        nemar_calls.append(kw)
+        raise dl.NemarError("network timeout")
+
+    monkeypatch.setattr(dl.nemar, "download", _transport_fail)
+    monkeypatch.setattr(
+        "moabb.datasets._openneuro_mirror.get_download_provider", lambda: "auto"
+    )
+
+    nieto = Nieto2022()
+    monkeypatch.setattr(
+        "moabb.datasets.nieto2022.dl.data_dl",
+        lambda url, *a, **k: upstream_calls.append(url) or str(tmp_path / "f.bdf"),
+    )
+    with pytest.warns(RuntimeWarning, match="session/run filters are not applied"):
+        nieto.download(subject_list=[1], path=tmp_path, sessions="ses-01")
+
+    # Exactly ONE NEMAR attempt (not re-entered inside data_path/_mirror_root!)
+    assert len(nemar_calls) == 1
+    assert len(upstream_calls) == 3  # 3 sessions fetched from upstream OpenNeuro
+
+
+def test_all_overriding_subclasses_support_sessions_and_runs(tmp_path, monkeypatch):
+    """All 6 subclasses overriding download() accept sessions/runs cleanly (Blocker 3)."""
+    calls = []
+    monkeypatch.setattr(dl.nemar, "download", lambda **kw: calls.append(kw))
+    for mod_path in (
+        "moabb.datasets.base.get_download_provider",
+        "moabb.datasets._openneuro_mirror.get_download_provider",
+        "moabb.datasets.ma2022.get_download_provider",
+        "moabb.datasets.erpcore2021.get_download_provider",
+        "moabb.datasets.physionet_mi.get_download_provider",
+    ):
+        monkeypatch.setattr(mod_path, lambda: "auto")
+
+    # 1. Nieto2022
+    Nieto2022().download(subject_list=[1], path=tmp_path, sessions="ses-01", runs=1)
+    assert calls[-1]["dataset"] == "on003626"
+    assert calls[-1]["session"] == "01"
+    assert calls[-1]["run"] == "1"
+
+    # 2. Peters2026
+    calls.clear()
+    peters = Peters2026()
+    orig_peters_filters = dict(peters.nemar_bids_filters)
+    peters.download(subject_list=[1], path=tmp_path, sessions="ses-01", runs="run-1")
+    assert calls[-1]["dataset"] == "on007720"
+    assert calls[-1]["session"] == "01"
+    assert calls[-1]["run"] == "1"
+    assert peters.nemar_bids_filters == orig_peters_filters
+
+    # 3. Ma2022
+    calls.clear()
+    Ma2022().download(subject_list=[1], path=tmp_path, sessions="ses-01", runs=1)
+    assert calls[-1]["dataset"] == "nm000288"
+    assert calls[-1]["session"] == "01"
+    assert calls[-1]["run"] == "1"
+
+    # 4. ErpCore2021_P3 (calls nemar.download for task + subject sidecars)
+    calls.clear()
+    ErpCore2021_P3().download(subject_list=[1], path=tmp_path, sessions="01", runs=1)
+    assert calls[0]["dataset"] == "nm000132"
+    assert calls[0]["task"] == "P3"
+    assert calls[0]["session"] == "01"
+    assert calls[0]["run"] == "1"
+
+    # 5. PhysionetMI
+    calls.clear()
+    PhysionetMI().download(subject_list=[1], path=tmp_path, runs=4)
+    assert calls[-1]["dataset"] == "on004362"
+    assert calls[-1]["subject"] == "001"
+    assert calls[-1]["run"] == "4"
+
+    # 6. Wang2026Handwriting (nemar_id=None) raises clear ValueError
+    with pytest.raises(ValueError, match="declares no nemar_id"):
+        Wang2026Handwriting().download(subject_list=[1], path=tmp_path, sessions="01")
+
+
+def test_get_structure_include_exclude_and_sosulski2019(monkeypatch):
+    """include/exclude globs work, fixing Sosulski2019(load_soa_60=False) (Blocker 4)."""
+    manifest = [
+        _FakeFile("sub-1/ses-0soa60/eeg/sub-1_ses-0soa60_acq-soa60_eeg.vhdr", 100),
+        _FakeFile("sub-1/ses-0soa60/eeg/sub-1_ses-0soa60_acq-soa60_eeg.eeg", 5000),
+        _FakeFile("sub-1/ses-1soa120/eeg/sub-1_ses-1soa120_acq-soa120_eeg.vhdr", 100),
+        _FakeFile("sub-1/ses-1soa120/eeg/sub-1_ses-1soa120_acq-soa120_eeg.eeg", 6000),
+        _FakeFile("sub-2/ses-1soa120/eeg/sub-2_ses-1soa120_acq-soa120_eeg.vhdr", 100),
+        _FakeFile("sub-2/ses-1soa120/eeg/sub-2_ses-1soa120_acq-soa120_eeg.eeg", 7000),
+    ]
+    client = _FakeNEMARClient({"v1.0.0": manifest}, latest="v1.0.0")
+    monkeypatch.setattr(dl.nemar, "NEMARClient", lambda: client)
+
+    ds = Sosulski2019(load_soa_60=False)
+    struct = ds.get_structure()
+    assert struct["sessions"] == ["1soa120"]
+    assert struct["n_recordings"] == 2
+    assert struct["total_size_bytes"] == 100 + 6000 + 100 + 7000
+
+    inc_struct = dl.get_nemar_dataset_structure(
+        "nm000282", filters={"include": "sub-1/**"}, client=client
+    )
+    assert inc_struct["subjects"] == ["1"]
+    assert inc_struct["n_recordings"] == 2
+
+
+def test_get_structure_filter_validation_and_entity_forms():
+    """Unknown keys, bad scope, and entity forms validate cleanly (Blocker 4)."""
+    manifest = [
+        _FakeFile("sub-1/ses-0/eeg/sub-1_ses-0_acq-training_task-p300_eeg.vhdr", 100),
+        _FakeFile("sub-1/ses-0/eeg/sub-1_ses-0_acq-online_task-p300_eeg.vhdr", 200),
+    ]
+    client = _FakeNEMARClient({"v1.0.0": manifest}, latest="v1.0.0")
+
+    with pytest.raises(ValueError, match="Unknown BIDS filter key"):
+        dl.get_nemar_dataset_structure(
+            "nm000260", filters={"sessions": "0"}, client=client
+        )
+
+    with pytest.raises(ValueError, match="Unknown BIDS scope"):
+        dl.get_nemar_dataset_structure(
+            "nm000260", filters={"scope": "bogus"}, client=client
+        )
+
+    # entity as iterable of "key=value" strings works
+    res = dl.get_nemar_dataset_structure(
+        "nm000260", filters={"entity": ["acq=training", "task=p300"]}, client=client
+    )
+    assert res["n_recordings"] == 1
+    assert res["total_size_bytes"] == 100
+
+    # Non-mapping/non-iterable or bare string entity raises TypeError; bad syntax raises ValueError
+    with pytest.raises(TypeError, match="entity filter"):
+        dl.get_nemar_dataset_structure("nm000260", filters={"entity": 123}, client=client)
+    with pytest.raises(TypeError, match="entity filter"):
+        dl.get_nemar_dataset_structure(
+            "nm000260", filters={"entity": "acq=training"}, client=client
+        )
+    with pytest.raises(ValueError, match="key=value"):
+        dl.get_nemar_dataset_structure(
+            "nm000260", filters={"entity": ["badtoken"]}, client=client
+        )
+
+
+def test_fif_gz_and_path_parsing_edge_cases():
+    """.fif.gz recordings, derivatives/README, nested eeg/ subdirs, whitespace prefix (Blockers 5 & Polish)."""
+    manifest = [
+        _FakeFile("derivatives/README", 50),
+        _FakeFile("sub-1/ses-0/eeg/sub-1_ses-0_task-mi_run-1_eeg.fif.gz", 1500),
+        _FakeFile("sub-1/ses-0/eeg/nested/sub-1_ses-0_task-mi_run-2_eeg.vhdr", 250),
+    ]
+    client = _FakeNEMARClient({"v1.0.0": manifest}, latest="v1.0.0")
+
+    # derivatives/README must not treat "README" as a pipeline name
+    parsed_deriv = dl._parse_bids_manifest_path("derivatives/README")
+    assert parsed_deriv["scope"] == "derivatives"
+    assert parsed_deriv["pipeline"] is None
+
+    struct = dl.get_nemar_dataset_structure("nm000999", client=client)
+    assert struct["n_recordings"] == 2
+    assert struct["runs"] == ["1", "2"]
+    assert struct["file_formats"] == [".fif.gz", ".vhdr"]
+    assert struct["total_size_bytes"] == 1750
+
+    # Whitespace after entity prefix is trimmed; blank after prefix raises ValueError
+    assert dl._normalize_bids_entity_values("ses- 01", "ses", name="sessions") == "01"
+    with pytest.raises(ValueError, match="Invalid empty"):
+        dl._normalize_bids_entity_values("ses-   ", "ses", name="sessions")
+
+
+def test_bytes_and_bool_list_validation_rejected(tmp_path):
+    """bytes/bytearray and [bool] are rejected in entity filters and get_structure (Blocker 6)."""
+    with pytest.raises(TypeError, match="got bytes"):
+        dl._normalize_bids_entity_values(b"01", "ses", name="sessions")
+    with pytest.raises(TypeError, match="got bytearray"):
+        dl._normalize_bids_entity_values(bytearray(b"01"), "run", name="runs")
+
+    ds = FakeDataset(n_subjects=2)
+    ds.nemar_id = "nm000139"
+    with pytest.raises(TypeError, match="got bytes"):
+        ds.get_structure(subjects=b"1")
+    with pytest.raises(TypeError, match="got bool"):
+        ds.get_structure(subjects=[True])
+    with pytest.raises(TypeError, match="got bytes"):
+        ds.get_structure(subjects=[b"1"])

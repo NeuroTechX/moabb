@@ -337,6 +337,17 @@ class Nieto2022(OpenNeuroMirrorMixin, BaseDataset):
             ]
         return paths if session is None else paths[0]
 
+    def _fallback_upstream_download(
+        self, subject, path, force_update, update_path, verbose
+    ):
+        self.data_path(
+            subject,
+            path=path,
+            force_update=force_update,
+            update_path=update_path,
+            verbose=verbose,
+        )
+
     def download(
         self,
         subject_list=None,
@@ -345,13 +356,22 @@ class Nieto2022(OpenNeuroMirrorMixin, BaseDataset):
         update_path=None,
         accept=False,
         verbose=None,
+        sessions=None,
+        runs=None,
     ):
-        """Fetch each subject's three session BDFs."""
-        for subject in self.subject_list if subject_list is None else subject_list:
-            self.data_path(
-                subject,
+        """Fetch each subject's three session BDFs (or a lazy session/run subset)."""
+        if sessions is not None or runs is not None:
+            return super().download(
+                subject_list=subject_list,
                 path=path,
                 force_update=force_update,
                 update_path=update_path,
+                accept=accept,
                 verbose=verbose,
+                sessions=sessions,
+                runs=runs,
+            )
+        for subject in self.subject_list if subject_list is None else subject_list:
+            self._fallback_upstream_download(
+                subject, path, force_update, update_path, verbose
             )

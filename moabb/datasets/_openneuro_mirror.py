@@ -4,10 +4,18 @@ Unlike converted deposits, these public mirrors store the loader's input in
 raw BIDS, not sourcedata. Keep native parsing and subject/run selection intact.
 """
 
+import contextvars
 import warnings
 
-from moabb.datasets.download import NemarDownloadError, _normalize_bids_entity_values
+from moabb.datasets.download import (
+    NemarDownloadError,
+    _is_nemar_selection_error,
+    _normalize_bids_entity_values,
+)
 from moabb.utils import get_download_provider
+
+
+_SKIP_MIRROR = contextvars.ContextVar("moabb_skip_openneuro_mirror", default=False)
 
 
 class OpenNeuroMirrorMixin:
@@ -20,6 +28,12 @@ class OpenNeuroMirrorMixin:
     def _prefetch_nemar_sourcedata(self, subjects, verbose=None):
         # data_path/_download_subject fetch the actual raw BIDS input instead.
         return None
+
+    def _fallback_upstream_download(
+        self, subject, path, force_update, update_path, verbose
+    ):
+        """Run the dataset's upstream downloader for one subject."""
+        self.data_path(subject, path, force_update, update_path, verbose)
 
     def download(
         self,
@@ -38,9 +52,9 @@ class OpenNeuroMirrorMixin:
                 self.data_path(subject, path, force_update, update_path, verbose)
             return
         if sessions is not None:
-            _normalize_bids_entity_values(sessions, "ses", name="sessions")
+            sessions = _normalize_bids_entity_values(sessions, "ses", name="sessions")
         if runs is not None:
-            _normalize_bids_entity_values(runs, "run", name="runs")
+            runs = _normalize_bids_entity_values(runs, "run", name="runs")
         provider = get_download_provider()
         if provider == "upstream":
             raise ValueError(
@@ -65,19 +79,28 @@ class OpenNeuroMirrorMixin:
                     subject, path, force_update, update_path, verbose, **extra_kwargs
                 )
             except NemarDownloadError as exc:
-                if provider == "nemar":
+                if provider == "nemar" or _is_nemar_selection_error(exc):
                     raise
                 warnings.warn(
                     f"Could not fetch {self.nemar_id}; using its "
-                    f"{self.upstream_source} source: {exc}",
+                    f"{self.upstream_source} source (session/run filters are "
+                    f"not applied on upstream fallback): {exc}",
                     RuntimeWarning,
                     stacklevel=2,
                 )
-                self.data_path(subject, path, force_update, update_path, verbose)
+                token = _SKIP_MIRROR.set(True)
+                try:
+                    self._fallback_upstream_download(
+                        subject, path, force_update, update_path, verbose
+                    )
+                finally:
+                    _SKIP_MIRROR.reset(token)
 
     def _mirror_root(self, subject, path, force_update, update_path, verbose):
         if subject not in self.subject_list:
             raise ValueError("Invalid subject number")
+        if _SKIP_MIRROR.get():
+            return None
         provider = get_download_provider()
         if provider == "upstream":
             return None

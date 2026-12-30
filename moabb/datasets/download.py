@@ -5,6 +5,7 @@
 
 import contextlib
 import contextvars
+import fnmatch
 import functools
 import glob as glob_module
 import json
@@ -136,6 +137,21 @@ def _store_lookup(url, fname=None):
 
 class NemarDownloadError(RuntimeError):
     """Raised when a NEMAR download cannot be completed."""
+
+
+class NemarSelectionError(NemarDownloadError):
+    """Raised when a NEMAR BIDS filter matches no files in the deposit."""
+
+
+def _is_nemar_selection_error(exc):
+    """Whether ``exc`` represents an unmatched BIDS selection in NEMAR."""
+    if isinstance(exc, NemarSelectionError):
+        return True
+    cause = getattr(exc, "__cause__", None)
+    if cause is None:
+        return False
+    _nemar_mod, _NemarError, SelectionError, _TransportError = _nemar_deps()
+    return isinstance(cause, SelectionError)
 
 
 class DatasetDownloadError(RuntimeError):
@@ -671,17 +687,43 @@ def _incompatible_nemar_description(dd_path, nemar_id):
     return not isinstance(version, str) or not version.strip()
 
 
-_EEG_RECORDING_EXTENSIONS = frozenset({".vhdr", ".edf", ".bdf", ".set", ".fif"})
+_EEG_RECORDING_EXTENSIONS = frozenset(
+    {".vhdr", ".edf", ".bdf", ".set", ".fif", ".fif.gz"}
+)
 _COMPOUND_EXTENSIONS = (".nii.gz", ".tsv.gz", ".fif.gz")
+_BIDS_SCOPES = frozenset({"raw", "derivatives", "sourcedata", "stimuli", "code"})
 _BIDS_ENTITY_KEY_ALIASES = {"subject": "sub", "session": "ses", "acquisition": "acq"}
+_KNOWN_BIDS_FILTER_KEYS = frozenset(
+    {
+        "subject",
+        "sub",
+        "session",
+        "ses",
+        "task",
+        "run",
+        "acquisition",
+        "acq",
+        "datatype",
+        "suffix",
+        "extension",
+        "scope",
+        "pipeline",
+        "entity",
+        "include",
+        "exclude",
+    }
+)
 
 
 def _normalize_bids_entity_values(values, prefix, *, name):
     """Normalize BIDS entity filter value(s) (str, int, or iterable) for NEMAR."""
     if values is None:
         return None
-    if isinstance(values, bool):
-        raise TypeError(f"{name} must be a string, int, or iterable of them, got bool.")
+    if isinstance(values, (bool, bytes, bytearray)):
+        raise TypeError(
+            f"{name} must be a string, int, or iterable of them, "
+            f"got {type(values).__name__}."
+        )
     if isinstance(values, (str, numbers.Integral)):
         raw = [values]
         scalar = True
@@ -704,7 +746,7 @@ def _normalize_bids_entity_values(values, prefix, *, name):
             )
         label = str(item).strip()
         if label.startswith(entity_prefix):
-            label = label[len(entity_prefix) :]
+            label = label[len(entity_prefix) :].strip()
         if not label:
             raise ValueError(f"Invalid empty {name} value: {item!r}.")
         normalized.append(label)
@@ -747,7 +789,7 @@ def _parse_bids_manifest_path(path):
         return None
     if parts[0] in ("derivatives", "sourcedata", "stimuli", "code"):
         scope = parts[0]
-        if scope == "derivatives" and len(parts) >= 2:
+        if scope == "derivatives" and len(parts) > 2:
             pipeline = parts[1]
             semantic_parts = parts[2:]
         else:
@@ -787,13 +829,11 @@ def _parse_bids_manifest_path(path):
                 entities[key] = val
 
     suffix = tokens[-1] if tokens and tokens[-1] else None
-    datatype = (
-        semantic_parts[-2]
-        if len(semantic_parts) >= 2
-        and semantic_parts[0].startswith("sub-")
-        and "-" not in semantic_parts[-2]
-        else None
-    )
+    datatype = None
+    if len(semantic_parts) >= 2 and semantic_parts[0].startswith("sub-"):
+        dt_idx = 2 if semantic_parts[1].startswith("ses-") else 1
+        if dt_idx < len(semantic_parts) - 1 and "-" not in semantic_parts[dt_idx]:
+            datatype = semantic_parts[dt_idx]
     return {
         "scope": scope,
         "pipeline": pipeline,
@@ -804,6 +844,23 @@ def _parse_bids_manifest_path(path):
     }
 
 
+def _glob_matches_path(path, patterns):
+    """Return whether POSIX ``path`` matches any glob pattern in ``patterns``."""
+    name = PurePosixPath(path).name
+    for original in patterns:
+        anchored = original.startswith("/")
+        pattern = original.removeprefix("/")
+        stripped = pattern.rstrip("/")
+        if stripped and (path == stripped or path.startswith(stripped + "/")):
+            return True
+        if "/" not in stripped and not anchored:
+            if fnmatch.fnmatchcase(name, pattern):
+                return True
+        elif fnmatch.fnmatchcase(path, pattern):
+            return True
+    return False
+
+
 def _normalize_bids_structure_filters(filters):
     """Normalize BIDS filters dict for manifest structure inspection."""
     entities = {}
@@ -812,6 +869,8 @@ def _normalize_bids_structure_filters(filters):
     extensions = ()
     scopes = ("raw",)
     pipelines = ()
+    include = ()
+    exclude = ()
 
     if not filters:
         return {
@@ -821,19 +880,33 @@ def _normalize_bids_structure_filters(filters):
             "extensions": extensions,
             "scopes": scopes,
             "pipelines": pipelines,
+            "include": include,
+            "exclude": exclude,
         }
 
     def _as_tuple(val, *, name):
         if val is None:
             return ()
-        if isinstance(val, bool):
-            raise TypeError(f"{name} must be a string or iterable of strings, got bool.")
+        if isinstance(val, (bool, bytes, bytearray)):
+            raise TypeError(
+                f"{name} must be a string or iterable of strings, "
+                f"got {type(val).__name__}."
+            )
         if isinstance(val, str):
             items = [val]
         elif isinstance(val, numbers.Integral):
             items = [str(val)]
         elif isinstance(val, Iterable):
-            items = [str(v) for v in val]
+            raw_items = list(val)
+            for elem in raw_items:
+                if isinstance(elem, (bool, bytes, bytearray)) or not isinstance(
+                    elem, (str, numbers.Integral)
+                ):
+                    raise TypeError(
+                        f"{name} entries must be str or int, "
+                        f"got {type(elem).__name__}: {elem!r}."
+                    )
+            items = [str(v) for v in raw_items]
         else:
             raise TypeError(f"Unsupported filter type for {name}: {type(val).__name__}")
         if not items:
@@ -841,6 +914,11 @@ def _normalize_bids_structure_filters(filters):
         return tuple(items)
 
     for raw_key, raw_value in filters.items():
+        if raw_key not in _KNOWN_BIDS_FILTER_KEYS:
+            raise ValueError(
+                f"Unknown BIDS filter key {raw_key!r}. "
+                f"Supported keys: {', '.join(sorted(_KNOWN_BIDS_FILTER_KEYS))}."
+            )
         if raw_value is None:
             continue
         if raw_key == "entity":
@@ -848,9 +926,40 @@ def _normalize_bids_structure_filters(filters):
                 for ek, ev in raw_value.items():
                     if ev is None:
                         continue
+                    if not isinstance(ek, str) or not ek.strip():
+                        raise ValueError(f"Invalid BIDS entity key: {ek!r}.")
                     nk = _BIDS_ENTITY_KEY_ALIASES.get(ek, ek)
                     norm = _normalize_bids_entity_values(ev, nk, name=ek)
                     entities[nk] = (norm,) if isinstance(norm, str) else tuple(norm)
+            elif isinstance(raw_value, (str, bytes, bytearray, bool)) or not isinstance(
+                raw_value, Iterable
+            ):
+                raise TypeError(
+                    "entity filter must be a mapping or an iterable of "
+                    f"'key=value' strings, got {type(raw_value).__name__}."
+                )
+            else:
+                items = list(raw_value)
+                if not items:
+                    raise ValueError("entity filter must not be empty.")
+                for item in items:
+                    if not isinstance(item, str) or "=" not in item:
+                        raise ValueError(
+                            'BIDS entity filters must use "key=value" syntax, '
+                            f"got {item!r}."
+                        )
+                    ek, ev = item.split("=", 1)
+                    ek = ek.strip()
+                    ev = ev.strip()
+                    if not ek or not ev:
+                        raise ValueError(
+                            'BIDS entity filters must use "key=value" syntax, '
+                            f"got {item!r}."
+                        )
+                    nk = _BIDS_ENTITY_KEY_ALIASES.get(ek, ek)
+                    norm = _normalize_bids_entity_values(ev, nk, name=ek)
+                    val_tuple = (norm,) if isinstance(norm, str) else tuple(norm)
+                    entities[nk] = tuple(dict.fromkeys(entities.get(nk, ()) + val_tuple))
             continue
         if raw_key in (
             "subject",
@@ -876,8 +985,18 @@ def _normalize_bids_structure_filters(filters):
             )
         elif raw_key == "scope":
             scopes = tuple(v.lower() for v in _as_tuple(raw_value, name="scope"))
+            invalid_scopes = sorted(set(scopes) - _BIDS_SCOPES)
+            if invalid_scopes:
+                raise ValueError(
+                    f"Unknown BIDS scope(s): {', '.join(invalid_scopes)}. "
+                    f"Expected one of: {', '.join(sorted(_BIDS_SCOPES))}."
+                )
         elif raw_key == "pipeline":
             pipelines = _as_tuple(raw_value, name="pipeline")
+        elif raw_key == "include":
+            include = _as_tuple(raw_value, name="include")
+        elif raw_key == "exclude":
+            exclude = _as_tuple(raw_value, name="exclude")
     return {
         "entities": entities,
         "datatypes": datatypes,
@@ -885,10 +1004,12 @@ def _normalize_bids_structure_filters(filters):
         "extensions": extensions,
         "scopes": scopes,
         "pipelines": pipelines,
+        "include": include,
+        "exclude": exclude,
     }
 
 
-def _matches_bids_filters(parsed, query):
+def _matches_bids_filters(parsed, query, *, path):
     """Return whether a parsed manifest path satisfies ``query``."""
     if query["scopes"] and parsed["scope"] not in query["scopes"]:
         return False
@@ -903,6 +1024,10 @@ def _matches_bids_filters(parsed, query):
     for key, values in query["entities"].items():
         if parsed["entities"].get(key) not in values:
             return False
+    if query["include"] and not _glob_matches_path(path, query["include"]):
+        return False
+    if query["exclude"] and _glob_matches_path(path, query["exclude"]):
+        return False
     return True
 
 
@@ -972,7 +1097,7 @@ def get_nemar_dataset_structure(nemar_id, *, filters=None, version=None, client=
 
     for entry in manifest.files:
         parsed = _parse_bids_manifest_path(entry.path)
-        if parsed is None or not _matches_bids_filters(parsed, query):
+        if parsed is None or not _matches_bids_filters(parsed, query, path=entry.path):
             continue
         if entry.size is not None:
             total_size_bytes += int(entry.size)
@@ -1106,7 +1231,7 @@ def nemar_dl(
     # nemar-py re-fetch the requested subject. Do not delete ``target_dir``
     # here: it is the shared BIDS root, and ``download()`` calls this once per
     # subject, so removing it would wipe subjects fetched in earlier iterations.
-    nemar_mod, NemarError, _SelectionError, TransportError = _nemar_deps()
+    nemar_mod, NemarError, SelectionError, TransportError = _nemar_deps()
     dd_path = target_dir / "dataset_description.json"
     saved_dd = None
     if not force_update and _incompatible_nemar_description(dd_path, nemar_id):
@@ -1120,6 +1245,10 @@ def nemar_dl(
             trust_existing=not force_update,
             **download_kwargs,
         )
+    except SelectionError as exc:
+        raise NemarSelectionError(
+            f"No matching files in NEMAR dataset {nemar_id}: {exc}"
+        ) from exc
     except (NemarError, TransportError, OSError, ValueError) as exc:
         raise NemarDownloadError(f"Could not download NEMAR dataset {nemar_id}.") from exc
     finally:
