@@ -1112,6 +1112,17 @@ class RawToEpochs(FixedTransformer):
             on_missing="ignore",
             reject_by_annotation=reject_by_annotation,
         )
+        if len(epochs) == 0:
+            reasons = sorted(
+                {
+                    reason
+                    for entry in epochs.drop_log
+                    for reason in entry
+                    if reason and reason != "IGNORED"
+                }
+            )
+            detail = f" ({', '.join(reasons)})" if reasons else ""
+            raise ValueError(f"All epochs were dropped{detail}")
         epochs.reject_by_annotation = self.reject_by_annotation
         return epochs
 
