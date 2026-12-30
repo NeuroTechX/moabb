@@ -2743,37 +2743,55 @@ class BIDSInterfaceRawEDF(BIDSInterfaceBase):
                     )
                     raw.set_annotations(orig_ann)
 
-            # Fix montage: if 'head' frame but missing fiducials (NAS/LPA/RPA),
-            # re-set a standard montage with fiducials so mne_bids doesn't crash.
+            # Fix montage: if 'head' frame is missing any cardinal fiducial
+            # (NAS/LPA/RPA), re-apply the raw's own montage without partial
+            # fiducials so MNE estimates the missing cardinal points while
+            # preserving the original electrode positions verbatim (instead of
+            # replacing them with a standard template or crashing in mne_bids).
             montage = raw.get_montage()
             if montage is not None:
-                FIFF = mne.io.constants.FIFF
-                has_nas = any(
-                    p["kind"] == FIFF.FIFFV_POINT_CARDINAL
-                    and p.get("ident") == FIFF.FIFFV_POINT_NASION
-                    for p in montage.dig or []
+                positions = montage.get_positions()
+                coord_frame = positions.get("coord_frame", "")
+                missing_fid = any(
+                    positions.get(k) is None for k in ("nasion", "lpa", "rpa")
                 )
-                coord_frame = montage.get_positions().get("coord_frame", "")
-                if coord_frame == "head" and not has_nas:
+                if coord_frame == "head" and missing_fid:
                     try:
-                        std = mne.channels.make_standard_montage("colin27_1005")
-                        raw.set_montage(std, on_missing="ignore")
+                        fixed_montage = montage.copy()
+                        fixed_montage.remove_fiducials()
+                        raw.set_montage(fixed_montage, on_missing="ignore")
+                        updated_montage = raw.get_montage()
+                        updated_pos = (
+                            updated_montage.get_positions()
+                            if updated_montage is not None
+                            else {}
+                        )
+                        if any(
+                            updated_pos.get(k) is None for k in ("nasion", "lpa", "rpa")
+                        ):
+                            raise ValueError(
+                                "Could not estimate cardinal fiducials from montage."
+                            )
                     except Exception:
                         log.warning(
-                            "Could not set standard montage, dropping "
-                            "electrode positions."
+                            "Could not estimate fiducials for montage, "
+                            "dropping electrode positions."
                         )
                         raw.set_montage(None)
 
             # mne-bids >= 0.19 serialises ``raw.annotations.extras`` natively
             # into events.tsv (see mne-bids :gh:`1502`), so no post-patch is
-            # needed anymore.
+            # needed anymore.  Do not pass ``montage=raw.get_montage()`` here:
+            # mne_bids already reads ``raw.info['dig']`` when ``montage=None``,
+            # whereas passing a 'head'-frame montage causes mne_bids to strip
+            # and re-add fiducials via ``set_montage``, duplicating cardinal
+            # points and overwriting ``AnatomicalLandmarkCoordinates`` with
+            # sphere-fitted estimates.
             mne_bids.write_raw_bids(
                 raw,
                 bids_path,
                 format=self._format,
                 allow_preload=True,
-                montage=raw.get_montage(),
                 overwrite=True,
                 readme=False,  # MOABB writes its own enriched README below.
                 verbose=self.verbose,

@@ -2745,3 +2745,113 @@ class TestReadmeTopLevelFields:
         meta = _minimal_metadata(data_processed=False)
         readme = _build_readme(_mock_ds(meta))
         assert "Data preprocessed" not in readme
+
+
+@pytest.mark.parametrize(
+    "case",
+    [
+        "standard_colin27",
+        "explicit_fiducials",
+        "missing_all_fids",
+        "missing_nas_only",
+        "missing_lpa_rpa",
+        "nonstandard_names_missing_fids",
+        "all_nan_unrecoverable",
+    ],
+)
+def test_bids_montage_write_read_roundtrip(tmp_path, case):
+    """Preserve real coordinates when fiducials are missing, drop unrecoverable, and round-trip (#867)."""
+    from moabb.datasets.bids_interface import BIDSInterfaceRawEDF
+    from moabb.datasets.fake import FakeDataset
+
+    FIFF = mne.io.constants.FIFF
+    base_pos = {
+        "Fp1": np.array([-0.03, 0.085, 0.01]),
+        "Fp2": np.array([0.03, 0.085, 0.01]),
+        "C3": np.array([-0.07, 0.0, 0.06]),
+        "Cz": np.array([0.0, 0.0, 0.095]),
+        "C4": np.array([0.07, 0.0, 0.06]),
+        "Oz": np.array([0.0, -0.09, 0.01]),
+    }
+    ch_pos = (
+        {f"E{i + 1}": p.copy() for i, p in enumerate(base_pos.values())}
+        if case == "nonstandard_names_missing_fids"
+        else {k: v.copy() for k, v in base_pos.items()}
+    )
+    ch_names = list(ch_pos)
+    raw_in = mne.io.RawArray(
+        np.zeros((len(ch_names), 256)),
+        mne.create_info(ch_names, sfreq=128.0, ch_types="eeg"),
+        verbose=False,
+    )
+    raw_in.set_annotations(mne.Annotations([0.5], [0.5], ["left_hand"]))
+
+    if case == "standard_colin27":
+        montage = mne.channels.make_standard_montage("colin27_1020")
+    elif case == "explicit_fiducials":
+        montage = mne.channels.make_dig_montage(
+            ch_pos=ch_pos,
+            coord_frame="head",
+            nasion=[0.0, 0.095, 0.0],
+            lpa=[-0.08, 0.0, 0.0],
+            rpa=[0.08, 0.0, 0.0],
+        )
+    elif case == "all_nan_unrecoverable":
+        montage = mne.channels.make_dig_montage(
+            ch_pos={ch: [np.nan, np.nan, np.nan] for ch in ch_names}, coord_frame="head"
+        )
+    else:
+        montage = mne.channels.make_dig_montage(ch_pos=ch_pos, coord_frame="head")
+    raw_in.set_montage(montage, on_missing="ignore", verbose=False)
+
+    strip = {
+        "missing_all_fids": lambda p: p["kind"] == FIFF.FIFFV_POINT_CARDINAL,
+        "nonstandard_names_missing_fids": lambda p: (
+            p["kind"] == FIFF.FIFFV_POINT_CARDINAL
+        ),
+        "missing_nas_only": lambda p: (
+            p["kind"] == FIFF.FIFFV_POINT_CARDINAL
+            and p["ident"] == FIFF.FIFFV_POINT_NASION
+        ),
+        "missing_lpa_rpa": lambda p: (
+            p["kind"] == FIFF.FIFFV_POINT_CARDINAL
+            and p["ident"] != FIFF.FIFFV_POINT_NASION
+        ),
+    }.get(case)
+    if strip is not None:
+        with raw_in.info._unlock():
+            raw_in.info["dig"] = [p for p in raw_in.info["dig"] if not strip(p)]
+
+    pos_before = raw_in.get_montage().get_positions()
+    iface = BIDSInterfaceRawEDF(
+        dataset=FakeDataset(n_sessions=1, n_runs=1, n_subjects=1),
+        subject=1,
+        path=tmp_path,
+        verbose="ERROR",
+    )
+    iface._format = "BrainVision"
+    iface.save({"0": {"0": raw_in.copy()}})
+
+    raw_out = iface.load(preload=True)["0"]["0"]
+    assert raw_out.ch_names == ch_names
+    if case == "all_nan_unrecoverable":
+        assert raw_out.get_montage() is None
+        return
+
+    pos_after = raw_out.get_montage().get_positions()
+    assert pos_after["coord_frame"] == "head"
+    expected = pos_before["ch_pos"] if case == "standard_colin27" else ch_pos
+    for ch in ch_names:
+        np.testing.assert_allclose(pos_after["ch_pos"][ch], expected[ch], atol=1e-9)
+
+    if case in ("standard_colin27", "explicit_fiducials"):
+        cs = json.loads(
+            next(iface.root.rglob("*_coordsystem.json")).read_text(encoding="utf-8")
+        )
+        for bk, mk in (("NAS", "nasion"), ("LPA", "lpa"), ("RPA", "rpa")):
+            np.testing.assert_allclose(
+                cs["AnatomicalLandmarkCoordinates"][bk], pos_before[mk], atol=1e-6
+            )
+            np.testing.assert_allclose(
+                cs["FiducialsCoordinates"][bk], pos_before[mk], atol=1e-6
+            )
