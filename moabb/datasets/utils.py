@@ -453,7 +453,9 @@ def stim_channels_with_selected_ids(
         [stim_channel_name], sfreq=raw.info["sfreq"], ch_types=["stim"]
     )
     stim_raw = mne.io.RawArray(stim_channs, stim_info, verbose=False)
-    raw_with_stim = raw.copy().add_channels([stim_raw], force_update_info=True)
+    raw_with_stim = (
+        raw.copy().load_data().add_channels([stim_raw], force_update_info=True)
+    )
 
     return raw_with_stim
 

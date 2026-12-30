@@ -1459,6 +1459,55 @@ class TestBIDSDataset:
                 assert session_data.keys() == {"0"}
                 assert isinstance(session_data["0"], mne.io.BaseRaw)
 
+    @pytest.mark.parametrize("preload", [False, True])
+    def test_bids_defer_loading_until_filter(self, cached_dataset_root, preload):
+        """Reading annotations needs no preload, but the in-place IIR filter does."""
+        from moabb.paradigms import MotorImagery
+
+        dataset = LocalBIDSDataset(
+            cached_dataset_root,
+            events={"fake1": 1, "fake2": 2},
+            interval=[0, 3],
+            paradigm="imagery",
+            read_extra_params={"preload": True} if preload else None,
+        )
+        no_filter = MotorImagery(fmin=None, fmax=None).make_process_pipelines(
+            dataset, return_raws=True
+        )[0]
+        runs = dataset.get_data(subjects=["1"], process_pipeline=no_filter)["1"]
+        for session in runs.values():
+            for raw in session.values():
+                assert raw.preload == preload
+        raw = runs["0"]["0"]
+        assert len(raw.annotations)
+        expected = raw.copy().load_data().filter(8, 32, method="iir", picks="data")
+
+        pipeline = MotorImagery(fmin=8, fmax=32).make_process_pipelines(
+            dataset, return_raws=True
+        )[0]
+        data = dataset.get_data(subjects=["1"], process_pipeline=pipeline)
+        filtered = data["1"]["0"]["0"]
+        np.testing.assert_allclose(filtered.get_data(), expected.get_data())
+        np.testing.assert_array_equal(filtered.annotations.onset, raw.annotations.onset)
+
+    def test_bids_add_stim_channel_to_lazy_raw(self, cached_dataset_root):
+        """BIDS loaders that append a stim channel need writable samples on the copy."""
+        from moabb.datasets.utils import stim_channels_with_selected_ids
+
+        dataset = LocalBIDSDataset(
+            cached_dataset_root,
+            events={"fake1": 1, "fake2": 2},
+            interval=[0, 3],
+            paradigm="imagery",
+        )
+        raw = dataset.get_data(subjects=["1"])["1"]["0"]["0"]
+        expected, _ = mne.events_from_annotations(raw, event_id=dataset.event_id)
+        with_stim = stim_channels_with_selected_ids(raw, dataset.event_id)
+        np.testing.assert_array_equal(
+            mne.find_events(with_stim, shortest_event=1), expected
+        )
+        assert not raw.preload
+
     @pytest.mark.filterwarnings(
         "ignore:Converting data files to BrainVision.*:RuntimeWarning"
     )
