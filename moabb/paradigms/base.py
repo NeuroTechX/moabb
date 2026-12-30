@@ -478,6 +478,7 @@ class BaseProcessing(metaclass=MoabbMetaClass):
         process_pipelines=None,
         additional_metadata: Literal["all"] | list[str] = None,
         n_jobs=1,
+        concatenate: bool = True,
     ):
         """
         Return the data for a list of subject.
@@ -532,6 +533,17 @@ class BaseProcessing(metaclass=MoabbMetaClass):
             preprocessing the data. Default ``1`` (sequential). Per-subject
             processing is independent, so this gives a near-linear speedup for
             datasets with many subjects, with identical numerical results.
+        concatenate: bool
+            If ``True`` (default), concatenate epochs across runs, sessions,
+            and subjects into a single :class:`mne.Epochs` object when
+            ``return_epochs=True``. If ``False``, return a list of per-run
+            :class:`mne.BaseEpochs` objects without calling
+            :func:`mne.concatenate_epochs` (or a list of per-filterbank lists
+            when ``len(self.filters) > 1``, matching ``return_raws=True``).
+            This preserves ``preload=False`` on epochs loaded from disk cache,
+            while ``labels`` and ``metadata`` remain concatenated across runs
+            in matching order. Only supported when ``return_epochs=True``;
+            raises :class:`ValueError` otherwise.
 
         Returns
         -------
@@ -545,8 +557,13 @@ class BaseProcessing(metaclass=MoabbMetaClass):
             have different channels or numbers of samples, in which case
             it is an object array of shape ``(n_trials,)`` holding one
             ``(n_channels, n_times)`` array per trial.
-            If return_epochs=True, this is :class:`mne.Epochs` in volts,
-            with no such scaling. If return_raws=True, this holds the
+            If ``return_epochs=True`` and ``concatenate=True``, this is a single
+            :class:`mne.Epochs` in volts, with no such scaling. If
+            ``return_epochs=True`` and ``concatenate=False``, this is a list of
+            per-run :class:`mne.BaseEpochs` objects (or a list of per-filter
+            lists of :class:`mne.BaseEpochs` when ``len(self.filters) > 1``),
+            keeping ``preload=False`` for epochs read from disk cache.
+            If return_raws=True, this holds the
             :class:`mne.io.BaseRaw` objects in volts. Do not compare
             values across these return types without converting units.
         labels: :class:`numpy.ndarray`
@@ -569,6 +586,11 @@ class BaseProcessing(metaclass=MoabbMetaClass):
                     f"arguments {return_epochs=} and {return_raws=}."
                 )
 
+        if not concatenate and not return_epochs:
+            raise ValueError(
+                "concatenate=False is only supported when return_epochs=True."
+            )
+
         if not self.is_valid(dataset):
             message = f"Dataset {dataset.code} is not valid for paradigm"
             raise AssertionError(message)
@@ -576,11 +598,20 @@ class BaseProcessing(metaclass=MoabbMetaClass):
         if subjects is None:
             subjects = dataset.subject_list
 
-        if return_epochs and len(self.filters) > 1:
+        if (
+            return_epochs
+            and concatenate
+            and (
+                len(self.filters) > 1
+                if process_pipelines is None
+                else len(process_pipelines) > 1
+            )
+        ):
             raise ValueError(
-                "return_epochs=True is not supported with several filters: the "
-                "concatenated epochs would not match the labels. Use "
-                "return_epochs=False to get one array with a filter axis."
+                "return_epochs=True with concatenate=True is not supported with "
+                "several filters: the concatenated epochs would not match the "
+                "labels. Use return_epochs=False to get one array with a filter "
+                "axis, or concatenate=False to get a list of Epochs per run."
             )
 
         default_pipelines = process_pipelines is None
@@ -780,12 +811,7 @@ class BaseProcessing(metaclass=MoabbMetaClass):
                         if n == 0:
                             continue
                         lbs = labels_pipeline.transform(proc[0])
-                        if len(self.filters) == 1:
-                            x = proc[0]
-                        else:
-                            for p in proc:
-                                p.set_annotations(None)
-                            x = mne.concatenate_epochs(proc)
+                        x = proc[0] if len(proc) == 1 else proc
 
                     elif return_raws:
                         assert all(len(proc[0]) == len(p) for p in proc[1:])
@@ -846,14 +872,11 @@ class BaseProcessing(metaclass=MoabbMetaClass):
                                 metadata[-1] = ext_metadata[0].copy()
 
                         if return_epochs:
-                            x.metadata = (
-                                metadata[-1].copy()
-                                if len(self.filters) == 1
-                                else pd.concat(
-                                    [metadata[-1].copy()] * len(self.filters),
-                                    ignore_index=True,
-                                )
-                            )
+                            if len(proc) == 1:
+                                x.metadata = metadata[-1].copy()
+                            else:
+                                for ep in x:
+                                    ep.metadata = metadata[-1].copy()
 
                     X.append(x)
                     labels.append(lbs)
@@ -908,10 +931,11 @@ class BaseProcessing(metaclass=MoabbMetaClass):
             self.resample is not None
             and postprocess_pipeline is None
             and not return_raws
+            and concatenate
             and len(X) > 1
         ):
             X = _cut_to_shortest(X, self.resample)
-        if return_epochs:
+        if return_epochs and concatenate:
             if len({(tuple(ep.ch_names), ep.info["sfreq"]) for ep in X}) > 1:
                 raise ValueError(
                     "Recordings have different channels or sampling rates, which "
@@ -928,7 +952,7 @@ class BaseProcessing(metaclass=MoabbMetaClass):
                     "ignore", "original raw sampling rate of the Epochs does not match"
                 )
                 X = mne.concatenate_epochs(X)
-        elif return_raws:
+        elif return_epochs or return_raws:
             pass
         else:
             X = _stack_trials(X)
