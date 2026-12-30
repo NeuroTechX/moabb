@@ -1,11 +1,17 @@
 """Meta-analysis functions for MOABB."""
 
+from __future__ import annotations
+
 import logging
+from collections.abc import Sequence
+from typing import Any, Literal
 
 import numpy as np
 import pandas as pd
 import scipy.stats as stats
+from sklearn.metrics import confusion_matrix as _sklearn_confusion_matrix
 from sklearn.utils import check_random_state
+from sklearn.utils.multiclass import unique_labels
 
 
 log = logging.getLogger(__name__)
@@ -742,3 +748,181 @@ def find_significant_differences(df, perm_cutoff=20):
     dfP = pd.DataFrame(index=algs, columns=algs, data=P)
     dfT = pd.DataFrame(index=algs, columns=algs, data=T)
     return dfP, dfT
+
+
+_VALID_CM_NORMALIZE = (None, "true", "pred", "all")
+
+
+def _validate_cm_labels(labels: Sequence[Any]) -> list[Any]:
+    """Validate and materialize explicit confusion-matrix class labels."""
+    if isinstance(labels, (str, bytes)):
+        raise ValueError(
+            "labels must be a sequence of class labels, not a string or bytes"
+        )
+    label_list = list(labels)
+    if not label_list:
+        raise ValueError("labels must not be empty")
+    label_index = pd.Index(label_list)
+    if label_index.isna().any():
+        raise ValueError("labels must not contain missing values")
+    if len(label_index.unique()) != len(label_list):
+        raise ValueError("labels must not contain duplicates")
+    return label_list
+
+
+def _build_confusion_matrix_df(
+    y_true: np.ndarray,
+    y_pred: np.ndarray,
+    labels: list[Any],
+    normalize: Literal["true", "pred", "all"] | None,
+) -> pd.DataFrame:
+    """Compute a labeled confusion-matrix DataFrame via scikit-learn."""
+    matrix = _sklearn_confusion_matrix(y_true, y_pred, labels=labels, normalize=normalize)
+    df = pd.DataFrame(
+        matrix,
+        index=pd.Index(labels, name="True label"),
+        columns=pd.Index(labels, name="Predicted label"),
+    )
+    if normalize is not None:
+        df.attrs["normalize"] = normalize
+    return df
+
+
+def compute_confusion_matrix(
+    predictions: pd.DataFrame | tuple[Sequence[Any], Sequence[Any]],
+    *,
+    labels: Sequence[Any] | None = None,
+    normalize: Literal["true", "pred", "all"] | None = None,
+    true_col: str = "truth",
+    pred_col: str = "prediction",
+    group_by: str | Sequence[str] | None = None,
+) -> pd.DataFrame | dict[Any, pd.DataFrame]:
+    """Compute a labeled confusion matrix from held-out trial predictions.
+
+    Wraps :func:`sklearn.metrics.confusion_matrix` and returns a labeled
+    :class:`pandas.DataFrame` whose rows correspond to true classes and
+    whose columns correspond to predicted classes. Designed to work directly
+    with the output of :func:`moabb.evaluations.trial_predictions` (which
+    provides ``"truth"`` and ``"prediction"`` columns) as well as with a
+    ``(y_true, y_pred)`` pair.
+
+    Parameters
+    ----------
+    predictions : pandas.DataFrame or tuple of (array-like, array-like)
+        Either a DataFrame containing ``true_col`` and ``pred_col`` (such as
+        the output of :func:`moabb.evaluations.trial_predictions`) or a
+        ``(y_true, y_pred)`` pair of 1D array-likes of equal length.
+    labels : sequence, optional
+        Ordered list of class labels to index the matrix. When ``None``, the
+        sorted unique labels observed across ``y_true`` and ``y_pred`` are
+        used. Unobserved labels included here are preserved with zero entries.
+    normalize : {'true', 'pred', 'all'} or None, default=None
+        Normalizes the confusion matrix over the true labels (rows), the
+        predicted labels (columns), or the entire population. If ``None``,
+        raw counts are returned.
+    true_col : str, default="truth"
+        Name of the ground-truth label column when ``predictions`` is a
+        DataFrame.
+    pred_col : str, default="prediction"
+        Name of the predicted label column when ``predictions`` is a
+        DataFrame.
+    group_by : str or sequence of str, optional
+        Column name(s) of ``predictions`` to group by before computing a
+        confusion matrix per group (for example ``"subject"`` or
+        ``["pipeline", "subject"]``). Only valid when ``predictions`` is a
+        DataFrame. All per-group matrices share the same class ordering.
+
+    Returns
+    -------
+    pandas.DataFrame or dict of pandas.DataFrame
+        Confusion matrix with true classes as the index and predicted classes
+        as columns. When ``group_by`` is provided, returns a dictionary
+        mapping each group key to its confusion matrix DataFrame.
+    """
+    if normalize not in _VALID_CM_NORMALIZE:
+        raise ValueError(
+            f"normalize must be one of None, 'true', 'pred', or 'all', got {normalize!r}"
+        )
+
+    if isinstance(predictions, pd.DataFrame):
+        missing = [c for c in (true_col, pred_col) if c not in predictions.columns]
+        if missing:
+            raise ValueError(f"Missing required column(s): {missing}")
+        if predictions.empty:
+            raise ValueError("predictions must not be empty")
+        if predictions[true_col].isna().any() or predictions[pred_col].isna().any():
+            raise ValueError(
+                f"{true_col!r} and {pred_col!r} columns must not contain missing values"
+            )
+
+        y_true = predictions[true_col].to_numpy()
+        y_pred = predictions[pred_col].to_numpy()
+        resolved_labels = (
+            _validate_cm_labels(labels)
+            if labels is not None
+            else list(unique_labels(y_true, y_pred))
+        )
+
+        if group_by is None:
+            return _build_confusion_matrix_df(y_true, y_pred, resolved_labels, normalize)
+
+        group_cols = [group_by] if isinstance(group_by, str) else list(group_by)
+        if not group_cols:
+            raise ValueError("group_by must not be empty")
+        missing_groups = [c for c in group_cols if c not in predictions.columns]
+        if missing_groups:
+            raise ValueError(f"Missing group_by column(s): {missing_groups}")
+        for col in group_cols:
+            if predictions[col].isna().any():
+                raise ValueError(
+                    f"group_by column {col!r} must not contain missing values"
+                )
+
+        by = group_by if isinstance(group_by, str) else group_cols
+        return {
+            key: _build_confusion_matrix_df(
+                group[true_col].to_numpy(),
+                group[pred_col].to_numpy(),
+                resolved_labels,
+                normalize,
+            )
+            for key, group in predictions.groupby(by, sort=False, observed=True)
+        }
+
+    if group_by is not None:
+        raise ValueError("group_by is only supported when predictions is a DataFrame")
+
+    if isinstance(predictions, (str, bytes)):
+        raise ValueError("predictions must be a DataFrame or a (y_true, y_pred) pair")
+    try:
+        pair = list(predictions)
+    except TypeError as exc:
+        raise ValueError(
+            "predictions must be a DataFrame or a (y_true, y_pred) pair"
+        ) from exc
+    if len(pair) != 2:
+        raise ValueError(
+            f"Expected a (y_true, y_pred) pair of length 2, got length {len(pair)}"
+        )
+
+    y_true = np.asarray(pair[0])
+    y_pred = np.asarray(pair[1])
+    if y_true.ndim != 1 or y_pred.ndim != 1:
+        raise ValueError(
+            f"y_true and y_pred must be 1D arrays, got shapes {y_true.shape} and {y_pred.shape}"
+        )
+    if y_true.size == 0 or y_pred.size == 0:
+        raise ValueError("predictions must not be empty")
+    if y_true.size != y_pred.size:
+        raise ValueError(
+            f"y_true and y_pred must have the same length, got {y_true.size} and {y_pred.size}"
+        )
+    if pd.isna(y_true).any() or pd.isna(y_pred).any():
+        raise ValueError("y_true and y_pred must not contain missing values")
+
+    resolved_labels = (
+        _validate_cm_labels(labels)
+        if labels is not None
+        else list(unique_labels(y_true, y_pred))
+    )
+    return _build_confusion_matrix_df(y_true, y_pred, resolved_labels, normalize)

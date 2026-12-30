@@ -627,6 +627,7 @@ Plotting
     plotting.summary_plot
     plotting.meta_analysis_plot
     plotting.dataset_bubble_plot
+    plotting.confusion_matrix_plot
 
 ----------
 Statistics
@@ -642,6 +643,7 @@ Statistics
     meta_analysis.combine_effects
     meta_analysis.combine_pvalues
     meta_analysis.collapse_session_scores
+    meta_analysis.compute_confusion_matrix
     meta_analysis.compute_lowest_subject_scores
 
 -----
