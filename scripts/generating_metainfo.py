@@ -21,6 +21,8 @@ columns_name = [
     "#Sessions",
     "#Runs",
     "Total_trials",
+    "Epoch time (min)",
+    "Raw time (min)",
 ]
 
 
@@ -81,10 +83,18 @@ def get_meta_info(dataset, dataset_name, paradigm, prdgm_name):
     """
     subjects = len(dataset.subject_list)
     session = dataset.n_sessions
+    first_subject = dataset.subject_list[0]
 
     # All sessions and runs of the first subject: the counts below are per
     # subject, not per session or per run.
-    X, _, metadata = paradigm.get_data(dataset, [1], return_epochs=True)
+    raw_data = dataset.get_data([first_subject])
+    raw_seconds = sum(
+        raw.n_times / raw.info["sfreq"]
+        for sessions in raw_data.values()
+        for runs_dict in sessions.values()
+        for raw in runs_dict.values()
+    )
+    X, _, metadata = paradigm.get_data(dataset, [first_subject], return_epochs=True)
 
     sfreq = int(X.info["sfreq"])
     nchan = X.info["nchan"]
@@ -95,6 +105,9 @@ def get_meta_info(dataset, dataset_name, paradigm, prdgm_name):
     trials_per_events = mne.count_events(X.events)
     total_trials = int(sum(trials_per_events.values()))
     trial_class = process_trial_freq(trials_per_events, prdgm_name)
+    all_trials = total_trials * subjects
+    epoch_time_min = round(all_trials * epoch_size / 60.0, 2)
+    raw_time_min = round(raw_seconds * subjects / 60.0, 2)
 
     info_dataset = pd.Series(
         [
@@ -108,7 +121,9 @@ def get_meta_info(dataset, dataset_name, paradigm, prdgm_name):
             session,
             runs,
             # total_trials already spans every session and run of the subject
-            total_trials * subjects,
+            all_trials,
+            epoch_time_min,
+            raw_time_min,
         ],
         index=columns_name,
     )

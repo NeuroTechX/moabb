@@ -150,6 +150,7 @@ def _pack_summary_row(
     n_trials_raw: Any = None,
     pspec: Any = None,
     dstruct: Any = None,
+    raw_time_min: Any = None,
 ) -> dict[str, Any]:
     nt_t = (
         f"{_clean_num(nt_val)} NT / {_clean_num(t_val)} T"
@@ -172,13 +173,31 @@ def _pack_summary_row(
     else:
         tpc = per_class
     if total_trials is None:
-        total_trials = (
-            int(round(n_subj * n_classes * per_class))
-            if isinstance(per_class, (int, float))
+        if (
+            paradigm == "p300"
+            and nt_val is not None
+            and t_val is not None
+            and isinstance(n_subj, int)
+        ):
+            total_trials = int(round(n_subj * (nt_val + t_val)))
+        elif (
+            isinstance(per_class, (int, float))
             and isinstance(n_subj, int)
             and isinstance(n_classes, int)
-            else "varies"
-        )
+        ):
+            total_trials = int(round(n_subj * n_classes * per_class))
+        else:
+            total_trials = "varies"
+    epoch_time_min: Any = (
+        _clean_num(round(float(total_trials) * float(trial_len) / 60.0, 2))
+        if isinstance(total_trials, (int, float))
+        and not isinstance(total_trials, bool)
+        and total_trials > 0
+        and isinstance(trial_len, (int, float))
+        and not isinstance(trial_len, bool)
+        and trial_len > 0
+        else "varies"
+    )
     freqs = getattr(pspec, "stimulus_frequencies_hz", None)
     values = {
         "#Subj": n_subj,
@@ -197,11 +216,20 @@ def _pack_summary_row(
         "#Epochs / class": nt_t or (tpc if paradigm == "cvep" else "varies"),
         "Codes": getattr(pspec, "code_type", None) or "varies",
         "Presentation rate (Hz)": _clean_num(freqs[0]) if freqs else "varies",
+        "Epoch time (min)": epoch_time_min,
     }
     cols = _SUMMARY_COLUMNS_BY_PARADIGM.get(
         paradigm, _SUMMARY_COLUMNS_BY_PARADIGM["imagery"]
     )
-    return {c: values[c] for c in cols if values.get(c) is not None}
+    row = {c: values[c] for c in cols if values.get(c) is not None}
+    if (
+        isinstance(raw_time_min, (int, float))
+        and not isinstance(raw_time_min, bool)
+        and np.isfinite(raw_time_min)
+        and raw_time_min > 0
+    ):
+        row["Raw time (min)"] = _clean_num(round(float(raw_time_min), 2))
+    return row
 
 
 def summary_row_from_metadata(
@@ -418,14 +446,15 @@ def _summary_from_bids_paths(bids_root, ds, bids_paths):
         sfreq = info_json.get("SamplingFrequency")
         if n_chan is None and "EEGChannelCount" in info_json:
             n_chan = int(info_json["EEGChannelCount"])
+    first_raw = None
     if (
         (n_chan is None or sfreq is None)
         and bids_paths
         and bids_paths[0].fpath.exists()
         and bids_paths[0].extension != ".tsv"
     ):
-        raw = mne_bids.read_raw_bids(bids_paths[0], verbose="ERROR")
-        sfreq = sfreq or raw.info["sfreq"]
+        first_raw = mne_bids.read_raw_bids(bids_paths[0], verbose="ERROR")
+        sfreq = sfreq or first_raw.info["sfreq"]
         if n_chan is None:
             # shortcut: untyped raw headers require auxiliary name rules; prefer
             # authoritative channel types when the deposit gains a BIDS sidecar.
@@ -433,7 +462,7 @@ def _summary_from_bids_paths(bids_root, ds, bids_paths):
                 t == "eeg"
                 and ch.strip().upper() not in {"HEO", "VEO", "EKG", "TRIG", "TRIGGER"}
                 and not any(k in ch.upper() for k in ("EOG", "EMG", "ECG"))
-                for ch, t in zip(raw.ch_names, raw.get_channel_types())
+                for ch, t in zip(first_raw.ch_names, first_raw.get_channel_types())
             )
     if n_chan is None:
         n_chan = untyped_count
@@ -447,9 +476,14 @@ def _summary_from_bids_paths(bids_root, ds, bids_paths):
     subj_counts: dict[str, dict[str, int]] = {}
     durations: list[float] = []
     seen: set[tuple[str, Path]] = set()
+    raw_durations: list[float] = []
+    seen_rec: set[Path] = set()
+    json_cache: dict[Path, dict[str, Any]] = {}
 
     for bp in bids_paths:
         sub = str(bp.subject or "1")
+        rec_path = bp.fpath.resolve()
+        loaded_raw = first_raw if first_raw is not None and bp is bids_paths[0] else None
         ev_fpath = (
             bp.fpath
             if bp.suffix == "events" and bp.extension == ".tsv"
@@ -459,51 +493,97 @@ def _summary_from_bids_paths(bids_root, ds, bids_paths):
         )
         if ev_fpath is not None and Path(ev_fpath).exists():
             ev_path = Path(ev_fpath).resolve()
-            if (sub, ev_path) in seen:
-                continue
-            seen.add((sub, ev_path))
-            ev_df = pd.read_csv(ev_path, sep="\t")
-            col = next(
-                (c for c in ("trial_type", "stim_type", "value") if c in ev_df.columns),
-                None,
-            )
-            labels_s = (
-                ev_df[col].astype(str) if col is not None else pd.Series([], dtype=str)
-            )
-            if valid_labels is not None:
-                if not labels_s.isin(valid_labels).any():
-                    if callable(getattr(ds, "encoding", None)):
-                        cats, mapping = ds.encoding(events_df=ev_df)
-                        labels_s = (
-                            pd.Series(cats, index=ev_df.index).map(mapping).astype(str)
-                        )
-                    elif "value" in ev_df.columns:
-                        mapped = ev_df["value"].astype(str).map(code_to_label)
-                        if len(ev_df) and (mapped.notna().sum() / len(ev_df)) >= 0.5:
-                            labels_s = mapped
-                mask = labels_s.isin(valid_labels)
-            else:
-                mask = (
-                    labels_s.notna()
-                    & ~labels_s.isin(["n/a", "nan", "None", ""])
-                    & ~labels_s.str.upper().str.startswith(("BAD", "EDGE"))
+            if (sub, ev_path) not in seen:
+                seen.add((sub, ev_path))
+                ev_df = pd.read_csv(ev_path, sep="\t")
+                col = next(
+                    (
+                        c
+                        for c in ("trial_type", "stim_type", "value")
+                        if c in ev_df.columns
+                    ),
+                    None,
                 )
-            sub_dict = subj_counts.setdefault(sub, {})
-            for lbl, cnt in labels_s[mask].value_counts().items():
-                sub_dict[str(lbl)] = sub_dict.get(str(lbl), 0) + int(cnt)
-            if use_durations and "duration" in ev_df.columns:
-                d_vals = pd.to_numeric(ev_df.loc[mask, "duration"], errors="coerce")
-                durations.extend(float(d) for d in d_vals.dropna() if float(d) > 0)
+                labels_s = (
+                    ev_df[col].astype(str)
+                    if col is not None
+                    else pd.Series([], dtype=str)
+                )
+                if valid_labels is not None:
+                    if not labels_s.isin(valid_labels).any():
+                        if callable(getattr(ds, "encoding", None)):
+                            cats, mapping = ds.encoding(events_df=ev_df)
+                            labels_s = (
+                                pd.Series(cats, index=ev_df.index)
+                                .map(mapping)
+                                .astype(str)
+                            )
+                        elif "value" in ev_df.columns:
+                            mapped = ev_df["value"].astype(str).map(code_to_label)
+                            if len(ev_df) and (mapped.notna().sum() / len(ev_df)) >= 0.5:
+                                labels_s = mapped
+                    mask = labels_s.isin(valid_labels)
+                else:
+                    mask = (
+                        labels_s.notna()
+                        & ~labels_s.isin(["n/a", "nan", "None", ""])
+                        & ~labels_s.str.upper().str.startswith(("BAD", "EDGE"))
+                    )
+                sub_dict = subj_counts.setdefault(sub, {})
+                for lbl, cnt in labels_s[mask].value_counts().items():
+                    sub_dict[str(lbl)] = sub_dict.get(str(lbl), 0) + int(cnt)
+                if use_durations and "duration" in ev_df.columns:
+                    d_vals = pd.to_numeric(ev_df.loc[mask, "duration"], errors="coerce")
+                    durations.extend(float(d) for d in d_vals.dropna() if float(d) > 0)
         elif bp.fpath.exists() and bp.extension != ".tsv":
-            raw = mne_bids.read_raw_bids(bp, verbose="ERROR")
+            loaded_raw = loaded_raw or mne_bids.read_raw_bids(bp, verbose="ERROR")
             evs, ev_map = mne.events_from_annotations(
-                raw, event_id=event_id, verbose=False
+                loaded_raw, event_id=event_id, verbose=False
             )
             inv_map = {v: k for k, v in ev_map.items()}
             sub_dict = subj_counts.setdefault(sub, {})
             for code in evs[:, 2]:
                 lbl = inv_map.get(int(code), str(code))
                 sub_dict[lbl] = sub_dict.get(lbl, 0) + 1
+
+        if rec_path not in seen_rec:
+            seen_rec.add(rec_path)
+            rec_dur = None
+            bp_json = (
+                bp.fpath
+                if bp.suffix == "eeg" and bp.extension == ".json"
+                else bp.find_matching_sidecar(
+                    suffix="eeg", extension=".json", on_error="ignore"
+                )
+            )
+            if bp_json is not None and Path(bp_json).exists():
+                j_path = Path(bp_json).resolve()
+                if j_path not in json_cache:
+                    json_cache[j_path] = json.loads(j_path.read_text(encoding="utf-8"))
+                val = json_cache[j_path].get("RecordingDuration")
+                if (
+                    isinstance(val, (int, float))
+                    and not isinstance(val, bool)
+                    and np.isfinite(val)
+                    and val > 0
+                ):
+                    rec_dur = float(val)
+            if (
+                rec_dur is None
+                and loaded_raw is not None
+                and loaded_raw.info["sfreq"] > 0
+            ):
+                raw_s = float(loaded_raw.n_times / loaded_raw.info["sfreq"])
+                if np.isfinite(raw_s) and raw_s > 0:
+                    rec_dur = raw_s
+            if rec_dur is not None:
+                raw_durations.append(rec_dur)
+
+    raw_time_min = (
+        sum(raw_durations) / 60.0
+        if seen_rec and len(raw_durations) == len(seen_rec)
+        else None
+    )
 
     observed = sorted({lbl for c in subj_counts.values() for lbl in c})
     n_classes = len(event_id) if event_id else len(observed)
@@ -558,6 +638,7 @@ def _summary_from_bids_paths(bids_root, ds, bids_paths):
         n_sessions,
         n_runs,
         total_trials=total_trials,
+        raw_time_min=raw_time_min,
     )
 
 
@@ -571,11 +652,14 @@ def build_summary_row(
         bids_row = summary_row_from_bids(bids_root, dataset=dataset_or_cls)
         meta_s, bids_s = row.get("#Subj"), bids_row.get("#Subj")
         if isinstance(meta_s, int) and isinstance(bids_s, int) and 0 < bids_s < meta_s:
+            scale = meta_s / bids_s
             bids_row["#Subj"] = meta_s
             if isinstance(bids_row.get("Total_trials"), int):
-                bids_row["Total_trials"] = int(
-                    round(bids_row["Total_trials"] * (meta_s / bids_s))
-                )
+                bids_row["Total_trials"] = int(round(bids_row["Total_trials"] * scale))
+            for time_col in ("Epoch time (min)", "Raw time (min)"):
+                val = bids_row.get(time_col)
+                if isinstance(val, (int, float)) and not isinstance(val, bool):
+                    bids_row[time_col] = _clean_num(round(float(val) * scale, 2))
         row.update(bids_row)
     return row
 
@@ -627,9 +711,9 @@ def generate_summary_table(
     df = pd.DataFrame.from_dict(rows, orient="index")
     df.index.name = "Dataset"
     if paradigm in _SUMMARY_COLUMNS_BY_PARADIGM:
-        df = df.reindex(
-            columns=[c for c in _SUMMARY_COLUMNS_BY_PARADIGM[paradigm] if c in df.columns]
-        )
+        ordered = [c for c in _SUMMARY_COLUMNS_BY_PARADIGM[paradigm] if c in df.columns]
+        extra = [c for c in df.columns if c not in ordered]
+        df = df.reindex(columns=ordered + extra)
     return df
 
 
@@ -815,6 +899,8 @@ def _transfer_unit(key: str, value: str):
     match = _UNIT_SUFFIX_RE.search(key)
     if match:
         suffix, unit = match.groups()
+        if value.strip().lower().startswith("varies"):
+            return key[: -len(suffix)], value
         return key[: -len(suffix)], f"{value} {unit}"
     return key, value
 

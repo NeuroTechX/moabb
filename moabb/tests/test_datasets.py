@@ -1441,6 +1441,8 @@ class TestBIDSDataset:
             "#Sessions": 2,
             "#Runs": 1,
             "Total_trials": 240,
+            "Epoch time (min)": 12,
+            "Raw time (min)": 8,
         }
         assert _get_dataset_parameters(dataset) == (
             "LocalBIDSDataset",
