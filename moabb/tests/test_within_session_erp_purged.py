@@ -1,7 +1,9 @@
 """Tests for WithinSessionEvaluation with PurgedEpochKFold and ERP paradigms (#280)."""
 
 import logging
+import warnings
 
+import mne
 import numpy as np
 import pytest
 from sklearn.base import BaseEstimator, TransformerMixin
@@ -10,10 +12,12 @@ from sklearn.dummy import DummyClassifier
 from sklearn.model_selection import LeaveOneGroupOut
 from sklearn.pipeline import FunctionTransformer, make_pipeline
 
+from moabb.datasets.bids_interface import StepType
 from moabb.datasets.fake import FakeDataset
+from moabb.datasets.preprocessing import NamedFunctionTransformer
 from moabb.evaluations import WithinSessionEvaluation
 from moabb.evaluations.splitters import PurgedEpochKFold
-from moabb.paradigms import FakeImageryParadigm
+from moabb.paradigms import FakeImageryParadigm, RestingStateToP300Adapter
 from moabb.paradigms.p300 import P300
 
 
@@ -48,13 +52,14 @@ def _independent_run_intervals(dataset, subject, session, bmin, bmax):
         stop_off = int(round(bmax * sfreq))
         width = stop_off - start_off + 1
         # Keep only epochs that fit completely inside the raw recording, matching MNE.
+        first_samp = int(raw.first_samp)
         for onset in onsets:
-            s = int(onset) + start_off
-            e = s + width
-            if s >= 0 and e <= raw.n_times:
+            s_rel = int(onset) + start_off
+            e_rel = s_rel + width
+            if s_rel >= 0 and e_rel <= raw.n_times:
                 rec_ids.append((subject, session, run))
-                starts.append(s)
-                stops.append(e)
+                starts.append(first_samp + s_rel)
+                stops.append(first_samp + e_rel)
     return rec_ids, np.asarray(starts, dtype=np.int64), np.asarray(stops, dtype=np.int64)
 
 
@@ -531,6 +536,20 @@ def test_erp_default_stratified_kfold_warns_and_respects_verbose(tmp_path, caplo
             ],
             hdf5_path=tmp_path,
         )
+        WithinSessionEvaluation(
+            paradigm=RestingStateToP300Adapter(events=["open", "closed"]),
+            datasets=[
+                FakeDataset(
+                    ["open", "closed"],
+                    paradigm="rstate",
+                    n_subjects=1,
+                    n_sessions=1,
+                    duration=120,
+                    n_events=4,
+                )
+            ],
+            hdf5_path=tmp_path,
+        )
     assert "PurgedEpochKFold" not in caplog.text
 
 
@@ -560,3 +579,173 @@ def test_erp_run_boundary_split_works_with_leave_one_group_out(tmp_path):
     )
     assert len(res) == 1
     assert np.isfinite(res["score"].iloc[0])
+
+
+class HighFirstSampP300(FakeDataset):
+    """Three-run P300 dataset whose concatenated event offsets overflow int32."""
+
+    def __init__(self, first_samp=800_000_000, seed=42):
+        self.first_samp = first_samp
+        super().__init__(
+            event_list=["Target", "NonTarget"],
+            n_subjects=1,
+            n_sessions=1,
+            n_runs=3,
+            code="HighFirstSampP300",
+            paradigm="p300",
+            duration=10,
+            n_events=30,
+            sfreq=128,
+            seed=seed,
+        )
+
+    def _generate_raw(self, n_events, duration):
+        raw = super()._generate_raw(n_events, duration)
+        return mne.io.RawArray(
+            raw.get_data(), raw.info, first_samp=self.first_samp, verbose=False
+        )
+
+
+@pytest.mark.parametrize("return_epochs", [False, True])
+def test_purged_handles_mne_concatenate_epochs_int32_overflow(tmp_path, return_epochs):
+    """Event-sample INT32_MAX overflow in mne.concatenate_epochs falls back to per-run timing."""
+    ds = HighFirstSampP300(first_samp=800_000_000, seed=42)
+    paradigm = P300(tmin=0.0, tmax=0.8)
+    rec_ids, starts, stops = _independent_run_intervals(ds, 1, "0", 0.0, 0.8)
+    assert len(starts) == 90
+    assert np.all(starts >= 800_000_000)
+
+    eval_purged = WithinSessionEvaluation(
+        paradigm=paradigm,
+        datasets=[ds],
+        cv_class=PurgedEpochKFold,
+        n_splits=5,
+        return_epochs=return_epochs,
+        hdf5_path=tmp_path,
+        overwrite=True,
+    )
+    pipe = {
+        "clf": (
+            make_pipeline(_EpochsToFlatArray(), DummyClassifier(strategy="most_frequent"))
+            if return_epochs
+            else make_pipeline(DummyClassifier(strategy="most_frequent"))
+        )
+    }
+    proc = paradigm.make_process_pipelines(ds, return_epochs=return_epochs)[0]
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        _, y, meta = eval_purged._load_data(ds, pipe, proc, None, subjects=[1])
+
+    # MNE's overflow warning must remain visible to callers.
+    assert any(
+        issubclass(w.category, RuntimeWarning)
+        and "Event number greater than" in str(w.message)
+        for w in caught
+    )
+    # Extracted starts must NOT be overwritten with 1, 2, 3, ... by MNE's overflow fallback.
+    extracted_starts = meta["_moabb_epoch_start_sample"].to_numpy()
+    assert np.all(extracted_starts >= 800_000_000)
+    np.testing.assert_array_equal(extracted_starts, starts)
+
+    folds = list(eval_purged._create_splitter().split(y, meta))
+    assert len(folds) == 5
+    assert _count_overlapping_pairs(folds, rec_ids, starts, stops) == 0
+
+
+class MismatchedDevHeadTP300(FakeDataset):
+    """Two-run P300 dataset with differing info['dev_head_t'] across runs."""
+
+    def __init__(self, seed=42):
+        super().__init__(
+            event_list=["Target", "NonTarget"],
+            n_subjects=1,
+            n_sessions=1,
+            n_runs=2,
+            code="MismatchedDevHeadTP300",
+            paradigm="p300",
+            duration=10,
+            n_events=30,
+            sfreq=128,
+            seed=seed,
+        )
+
+    def _get_single_subject_data(self, subject):
+        data = super()._get_single_subject_data(subject)
+        t0 = np.eye(4)
+        t1 = np.eye(4)
+        t1[0, 3] = 0.05
+        data["0"]["0"].info["dev_head_t"] = mne.Transform("meg", "head", t0)
+        data["0"]["1"].info["dev_head_t"] = mne.Transform("meg", "head", t1)
+        return data
+
+
+def test_purged_single_pass_falls_back_on_info_mismatch(tmp_path):
+    """Cross-run MNE Info mismatches fall back cleanly from single-pass epochs to array+per-run."""
+    ds = MismatchedDevHeadTP300(seed=42)
+    paradigm = P300(tmin=0.0, tmax=0.8)
+    rec_ids, starts, stops = _independent_run_intervals(ds, 1, "0", 0.0, 0.8)
+
+    # Confirm return_epochs=True fails in MNE due to dev_head_t mismatch.
+    with pytest.raises(ValueError, match="dev_head_t"):
+        paradigm.get_data(ds, return_epochs=True)
+
+    eval_purged = WithinSessionEvaluation(
+        paradigm=paradigm,
+        datasets=[ds],
+        cv_class=PurgedEpochKFold,
+        n_splits=5,
+        return_epochs=False,
+        hdf5_path=tmp_path,
+        overwrite=True,
+    )
+    pipe = {"dummy": make_pipeline(DummyClassifier(strategy="most_frequent"))}
+    proc = paradigm.make_process_pipelines(ds)[0]
+    X, y, meta = eval_purged._load_data(ds, pipe, proc, None, subjects=[1])
+    assert isinstance(X, np.ndarray)
+    folds = list(eval_purged._create_splitter().split(y, meta))
+    assert len(folds) == 5
+    assert _count_overlapping_pairs(folds, rec_ids, starts, stops) == 0
+
+    res = eval_purged.process(pipe)
+    assert len(res) == 1
+    assert np.isfinite(res["score"].iloc[0])
+
+
+def test_purged_custom_process_pipeline_is_not_bypassed(tmp_path):
+    """Passing a custom process_pipeline directly to evaluate() is never bypassed."""
+    ds = _make_overlapping_p300_dataset(n_runs=1, duration=10, n_events=40)
+    paradigm = P300(tmin=0.0, tmax=0.8)
+    calls = []
+
+    def _record_raw(raw):
+        calls.append(raw.n_times)
+        return raw
+
+    custom_pp = paradigm.make_process_pipelines(ds, return_epochs=False)[0]
+    custom_pp.insert_step(
+        StepType.RAW,
+        NamedFunctionTransformer(_record_raw, display_name="RecordRaw"),
+        after=StepType.RAW,
+    )
+
+    eval_purged = WithinSessionEvaluation(
+        paradigm=paradigm,
+        datasets=[ds],
+        cv_class=PurgedEpochKFold,
+        n_splits=5,
+        return_epochs=False,
+        hdf5_path=tmp_path,
+        overwrite=True,
+    )
+    pipe = {"dummy": make_pipeline(DummyClassifier(strategy="most_frequent"))}
+    results = list(
+        eval_purged.evaluate(
+            ds,
+            pipe,
+            param_grid=None,
+            process_pipeline=custom_pp,
+            postprocess_pipeline=None,
+        )
+    )
+    assert len(results) == 1
+    assert len(calls) == 1

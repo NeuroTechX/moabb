@@ -1,4 +1,5 @@
 import logging
+import warnings
 from typing import TYPE_CHECKING, Optional
 
 import numpy as np
@@ -98,6 +99,53 @@ def _raw_epoch_window(paradigm, dataset):
         bmin = tmin
         bmax = tmax
     return bmin, bmax
+
+
+def _call_and_detect_event_overflow(fn):
+    """Run ``fn()``, re-emitting any warnings, and report MNE event-number overflow."""
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.filterwarnings(
+            "always", message="Event number greater than", category=RuntimeWarning
+        )
+        result = fn()
+    overflowed = False
+    for record in caught:
+        if issubclass(record.category, RuntimeWarning) and (
+            "Event number greater than" in str(record.message)
+        ):
+            overflowed = True
+        warnings.warn(record.message, record.category, stacklevel=2)
+    return result, overflowed
+
+
+def _is_default_process_pipeline(
+    paradigm,
+    dataset,
+    process_pipeline,
+    *,
+    return_epochs,
+    return_raws,
+    postprocess_pipeline,
+):
+    """Return whether ``process_pipeline`` matches the paradigm's default pipeline."""
+    if process_pipeline is None:
+        return True
+    default_pipelines = paradigm.make_process_pipelines(
+        dataset,
+        return_epochs=return_epochs,
+        return_raws=return_raws,
+        postprocess_pipeline=postprocess_pipeline,
+    )
+    if len(default_pipelines) != 1:
+        return False
+    default_pipeline = default_pipelines[0]
+    if type(process_pipeline) is not type(default_pipeline) or len(
+        process_pipeline.steps
+    ) != len(default_pipeline.steps):
+        return False
+    from moabb.analysis.results import get_string_rep
+
+    return get_string_rep(process_pipeline) == get_string_rep(default_pipeline)
 
 
 def _epoch_timing_from_epochs(epochs, paradigm, dataset):
@@ -250,15 +298,18 @@ class WithinSessionEvaluation(BaseEvaluation):
             from moabb.paradigms.p300 import BaseP300
 
             if isinstance(self.paradigm, BaseP300):
-                log.warning(
-                    "WithinSessionEvaluation defaults to shuffled StratifiedKFold, "
-                    "which can leak overlapping ERP epochs across train and test "
-                    "folds. Pass cv_class=PurgedEpochKFold to purge overlapping "
-                    "raw epoch windows chronologically within each run (note: "
-                    "continuous-signal filtering before epoching can still couple "
-                    "adjacent epochs), or split along run boundaries with e.g. "
-                    "cv_class=LeaveOneGroupOut, groups='run'."
-                )
+                from moabb.paradigms.resting_state import RestingStateToP300Adapter
+
+                if not isinstance(self.paradigm, RestingStateToP300Adapter):
+                    log.warning(
+                        "WithinSessionEvaluation defaults to shuffled StratifiedKFold, "
+                        "which can leak overlapping ERP epochs across train and test "
+                        "folds. Pass cv_class=PurgedEpochKFold to purge overlapping "
+                        "raw epoch windows chronologically within each run (note: "
+                        "continuous-signal filtering before epoching can still couple "
+                        "adjacent epochs), or split along run boundaries with e.g. "
+                        "cv_class=LeaveOneGroupOut, groups='run'."
+                    )
 
     def _uses_auto_purged_groups(self) -> bool:
         """Return whether epoch timing groups should be extracted automatically."""
@@ -303,14 +354,20 @@ class WithinSessionEvaluation(BaseEvaluation):
         )
 
         if caller_wants_epochs:
-            X, y, metadata = super()._load_data(
-                dataset,
-                run_pipes,
-                process_pipeline,
-                postprocess_pipeline,
-                subjects=subjects,
+            (X, y, metadata), overflowed = _call_and_detect_event_overflow(
+                lambda: super(WithinSessionEvaluation, self)._load_data(
+                    dataset,
+                    run_pipes,
+                    process_pipeline,
+                    postprocess_pipeline,
+                    subjects=subjects,
+                )
             )
-            if self.paradigm.resample is None and isinstance(X, BaseEpochs):
+            if (
+                not overflowed
+                and self.paradigm.resample is None
+                and isinstance(X, BaseEpochs)
+            ):
                 starts, lengths = _epoch_timing_from_epochs(X, self.paradigm, dataset)
             else:
                 starts, lengths = _extract_epoch_timing_per_run(
@@ -325,6 +382,14 @@ class WithinSessionEvaluation(BaseEvaluation):
                 and len(self.paradigm.filters) == 1
                 and postprocess_pipeline is None
                 and not has_cache_ops
+                and _is_default_process_pipeline(
+                    self.paradigm,
+                    dataset,
+                    process_pipeline,
+                    return_epochs=False,
+                    return_raws=False,
+                    postprocess_pipeline=None,
+                )
             )
             X = y = metadata = starts = lengths = None
             if single_pass:
@@ -340,18 +405,28 @@ class WithinSessionEvaluation(BaseEvaluation):
                         kwargs["subjects"] = subjects
                     if self.n_jobs_data != 1:
                         kwargs["n_jobs"] = self.n_jobs_data
-                    X_ep, y, metadata = self.paradigm.get_data(**kwargs)
-                    starts, lengths = _epoch_timing_from_epochs(
-                        X_ep, self.paradigm, dataset
+                    (X_ep, y, metadata), overflowed = _call_and_detect_event_overflow(
+                        lambda: self.paradigm.get_data(**kwargs)
                     )
+                    if not overflowed:
+                        starts, lengths = _epoch_timing_from_epochs(
+                            X_ep, self.paradigm, dataset
+                        )
+                    else:
+                        starts, lengths = _extract_epoch_timing_per_run(
+                            self.paradigm,
+                            dataset,
+                            subjects=(
+                                subjects if subjects is not None else dataset.subject_list
+                            ),
+                            n_jobs=self.n_jobs_data,
+                        )
                     X = (
                         X_ep.get_data() * dataset.unit_factor
                         if dataset.unit_factor != 1
                         else X_ep.get_data()
                     )
-                except ValueError as err:
-                    if "different channels or sampling rates" not in str(err):
-                        raise
+                except ValueError:
                     single_pass = False
 
             if not single_pass:
