@@ -1,7 +1,9 @@
 """Regression tests for fixes discovered during the 209-dataset NEMAR validation."""
 
 import json
+import warnings
 from pathlib import Path
+from unittest.mock import Mock
 
 import mne
 import numpy as np
@@ -206,6 +208,81 @@ def test_physionetmi_nemar_mirror_and_fallback(tmp_path, monkeypatch):
     monkeypatch.setenv("MOABB_DOWNLOAD_PROVIDER", "auto")
     with pytest.warns(RuntimeWarning, match="PhysioNet instead"):
         assert ds._mirror_root(2, [4], path=tmp_path) is None
+
+
+@pytest.mark.parametrize(
+    "imagined,executed,expected_runs",
+    [
+        (True, False, ["4", "8", "12", "6", "10", "14"]),
+        (False, True, ["3", "7", "11", "5", "9", "13"]),
+    ],
+)
+def test_physionetmi_nemar_run_filter_and_data_path(
+    imagined, executed, expected_runs, tmp_path, monkeypatch
+):
+    """PhysionetMI filters NEMAR runs, prefetches once, and routes data_path to NEMAR."""
+    import mne_bids
+
+    monkeypatch.setenv("MNE_DATA", str(tmp_path))
+    monkeypatch.setenv("MOABB_DOWNLOAD_PROVIDER", "nemar")
+    calls = []
+
+    def _fake_nemar_dl(nemar_id, code, **kwargs):
+        calls.append(kwargs)
+        root = tmp_path / f"MNE-{code.lower()}-data" / nemar_id
+        eeg_dir = root / f"sub-{kwargs['subject']}" / "eeg"
+        eeg_dir.mkdir(parents=True, exist_ok=True)
+        for r in kwargs.get("run", []):
+            (
+                eeg_dir / f"sub-{kwargs['subject']}_task-motion_run-{r}_eeg.set"
+            ).write_bytes(b"stub")
+        return str(root)
+
+    ch_names = list(PhysionetMI.METADATA.acquisition.sensors)
+    raw_stub = mne.io.RawArray(
+        np.zeros((len(ch_names), 320)),
+        mne.create_info(ch_names, 160.0, "eeg"),
+        verbose=False,
+    )
+    raw_stub.set_annotations(mne.Annotations([0.0, 0.5], [0.1, 0.1], ["T0", "T1"]))
+    monkeypatch.setattr(pmi_mod, "nemar_dl", _fake_nemar_dl)
+    monkeypatch.setattr(dl, "_missing_companions", lambda *a, **k: set())
+    monkeypatch.setattr(mne_bids, "read_raw_bids", lambda *a, **k: raw_stub.copy())
+    monkeypatch.setattr(raw_stub.__class__, "set_montage", lambda self, *a, **k: self)
+
+    ds = PhysionetMI(imagined=imagined, executed=executed, subjects=[1, 2])
+    monkeypatch.setattr(ds, "_load_data", Mock(side_effect=AssertionError))
+
+    sessions = ds._get_single_subject_data(1)
+    assert len(calls) == 1
+    assert calls[0]["task"] == "motion"
+    assert calls[0]["run"] == expected_runs
+    assert len(sessions["0"]) == len(expected_runs)
+
+    calls.clear()
+    paths = ds.data_path(2, path=tmp_path)
+    assert len(calls) == 1
+    assert calls[0]["task"] == "motion"
+    assert calls[0]["run"] == ["1", "2"] + expected_runs
+    assert len(paths) == 2 + len(expected_runs)
+    assert all(p.endswith("_eeg.set") for p in paths)
+
+    # Under provider='auto', a NEMAR error falls back and warns once per subject.
+    monkeypatch.setenv("MOABB_DOWNLOAD_PROVIDER", "auto")
+    monkeypatch.setattr(
+        pmi_mod, "nemar_dl", Mock(side_effect=dl.NemarDownloadError("nemar offline"))
+    )
+    monkeypatch.setattr(pmi_mod, "read_raw_edf", lambda *a, **k: raw_stub.copy())
+    ds3 = PhysionetMI(imagined=imagined, executed=executed, subjects=[3])
+    monkeypatch.setattr(
+        ds3,
+        "_load_data",
+        lambda subject, runs, **k: [f"S{subject:03d}R{r:02d}.edf" for r in runs],
+    )
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        ds3._get_single_subject_data(3)
+    assert len([w for w in caught if "PhysioNet instead" in str(w.message)]) == 1
 
 
 @pytest.mark.parametrize(

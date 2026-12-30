@@ -31,6 +31,7 @@ BASE_URL = _RELEASE_URL = "https://physionet.org/files/eegmmidb/1.0.0/"
 # Sampling rate of 106 of the 109 subjects; the 128 Hz runs of subjects 88, 92
 # and 100 are resampled to it.
 _SFREQ = 160.0
+_UNSET = object()
 
 
 @lru_cache(maxsize=1)
@@ -384,7 +385,7 @@ class PhysionetMI(BaseDataset):
 
     def _mirror_root(self, subject, runs, path=None, force_update=False, verbose=None):
         provider = get_download_provider()
-        if provider == "upstream":
+        if provider == "upstream" or not runs:
             return None
         target = (
             Path(get_dataset_path(self.code, path))
@@ -410,6 +411,8 @@ class PhysionetMI(BaseDataset):
                     verbose=verbose,
                     scope="raw",
                     datatype="eeg",
+                    task="motion",
+                    run=[str(r) for r in runs],
                 )
             )
         except dl.NemarDownloadError as exc:
@@ -465,8 +468,9 @@ class PhysionetMI(BaseDataset):
                 verbose=verbose,
             )
 
-    def _load_one_run(self, subject, run, preload=True):
-        mirror_root = self._mirror_root(subject, [run])
+    def _load_one_run(self, subject, run, preload=True, mirror_root=_UNSET):
+        if mirror_root is _UNSET:
+            mirror_root = self._mirror_root(subject, [run])
         if mirror_root is not None:
             import mne_bids
 
@@ -508,10 +512,13 @@ class PhysionetMI(BaseDataset):
         sign = "EEGBCI"
         get_dataset_path(sign, None)
 
+        needed_runs = self.hand_runs + self.feet_runs
+        mirror_root = self._mirror_root(subject, needed_runs) if needed_runs else None
+
         # hand runs
         idx = 0
         for run in self.hand_runs:
-            raw = self._load_one_run(subject, run)
+            raw = self._load_one_run(subject, run, mirror_root=mirror_root)
             stim = raw.annotations.description.astype(np.dtype("<U10"))
             stim[stim == "T0"] = "rest"
             stim[stim == "T1"] = "left_hand"
@@ -524,7 +531,7 @@ class PhysionetMI(BaseDataset):
 
         # feet runs
         for run in self.feet_runs:
-            raw = self._load_one_run(subject, run)
+            raw = self._load_one_run(subject, run, mirror_root=mirror_root)
             # modify stim channels to match new event ids. for feet runs,
             # hand = 2 modified to 4, and feet = 3, modified to 5
             stim = raw.annotations.description.astype(np.dtype("<U10"))
@@ -542,10 +549,22 @@ class PhysionetMI(BaseDataset):
     def data_path(
         self, subject, path=None, force_update=False, update_path=None, verbose=None
     ):
+        """Return local recording paths for the subject's runs.
+
+        When ``MOABB_DOWNLOAD_PROVIDER=nemar``, returns the NEMAR raw BIDS
+        ``.set`` paths from ``on004362``; under ``"auto"`` and ``"upstream"``,
+        returns the PhysioNet ``.edf`` paths for backward compatibility.
+        """
         runs = [1, 2] + self.hand_runs + self.feet_runs
 
         if subject not in self.subject_list:
             raise (ValueError("Invalid subject number"))
+
+        if get_download_provider() == "nemar":
+            root = self._mirror_root(
+                subject, runs, path=path, force_update=force_update, verbose=verbose
+            )
+            return [str(self._nemar_bids_path(root, subject, r).fpath) for r in runs]
 
         sign = "EEGBCI"
         get_dataset_path(sign, None)

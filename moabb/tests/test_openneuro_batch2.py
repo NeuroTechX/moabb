@@ -13,20 +13,22 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from moabb.datasets import Daly2020, Damm2026, Han2026, Peterson2020
+from moabb.datasets import Daly2020, Damm2026, Han2026, Nieto2022, Peterson2020
 from moabb.datasets.base import BaseBIDSDataset
 
 
 CASES = [
-    (Daly2020, "on002720", 1, "01"),
-    (Damm2026, "on008446", 1, "01"),
-    (Han2026, "on007327", 1, "001"),
-    (Peterson2020, "on003810", 2, "02"),
+    (Daly2020, "on002720", 1, "01", {}),
+    (Damm2026, "on008446", 1, "01", {}),
+    (Han2026, "on007327", 1, "001", {"task": "dribble"}),
+    (Peterson2020, "on003810", 2, "02", {}),
 ]
 
 
-@pytest.mark.parametrize("cls,nemar_id,subject,label", CASES)
-def test_mirror_flags(cls, nemar_id, subject, label, monkeypatch, tmp_path):
+@pytest.mark.parametrize("cls,nemar_id,subject,label,extra_filters", CASES)
+def test_mirror_flags(
+    cls, nemar_id, subject, label, extra_filters, monkeypatch, tmp_path
+):
     monkeypatch.setenv("MOABB_DOWNLOAD_PROVIDER", "nemar")
     transport = Mock()
     monkeypatch.setattr("moabb.datasets.download.nemar.download", transport)
@@ -40,6 +42,7 @@ def test_mirror_flags(cls, nemar_id, subject, label, monkeypatch, tmp_path):
         trust_existing=False,
         scope="raw",
         datatype="eeg",
+        **extra_filters,
     )
     # Raw mirror loaders must never prefetch converted sourcedata.
     monkeypatch.setattr(ds, "sourcedata_path", Mock(side_effect=AssertionError))
@@ -200,3 +203,40 @@ def test_damm_loader_native_stim_and_si_units(monkeypatch):
     assert len(runs) == 4
     for raw in runs.values():
         _assert_loaded(raw, [[0, 3], [400, 7]], ds.event_id, tmax=6)
+
+
+def test_nieto2022_data_path_sessions_and_single_download(monkeypatch, tmp_path):
+    monkeypatch.setenv("MOABB_DOWNLOAD_PROVIDER", "nemar")
+    transport = Mock()
+    monkeypatch.setattr("moabb.datasets.download.nemar.download", transport)
+    monkeypatch.setattr(
+        "moabb.datasets.nieto2022.dl.data_dl", Mock(side_effect=AssertionError)
+    )
+    ds = Nieto2022()
+    root = tmp_path / "MNE-nieto2022-data" / "on003626"
+
+    paths = ds.data_path(1, path=tmp_path, force_update=True, verbose="ERROR")
+    assert paths == [
+        str(root / f"sub-01/ses-{s:02d}/eeg/sub-01_ses-{s:02d}_task-innerspeech_eeg.bdf")
+        for s in (1, 2, 3)
+    ]
+    assert transport.call_count == 1
+    assert Path(ds.data_path(2, session=3, path=tmp_path)) == (
+        root / "sub-02/ses-03/eeg/sub-02_ses-03_task-innerspeech_eeg.bdf"
+    )
+    transport.reset_mock()
+    ds.download([1], path=tmp_path, force_update=True, verbose="ERROR")
+    assert transport.call_count == 1
+
+
+@pytest.mark.parametrize("bad_session", [0, 4, True])
+def test_nieto2022_data_path_rejects_invalid_session(bad_session, monkeypatch, tmp_path):
+    monkeypatch.setenv("MOABB_DOWNLOAD_PROVIDER", "nemar")
+    monkeypatch.setattr(
+        "moabb.datasets.download.nemar.download", Mock(side_effect=AssertionError)
+    )
+    monkeypatch.setattr(
+        "moabb.datasets.nieto2022.dl.data_dl", Mock(side_effect=AssertionError)
+    )
+    with pytest.raises(ValueError, match="Invalid session number"):
+        Nieto2022().data_path(1, session=bad_session, path=tmp_path)
