@@ -2182,9 +2182,9 @@ def test_return_epochs_no_concatenate_heterogeneous_and_resampled_cache(tmp_path
         code="MixedRateCacheTest",
     )
     orig = ds._get_single_subject_data
-    ds._get_single_subject_data = lambda s: setattr(
-        ds, "sfreq", 250 if s == 1 else 256
-    ) or orig(s)
+    ds._get_single_subject_data = lambda s: (
+        setattr(ds, "sfreq", 250 if s == 1 else 256) or orig(s)
+    )
     kw = {"subjects": [1, 2], "return_epochs": True, "concatenate": False}
     p = LeftRightImagery(resample=128)
     p.get_data(
