@@ -3,6 +3,7 @@ import math
 import sys
 from abc import ABC, abstractmethod
 from collections import Counter, defaultdict
+from collections.abc import Iterable, Iterator
 from copy import deepcopy
 from hashlib import sha256
 from itertools import chain
@@ -19,7 +20,6 @@ from sklearn import config_context
 from sklearn.base import BaseEstimator, clone
 from sklearn.metrics import accuracy_score, roc_auc_score
 from sklearn.model_selection import GridSearchCV, StratifiedKFold
-from sklearn.model_selection._split import GroupsConsumerMixin
 from sklearn.pipeline import Pipeline, make_pipeline
 from sklearn.preprocessing import LabelEncoder
 from sklearn.utils.metadata_routing import get_routing_for_object
@@ -126,6 +126,48 @@ def _score_trialwise(estimator, X, y, scoring):
 # Making the optuna soft dependency
 
 
+def _validate_inner_cv(inner_cv):
+    """Validate ``inner_cv`` eagerly so invalid values fail at init time."""
+    if inner_cv is None:
+        return
+    if isinstance(inner_cv, bool):
+        raise TypeError(
+            "inner_cv must be a cross-validation splitter instance, an integer "
+            ">= 2, a reusable iterable of splits, or None, not bool."
+        )
+    if isinstance(inner_cv, (int, np.integer)):
+        if inner_cv < 2:
+            raise ValueError(f"inner_cv integer must be >= 2; got {int(inner_cv)}.")
+        return
+    if isinstance(inner_cv, type):
+        raise TypeError(
+            "inner_cv must be a cross-validation splitter instance, int, or "
+            "None, not a class (e.g. pass GroupKFold(3) instead of GroupKFold)."
+        )
+    if isinstance(inner_cv, (str, bytes)):
+        raise TypeError(
+            "inner_cv must be a cross-validation splitter, int >= 2, reusable "
+            f"iterable of splits, or None; got {type(inner_cv).__name__}."
+        )
+    if isinstance(inner_cv, Iterator):
+        raise TypeError(
+            "inner_cv cannot be a single-use iterator/generator because it is "
+            "reused across outer folds; pass a splitter instance or a reusable "
+            "iterable instead."
+        )
+    if callable(getattr(inner_cv, "split", None)) and callable(
+        getattr(inner_cv, "get_n_splits", None)
+    ):
+        return
+    if isinstance(inner_cv, Iterable):
+        return
+    raise TypeError(
+        "inner_cv must be a cross-validation splitter (with split and "
+        "get_n_splits methods), an integer >= 2, a reusable iterable of "
+        f"splits, or None; got {type(inner_cv).__name__}."
+    )
+
+
 def _resolve_inner_cv(inner_cv, random_state):
     """Return the inner CV splitter for hyperparameter search.
 
@@ -140,10 +182,8 @@ def _resolve_inner_cv(inner_cv, random_state):
 
 def _inner_cv_uses_groups(inner_cv):
     """Return whether ``inner_cv`` consumes a ``groups`` array in ``split``."""
-    if inner_cv is None or isinstance(inner_cv, int):
+    if inner_cv is None or isinstance(inner_cv, (bool, int, np.integer)):
         return False
-    if isinstance(inner_cv, GroupsConsumerMixin):
-        return True
     try:
         with config_context(enable_metadata_routing=True):
             return "groups" in get_routing_for_object(inner_cv).consumes(
@@ -679,9 +719,12 @@ class BaseEvaluation(ABC):
         :class:`~sklearn.model_selection.LeaveOneGroupOut`) is supplied, the
         training fold's group labels are forwarded automatically via
         ``groups`` using ``self.groups`` if set, or the evaluation's default
-        grouping column (``"subject"`` in :class:`CrossSubjectEvaluation`,
+        grouping (``"subject"`` in :class:`CrossSubjectEvaluation`,
         ``"session"`` in :class:`CrossSessionEvaluation`, ``"run"`` in
-        :class:`WithinSessionEvaluation` and :class:`WithinSubjectEvaluation`).
+        :class:`WithinSessionEvaluation`, and ``("session", "run")`` in
+        :class:`WithinSubjectEvaluation`). Custom group-aware splitters should
+        inherit from :class:`~sklearn.model_selection._split.GroupsConsumerMixin`
+        or declare ``__metadata_request__split = {"groups": True}``.
         Defaults to ``None``.
 
     Notes
@@ -698,7 +741,7 @@ class BaseEvaluation(ABC):
 
     search = False
     _eval_type = None
-    _default_inner_groups: Optional[str] = None
+    _default_inner_groups: Optional[Union[str, tuple[str, ...]]] = None
     _score_per_session = False
     _score_per_subject = False
     _needs_all_subjects = False
@@ -732,11 +775,7 @@ class BaseEvaluation(ABC):
         n_jobs_data: int = 1,
         inner_cv=None,
     ):
-        if isinstance(inner_cv, type):
-            raise TypeError(
-                "inner_cv must be a cross-validation splitter instance, int, or "
-                "None, not a class (e.g. pass GroupKFold(3) instead of GroupKFold)."
-            )
+        _validate_inner_cv(inner_cv)
         self.random_state = random_state
         self.n_jobs = n_jobs
         self.error_score = error_score
@@ -863,7 +902,7 @@ class BaseEvaluation(ABC):
             "param_grid",
             "inner_groups",
         }
-        if self.inner_cv is None:
+        if self.inner_cv is None or not param_grid:
             excluded.add("inner_cv")
         config = {
             k: v

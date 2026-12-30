@@ -839,11 +839,11 @@ class WithinSubjectEvaluation(BaseEvaluation):
         Inner cross-validation strategy for hyperparameter search when
         ``param_grid`` is provided. Defaults to ``None`` (3-fold shuffled
         ``StratifiedKFold``). Group-aware splitters receive ``groups`` from
-        ``self.groups`` if set, otherwise ``"run"``.
+        ``self.groups`` if set, otherwise ``("session", "run")``.
     """
 
     _eval_type = "WithinSubject"
-    _default_inner_groups = "run"
+    _default_inner_groups = ("session", "run")
     _aggregate_folds = True
     _score_per_session = True
 
