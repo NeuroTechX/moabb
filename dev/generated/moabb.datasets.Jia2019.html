@@ -1000,10 +1000,10 @@
 <h1>moabb.datasets.Jia2019<a class="headerlink" href="#moabb-datasets-jia2019" title="Link to this heading">#</a></h1>
 <dl class="py class">
 <dt class="sig sig-object py" id="moabb.datasets.Jia2019">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">moabb.datasets.</span></span><span class="sig-name descname"><span class="pre">Jia2019</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">subjects</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">sessions</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/NeuroTechX/moabb/blob/develop/moabb/datasets/jia2019.py#L67-L276"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#moabb.datasets.Jia2019" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">moabb.datasets.</span></span><span class="sig-name descname"><span class="pre">Jia2019</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">subjects</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">sessions</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/NeuroTechX/moabb/blob/develop/moabb/datasets/jia2019.py#L78-L302"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#moabb.datasets.Jia2019" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference internal" href="moabb.datasets.base.BaseDataset.html#moabb.datasets.base.BaseDataset" title="moabb.datasets.base.BaseDataset"><code class="xref py py-class docutils literal notranslate"><span class="pre">BaseDataset</span></code></a></p>
 <div class="ds-card" role="region" aria-label="Jia2019 dataset overview">
-  <a class="ds-card-source" href="https://github.com/NeuroTechX/moabb/blob/develop/moabb/datasets/jia2019.py#L67-L276" target="_blank" rel="noopener">[source]</a>
+  <a class="ds-card-source" href="https://github.com/NeuroTechX/moabb/blob/develop/moabb/datasets/jia2019.py#L78-L302" target="_blank" rel="noopener">[source]</a>
   <div class="ds-card-head">
     <p class="ds-card-kicker">Dataset Snapshot</p>
     <p class="ds-card-title">Jia2019</p>
@@ -1029,7 +1029,7 @@
       <a class="ds-btn" href="../dataset_summary.html#imagery">Compare Similar</a>
       <a class="ds-btn" href="https://github.com/NeuroTechX/moabb/issues/new?title=%5BDataset%5D%20Issue%20with%20Jia2019&amp;body=%23%23%20Dataset%0A%0A-%20%2A%2ADataset%20ID%3A%2A%2A%20Jia2019%0A%0A%23%23%20Issue%20Description%0A%0APlease%20describe%20the%20issue%20you%20encountered%20with%20this%20dataset%3A%0A%0A%23%23%20Steps%20to%20Reproduce%0A%0A1.%20%0A2.%20%0A3.%20%0A%0A%23%23%20Expected%20Behavior%0A%0A%0A%23%23%20Additional%20Context%0A%0A&amp;labels=dataset" target="_blank" rel="noopener">Report Issue</a>
   </div>
-  <div class="ds-overview-teaser"><p class="ds-overview-title">Overview</p><p class="ds-overview-text">Motor-imagery EEG dataset for stroke patients (Jia 2019).</p><p class="ds-overview-text"><strong>Dataset description</strong></p><p class="ds-overview-text">15 stroke patients performed cue-based left- vs right-hand motor imagery (63 channels, 512 Hz, as reported in). The class is given by the file (<code>exp1-S&lt;n&gt;-left.mat</code> / <code>-right.mat</code>); each file holds two blocks (<code>DATA1</code>, <code>DATA2</code>) of 20 epoched trials. The loader exposes one session with one run per block, concatenating that block&#x27;s left- and right-hand trials and annotating every trial onset; amplitudes are converted from µV to V.</p><p class="ds-overview-text">Epochs are 3500 or 4000 samples depending on the subject; the <code>[0, 6.8]</code> s interval fits the shortest. The files carry no channel labels, so channels are named <code>Ch1</code> .. <code>Ch63</code> and no montage is attached.</p><p class="ds-overview-text">The released data are average-referenced: in every block of all 30 files the 63 channels sum to nearly zero (variance of the channel sum at most 8e-6 of the mean channel variance). The recording reference is not stated anywhere the files are described.</p><div class="ds-overview-actions"><a class="ds-overview-tab-link" href="#ds-overview-jia2019" onclick="var tab=document.querySelector('.ds-doc-tabs .sd-tab-label');if(tab){tab.click();}">Open in Overview tab →</a></div></div>
+  <div class="ds-overview-teaser"><p class="ds-overview-title">Overview</p><p class="ds-overview-text">Motor-imagery EEG dataset for stroke patients (Jia 2019).</p><p class="ds-overview-text"><strong>Dataset description</strong></p><p class="ds-overview-text">15 stroke patients performed cue-based left- vs right-hand motor imagery (63 channels, 512 Hz, as reported in). The class is given by the file (<code>exp1-S&lt;n&gt;-left.mat</code> / <code>-right.mat</code>); each file holds two blocks (<code>DATA1</code>, <code>DATA2</code>) of 20 epoched trials. The loader exposes one session with one run per block, concatenating that block&#x27;s left- and right-hand trials and annotating every trial onset; amplitudes are converted from µV to V.</p><p class="ds-overview-text">Epochs are 3500 or 4000 samples depending on the subject; the <code>[0, 6.8]</code> s interval fits the shortest. The files carry no channel labels; the names are inferred from the recordings (see Notes).</p><p class="ds-overview-text">The released data are average-referenced: in every block of all 30 files the 63 channels sum to nearly zero (variance of the channel sum at most 8e-6 of the mean channel variance). The recording reference is not stated anywhere the files are described.</p><div class="ds-overview-actions"><a class="ds-overview-tab-link" href="#ds-overview-jia2019" onclick="var tab=document.querySelector('.ds-doc-tabs .sd-tab-label');if(tab){tab.click();}">Open in Overview tab →</a></div></div>
   <div id="ds-quickstart-jia2019" class="ds-quickstart" role="region" aria-labelledby="ds-quickstart-btn-jia2019" aria-hidden="true" hidden>
   <div class="ds-quickstart-code"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">moabb.datasets</span><span class="w"> </span><span class="kn">import</span> <span class="n">Jia2019</span>
 
@@ -1134,6 +1134,7 @@ HED Event Tags</div>
 Channel Summary</div>
 <div class="ds-channel-card"><div class="ds-channel-row"><span>Total channels</span><strong>63</strong></div>
 <div class="ds-channel-row"><span>EEG</span><strong>63</strong></div>
+<div class="ds-channel-row"><span>Montage</span><strong>10-05</strong></div>
 <div class="ds-channel-row"><span>Sampling</span><strong>512 Hz</strong></div>
 <div class="ds-channel-row"><span>Notch / line</span><strong>50 Hz</strong></div></div></div>
 </div>
@@ -1153,8 +1154,8 @@ Overview</label><div class="sd-tab-content docutils" id="sd-tab-item-0-content">
 with one run per block, concatenating that block’s left- and right-hand trials
 and annotating every trial onset; amplitudes are converted from µV to V.</p>
 <p>Epochs are 3500 or 4000 samples depending on the subject; the <code class="docutils literal notranslate"><span class="pre">[0,</span> <span class="pre">6.8]</span></code> s
-interval fits the shortest. The files carry no channel labels, so channels
-are named <code class="docutils literal notranslate"><span class="pre">Ch1</span></code> .. <code class="docutils literal notranslate"><span class="pre">Ch63</span></code> and no montage is attached.</p>
+interval fits the shortest. The files carry no channel labels; the names are
+inferred from the recordings (see Notes).</p>
 <p>The released data are average-referenced: in every block of all 30 files
 the 63 channels sum to nearly zero (variance of the channel sum at most
 8e-6 of the mean channel variance). The recording reference is not stated
@@ -1231,6 +1232,12 @@ Metadata</label><div class="sd-tab-content docutils" id="sd-tab-item-2-content">
 <li><p><strong>Clinical population</strong>: stroke</p></li>
 </ul>
 </div>
+<div class="admonition-equipment admonition">
+<p class="admonition-title">Equipment</p>
+<ul class="simple">
+<li><p><strong>Montage</strong>: standard_1005</p></li>
+</ul>
+</div>
 <div class="admonition-preprocessing admonition">
 <p class="admonition-title">Preprocessing</p>
 <ul class="simple">
@@ -1260,11 +1267,20 @@ Notes</label><div class="sd-tab-content docutils" id="sd-tab-item-3-content">
 <div class="versionadded">
 <p><span class="versionmodified added">Added in version 1.8.</span></p>
 </div>
+<p>The channel names are inferred, not published. Nearby electrodes record
+similar signals, so the order of eight common caps was scored by the rank
+correlation between channel similarity and electrode proximity, on the
+left-hand files of subjects 1 to 6. The 64-channel ANT Neuro waveguard order
+without its EOG channel scored 0.85 (0.80 to 0.91 per subject). The best order
+of another manufacturer scored 0.41 and random orders at most 0.09. The most
+similar channel of each of the 63 is one of its six nearest electrodes.
+<code class="docutils literal notranslate"><span class="pre">PO6</span></code> and <code class="docutils literal notranslate"><span class="pre">PO8</span></code> fit equally well when swapped. Left and right follow the
+cap, because a mirrored cap would score the same.</p>
 </div>
 </div>
 <dl class="py method">
 <dt class="sig sig-object py" id="moabb.datasets.Jia2019.__init__">
-<span class="sig-name descname"><span class="pre">__init__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">subjects</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">sessions</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/NeuroTechX/moabb/blob/develop/moabb/datasets/jia2019.py#L185-L196"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#moabb.datasets.Jia2019.__init__" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">__init__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">subjects</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">sessions</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/NeuroTechX/moabb/blob/develop/moabb/datasets/jia2019.py#L207-L218"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#moabb.datasets.Jia2019.__init__" title="Link to this definition">#</a></dt>
 <dd><p>Initialize function for the BaseDataset.</p>
 </dd></dl>
 
@@ -1327,7 +1343,7 @@ path.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="moabb.datasets.Jia2019.data_path">
-<span class="sig-name descname"><span class="pre">data_path</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">subject</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">path</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">force_update</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">update_path</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">verbose</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/NeuroTechX/moabb/blob/develop/moabb/datasets/jia2019.py#L198-L228"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#moabb.datasets.Jia2019.data_path" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">data_path</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">subject</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">path</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">force_update</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">update_path</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">verbose</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/NeuroTechX/moabb/blob/develop/moabb/datasets/jia2019.py#L220-L250"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#moabb.datasets.Jia2019.data_path" title="Link to this definition">#</a></dt>
 <dd><p>Return <code class="docutils literal notranslate"><span class="pre">[left_hand_file,</span> <span class="pre">right_hand_file]</span></code> local paths.</p>
 </dd></dl>
 
