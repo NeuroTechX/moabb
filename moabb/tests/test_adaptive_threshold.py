@@ -369,12 +369,146 @@ def test_set_params_invalid_caught_on_transform():
         ((5, 0, 50), "non-empty 3D"),
         ((5, 4, 0), "non-empty 3D"),
         ((1, 4, 5), "Not enough time samples"),
+        ((1, 4, 10), "Not enough time samples"),
     ],
-    ids=["zero-trials", "zero-channels", "zero-times", "too-few-samples"],
+    ids=[
+        "zero-trials",
+        "zero-channels",
+        "zero-times",
+        "too-few-samples",
+        "lower-rank-not-in-lower-half",
+    ],
 )
 def test_invalid_shapes_and_too_few_samples_raise(shape, match):
     with pytest.raises(ValueError, match=match):
         adaptive_threshold_reject(np.ones(shape))
+
+
+def test_lower_rank_above_half_samples_raises():
+    """lower_rank > n_samples // 2 must raise rather than inverting thresholds."""
+    X = _synthetic_eeg(n_trials=2, n_channels=4, n_times=10, seed=21)  # 20 samples
+    with pytest.raises(ValueError, match="Not enough time samples"):
+        adaptive_threshold_reject(X, lower_rank=11)
+
+
+def test_mostly_dead_trials_thresholds_never_invert():
+    """19 dead all-zero trials + 10 finite samples keep lower <= center <= upper."""
+    X = np.zeros((20, 4, 50))
+    rng = np.random.default_rng(23)
+    # Only 10 finite samples in trial 0; remaining 19 trials are all zero
+    X[0, :, :10] = rng.standard_normal((4, 10)) * 1e-5
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        keep, details = adaptive_threshold_reject(
+            X, upper_limit=1.2, lower_rank=10, return_details=True
+        )
+
+    assert details["lower_threshold"] <= details["center"] <= details["upper_threshold"]
+    # All 19 dead trials have -inf mean and are rejected
+    assert np.all(details["rejected_low"][1:])
+    assert not np.any(keep[1:])
+
+
+@pytest.mark.parametrize(
+    "bad_arr",
+    [
+        np.ones((10, 4, 50), dtype=np.complex128) + 1j,
+        np.ones((10, 4, 50), dtype=bool),
+        np.full((10, 4, 50), "1.0"),
+    ],
+    ids=["complex128", "bool", "str"],
+)
+def test_non_real_numeric_dtypes_raise(bad_arr):
+    """Complex, boolean, and non-numeric arrays must raise instead of silently coercing."""
+    with pytest.raises(ValueError, match="real numeric array"):
+        adaptive_threshold_reject(bad_arr)
+
+
+def test_epochs_ignores_stim_eog_and_bad_channels():
+    """log-FRMS on Epochs uses only good EEG channels, ignoring STIM, EOG, and info['bads']."""
+    X_eeg = _synthetic_eeg(n_trials=20, n_channels=4, n_times=100, seed=31)
+    X_eeg[6, 0, 50] = 5e-3  # real EEG artifact on trial 6
+    expected_keep = adaptive_threshold_reject(X_eeg, upper_limit=1.2)
+    assert not expected_keep[6]
+    assert expected_keep.sum() == 19
+
+    # Add a huge STIM pulse (1.0 V on every trial), huge EOG, and a poisoned bad EEG channel
+    n_trials, _, n_times = X_eeg.shape
+    stim = np.zeros((n_trials, 1, n_times))
+    stim[:, 0, 0] = 1.0  # 1e5x larger than microvolt EEG
+    eog = np.full((n_trials, 1, n_times), 1e-2)
+    bad_eeg = np.full((n_trials, 1, n_times), 1e-1)
+    X_full = np.concatenate([X_eeg, bad_eeg, eog, stim], axis=1)
+
+    info = mne.create_info(
+        ch_names=["EEG1", "EEG2", "EEG3", "EEG4", "EEG_BAD", "EOG1", "STI 014"],
+        sfreq=100.0,
+        ch_types=["eeg", "eeg", "eeg", "eeg", "eeg", "eog", "stim"],
+    )
+    info["bads"] = ["EEG_BAD"]
+    epochs = mne.EpochsArray(X_full, info, verbose=False)
+
+    keep_ep = adaptive_threshold_reject(epochs, upper_limit=1.2)
+    np.testing.assert_array_equal(keep_ep, expected_keep)
+
+    # AdaptiveThresholdReject keeps all channels aligned while dropping only trial 6
+    cleaned = AdaptiveThresholdReject(upper_limit=1.2).transform(epochs)
+    assert len(cleaned) == 19
+    assert cleaned.ch_names == epochs.ch_names
+    assert cleaned.drop_log[6] == ("ADAPTIVE_THRESHOLD",)
+
+
+def test_epochs_non_preloaded_with_bad_annotations_not_mutated():
+    """preload=False Epochs with BAD_ annotations is never mutated by helper or transformer."""
+    rng = np.random.default_rng(37)
+    sfreq = 100.0
+    n_trials = 15
+    raw_data = rng.standard_normal((4, 3000)) * 1e-5
+    # Put a large EEG spike inside trial 5 (onset sample 1000 -> 10.0 s)
+    raw_data[0, 1025] = 5e-3
+    info = mne.create_info(
+        ch_names=["EEG1", "EEG2", "EEG3", "EEG4"], sfreq=sfreq, ch_types="eeg"
+    )
+    raw = mne.io.RawArray(raw_data, info, verbose=False)
+    # Mark trial 2 (onset sample 400 -> 4.0 s) with BAD_artifact annotation
+    raw.set_annotations(mne.Annotations([4.0], [0.5], ["BAD_artifact"]))
+    events = np.column_stack(
+        [
+            np.arange(n_trials) * 200,
+            np.zeros(n_trials, dtype=int),
+            np.ones(n_trials, dtype=int),
+        ]
+    )
+    epochs = mne.Epochs(
+        raw,
+        events,
+        event_id={"a": 1},
+        tmin=0.0,
+        tmax=0.99,
+        baseline=None,
+        preload=False,
+        reject_by_annotation=True,
+        verbose=False,
+    )
+    orig_selection = epochs.selection.copy()
+    orig_drop_log = tuple(epochs.drop_log)
+
+    # Direct helper call must not mutate non-preloaded Epochs
+    keep = adaptive_threshold_reject(epochs, upper_limit=1.2)
+    assert epochs.preload is False
+    np.testing.assert_array_equal(epochs.selection, orig_selection)
+    assert epochs.drop_log == orig_drop_log
+    assert len(keep) == n_trials - 1  # trial 2 dropped by BAD_artifact in copy
+
+    # Transformer call must not mutate input Epochs and must drop both trial 2 and trial 5
+    cleaned = AdaptiveThresholdReject(upper_limit=1.2).transform(epochs)
+    assert epochs.preload is False
+    np.testing.assert_array_equal(epochs.selection, orig_selection)
+    assert epochs.drop_log == orig_drop_log
+
+    assert len(cleaned) == n_trials - 2
+    assert cleaned.drop_log[2] == ("BAD_artifact",)
+    assert cleaned.drop_log[5] == ("ADAPTIVE_THRESHOLD",)
 
 
 @pytest.mark.parametrize("bad_ndim_shape", [(4, 64), (2, 4, 64, 2)])

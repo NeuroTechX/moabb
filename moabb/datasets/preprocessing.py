@@ -1473,7 +1473,9 @@ def adaptive_threshold_reject(
         upper_limit, lower_rank
     )
     if isinstance(X, mne.BaseEpochs):
-        arr = X.get_data(copy=False)
+        ep = X if X.preload else X.copy()
+        picks = "eeg" if "eeg" in ep.get_channel_types() else "data"
+        arr = ep.get_data(picks=picks, exclude="bads", copy=False, verbose=False)
     else:
         arr = np.asarray(X)
 
@@ -1481,6 +1483,14 @@ def adaptive_threshold_reject(
         raise ValueError(
             "adaptive_threshold_reject expects 3D data shaped "
             f"(n_trials, n_channels, n_times), got a {arr.ndim}D input."
+        )
+    if (
+        np.iscomplexobj(arr)
+        or arr.dtype == np.bool_
+        or not np.issubdtype(arr.dtype, np.number)
+    ):
+        raise ValueError(
+            f"Input data must be a real numeric array, got dtype {arr.dtype!r}."
         )
 
     arr = np.asarray(arr, dtype=np.float64)
@@ -1494,10 +1504,11 @@ def adaptive_threshold_reject(
         raise ValueError("Input data contains NaN or infinite values.")
 
     n_samples = n_trials * n_times
-    if n_samples < lower_rank_i:
+    if n_samples < 2 * lower_rank_i:
         raise ValueError(
             f"Not enough time samples ({n_samples}) for lower_rank={lower_rank_i}; "
-            f"need at least {lower_rank_i} samples (n_trials * n_times)."
+            f"need at least {2 * lower_rank_i} samples "
+            "(n_trials * n_times >= 2 * lower_rank)."
         )
 
     frms = np.sqrt(np.mean(arr * arr, axis=1))
@@ -1515,7 +1526,7 @@ def adaptive_threshold_reject(
         rejected_low = np.zeros(n_trials, dtype=bool)
         rejected_high = np.zeros(n_trials, dtype=bool)
     else:
-        lower_idx = lower_rank_i - 1 if n_finite >= lower_rank_i else 0
+        lower_idx = min(lower_rank_i - 1, (n_finite - 1) // 2)
         lower_threshold = float(finite_sorted[lower_idx])
 
         # Matches Julia 1-based inclusive slice [ns÷2 - wl : ns÷2 + wl].
@@ -1528,6 +1539,7 @@ def adaptive_threshold_reject(
         else:
             center = float(np.mean(central))
 
+        lower_threshold = min(lower_threshold, center)
         upper_threshold = float(center + (center - lower_threshold) * upper_limit_f)
 
         trial_min = np.min(log_frms, axis=1)
@@ -1572,12 +1584,21 @@ class AdaptiveThresholdReject(FixedTransformer):
                 after=StepType.EPOCHS,
             )
 
-    When given an :class:`mne.BaseEpochs`, :meth:`transform` returns a copy
-    with rejected epochs dropped (recording ``"ADAPTIVE_THRESHOLD"`` in
-    ``drop_log``). When given a 3D :class:`numpy.ndarray` of shape
+    When given an :class:`mne.BaseEpochs`, thresholds are computed on good EEG
+    channels (excluding ``info["bads"]`` and non-EEG channels such as ``stim``
+    or ``eog``; falling back to ``"data"`` channels if no EEG channels are
+    present) and :meth:`transform` returns a copy with rejected epochs dropped
+    across all channels (recording ``"ADAPTIVE_THRESHOLD"`` in ``drop_log``).
+    When given a 3D :class:`numpy.ndarray` of shape
     ``(n_trials, n_channels, n_times)``, it returns a copy containing only the
     kept trials; to filter matching labels ``y`` on already-extracted arrays,
     call :func:`adaptive_threshold_reject` directly to obtain the boolean mask.
+
+    Notes
+    -----
+    Use this step with single-band paradigms. Inserting it independently into
+    each branch of a multi-band ``FilterBank`` paradigm can reject different
+    trials in different frequency bands.
 
     Parameters
     ----------
@@ -1617,16 +1638,21 @@ class AdaptiveThresholdReject(FixedTransformer):
         return f"upper_limit={self.upper_limit} | lower_rank={self.lower_rank}"
 
     def transform(self, X, y=None):
-        keep_mask, details = adaptive_threshold_reject(
-            X,
-            upper_limit=self.upper_limit,
-            lower_rank=self.lower_rank,
-            return_details=True,
-        )
         if isinstance(X, mne.BaseEpochs):
             out = X.copy()
+            if not out.preload:
+                out.drop_bad(verbose=False)
+            _, details = adaptive_threshold_reject(
+                out,
+                upper_limit=self.upper_limit,
+                lower_rank=self.lower_rank,
+                return_details=True,
+            )
             rejected = details["rejected_indices"]
             if len(rejected) > 0:
                 out.drop(rejected, reason="ADAPTIVE_THRESHOLD", verbose=False)
             return out
+        keep_mask = adaptive_threshold_reject(
+            X, upper_limit=self.upper_limit, lower_rank=self.lower_rank
+        )
         return np.asarray(X)[keep_mask].copy()
