@@ -36,19 +36,25 @@ from moabb.evaluations.splitters import (
     _ResolvedCV,
 )
 from moabb.evaluations.utils import (
+    SENSOR_METADATA_KEYS,
     Emissions,
     _carbonfootprint,
     _convert_sklearn_params_to_optuna,
+    _copy_sensor_value,
     _create_save_path,
     _create_scorer,
     _DictScorer,
     _ensure_fitted,
     _get_nchan,
+    _pipeline_predict_sensor_requests,
+    _pipeline_requests_sensor_info,
     _pipeline_requires_epochs,
+    _RoutedPredictEstimator,
     _save_model_cv,
     _score_and_update,
     _update_result_with_scores,
     check_search_available,
+    extract_sensor_info,
 )
 from moabb.paradigms.base import BaseParadigm
 from moabb.utils import verbose
@@ -431,12 +437,18 @@ def _evaluate_fold(
         if calibration_labeled:
             y_calib = y[calib_idx] if mne_labels else le.transform(y[calib_idx])
 
+    sensor_info = config.get("sensor_info")
+
     # Any metadata column (``device``, ``dataset``, ``subject``...) of the
-    # training trials can be requested as fit metadata, e.g.
-    # ``step.set_fit_request(device=True)``; only requested keys are passed.
+    # training trials — as well as sensor metadata (``ch_names``, ``ch_pos``,
+    # ``info``) — can be requested as fit metadata, e.g.
+    # ``step.set_fit_request(device=True)`` or
+    # ``step.set_fit_request(ch_names=True)``; only requested keys are passed.
     requested = config.get("requested_fit_params")
     if requested is None or is_search:
         candidate_keys = set(metadata.columns)
+        if sensor_info is not None:
+            candidate_keys.update(SENSOR_METADATA_KEYS.intersection(sensor_info))
         if split_metadata is not None and "calibration_size" in split_metadata:
             candidate_keys.add("subjects")
             if X_calib is not None:
@@ -452,6 +464,10 @@ def _evaluate_fold(
         for col in metadata.columns:
             if col in requested:
                 fit_params[col] = metadata[col].to_numpy()[train_idx]
+        if sensor_info is not None:
+            for key in SENSOR_METADATA_KEYS:
+                if key in requested and key in sensor_info:
+                    fit_params[key] = _copy_sensor_value(key, sensor_info[key])
         if split_metadata is not None and "calibration_size" in split_metadata:
             if "subjects" in requested:
                 fit_params["subjects"] = metadata["subject"].to_numpy()[train_idx]
@@ -542,7 +558,18 @@ def _evaluate_fold(
             )
             _save_model_cv(model=cvclf, save_path=model_save_path, cv_index=str(cv_ind))
 
-    scorer = None if trialwise else _create_scorer(cvclf, scoring)
+    scoring_clf = cvclf
+    if not fit_failed and sensor_info is not None:
+        target_clf = getattr(cvclf, "best_estimator_", cvclf)
+        requested_predict = config.get("requested_predict_params")
+        if requested_predict is None:
+            requested_predict = _pipeline_predict_sensor_requests(target_clf)
+        if requested_predict:
+            scoring_clf = _RoutedPredictEstimator(
+                target_clf, requested_predict, sensor_info
+            )
+
+    scorer = None if trialwise else _create_scorer(scoring_clf, scoring)
 
     # Build score groups. Cross-subject folds can contain multiple held-out
     # subjects when using GroupKFold or another custom grouped splitter.
@@ -591,9 +618,9 @@ def _evaluate_fold(
             if fit_failed:
                 pass
             elif trialwise:
-                score = _score_trialwise(cvclf, X[group_idx], group_y, scoring)
+                score = _score_trialwise(scoring_clf, X[group_idx], group_y, scoring)
             else:
-                score = scorer(cvclf, X[group_idx], group_y)
+                score = scorer(scoring_clf, X[group_idx], group_y)
         except ValueError as err:
             if error_score == "raise":
                 raise err
@@ -744,6 +771,14 @@ class BaseEvaluation(ABC):
 
     Notes
     -----
+    Pipelines can opt into sensor metadata via scikit-learn metadata routing
+    (``set_fit_request``, ``set_predict_request``, ``set_transform_request``,
+    etc.) for any of ``ch_names`` (ordered ``tuple[str, ...]`` matching the
+    channel axis of ``X``), ``ch_pos`` (``dict[str, np.ndarray]`` of 3D head
+    coordinates or ``None`` when no montage is available), and ``info``
+    (:class:`mne.Info`). Pipelines that do not request these keys incur no
+    overhead.
+
     .. versionadded:: 1.1.0
        n_splits, save_model, cache_config parameters.
     .. versionadded:: 1.1.1
@@ -1016,6 +1051,100 @@ class BaseEvaluation(ABC):
             kwargs["n_jobs"] = self.n_jobs_data
         return self.paradigm.get_data(**kwargs)
 
+    def _probe_sensor_info(self, dataset, subjects):
+        """Extract post-paradigm sensor info from the first available recording."""
+        probe_pipeline = self.paradigm.make_process_pipelines(
+            dataset, return_epochs=True, return_raws=False
+        )[0]
+        probe_subjects = subjects if subjects else dataset.subject_list
+        for subject in probe_subjects:
+            data = dataset.get_data(subjects=[subject], process_pipeline=probe_pipeline)
+            for sessions in data.values():
+                for runs in sessions.values():
+                    for epochs in runs.values():
+                        if epochs is not None:
+                            return extract_sensor_info(epochs)
+        return None
+
+    def _load_data_with_sensor_info(
+        self, dataset, run_pipes, process_pipeline, postprocess_pipeline, subjects=None
+    ):
+        """Load data and, when requested by any pipeline, extract sensor info."""
+        needs_sensor_info = any(
+            _pipeline_requests_sensor_info(clf) for clf in run_pipes.values()
+        )
+        if not needs_sensor_info:
+            X, y, metadata = self._load_data(
+                dataset,
+                run_pipes,
+                process_pipeline,
+                postprocess_pipeline,
+                subjects=subjects,
+            )
+            return X, y, metadata, None
+
+        requires_epochs = any(
+            _pipeline_requires_epochs(clf) for clf in run_pipes.values()
+        )
+        effective_return_epochs = True if requires_epochs else self.return_epochs
+        resolved_cache = CacheConfig.make(self.cache_config)
+        can_single_pass_epochs = (
+            not effective_return_epochs
+            and not self.return_raws
+            and len(self.paradigm.filters) == 1
+            and postprocess_pipeline is None
+            and not (
+                resolved_cache.use
+                or resolved_cache.save_array
+                or resolved_cache.overwrite_array
+            )
+        )
+        if can_single_pass_epochs:
+            kwargs = {
+                "dataset": dataset,
+                "return_epochs": True,
+                "return_raws": False,
+                "cache_config": self.cache_config,
+                "postprocess_pipeline": None,
+                "process_pipelines": None,
+            }
+            if subjects is not None:
+                kwargs["subjects"] = subjects
+            if self.n_jobs_data != 1:
+                kwargs["n_jobs"] = self.n_jobs_data
+            epochs, y, metadata = self.paradigm.get_data(**kwargs)
+            sensor_info = extract_sensor_info(epochs)
+            X = epochs.get_data(copy=True)
+            unit_factor = dataset.unit_factor
+            if unit_factor != 1:
+                if np.can_cast(type(unit_factor), X.dtype, casting="same_kind"):
+                    X *= unit_factor
+                else:
+                    X = X * unit_factor
+            return X, y, metadata, sensor_info
+
+        X, y, metadata = self._load_data(
+            dataset, run_pipes, process_pipeline, postprocess_pipeline, subjects=subjects
+        )
+        if effective_return_epochs:
+            sensor_info = extract_sensor_info(X)
+        elif self.return_raws and X:
+            raw0 = X[0][0] if isinstance(X[0], list) else X[0]
+            sensor_info = extract_sensor_info(raw0)
+        else:
+            if (
+                isinstance(X, np.ndarray)
+                and X.dtype == object
+                and len({trial.shape[0] for trial in X}) > 1
+            ):
+                raise ValueError(
+                    "Sensor metadata routing requires a consistent channel set "
+                    "across recordings; specify `channels` on the paradigm to "
+                    "harmonize recordings."
+                )
+            sensor_info = self._probe_sensor_info(dataset, subjects)
+        return X, y, metadata, sensor_info
+
     @staticmethod
     def _get_nchan(X):
         """Extract number of channels from data (Epochs or ndarray)."""
@@ -1229,7 +1358,16 @@ class BaseEvaluation(ABC):
             raise ValueError("Cross-validation split produced an empty test fold.")
 
     def _build_task_list(
-        self, dataset, X, y, metadata, splitter, work_plan, pipelines, param_grid
+        self,
+        dataset,
+        X,
+        y,
+        metadata,
+        splitter,
+        work_plan,
+        pipelines,
+        param_grid,
+        sensor_info=None,
     ):
         """Build a flat list of fold tasks for parallel execution."""
         tasks = []
@@ -1244,12 +1382,19 @@ class BaseEvaluation(ABC):
             "X_target_labeled",
             "y_target_labeled",
         }
+        if sensor_info is not None:
+            candidate_keys.update(SENSOR_METADATA_KEYS.intersection(sensor_info))
         pipeline_routing = {}
+        pipeline_predict_routing = {}
         with config_context(enable_metadata_routing=True):
             for name, clf in pipelines.items():
                 pipeline_routing[name] = frozenset(
                     get_routing_for_object(clf).consumes("fit", candidate_keys)
                 )
+                if sensor_info is not None:
+                    pred_reqs = _pipeline_predict_sensor_requests(clf)
+                    if pred_reqs:
+                        pipeline_predict_routing[name] = pred_reqs
 
         needs_df_validation = (
             type(self)._validate_test_fold_metadata
@@ -1295,7 +1440,24 @@ class BaseEvaluation(ABC):
                 else:
                     task_param_grid = None
                 task_config["param_grid"] = task_param_grid
-                task_config["requested_fit_params"] = pipeline_routing.get(name)
+                req_fit = pipeline_routing.get(name)
+                req_pred = pipeline_predict_routing.get(name)
+                task_config["requested_fit_params"] = req_fit
+                if sensor_info is not None:
+                    needed_sensor_keys = set(
+                        SENSOR_METADATA_KEYS.intersection(req_fit or ())
+                    )
+                    if req_pred:
+                        for keys in req_pred.values():
+                            needed_sensor_keys.update(keys)
+                    if needed_sensor_keys:
+                        task_config["sensor_info"] = {
+                            k: sensor_info[k]
+                            for k in needed_sensor_keys
+                            if k in sensor_info
+                        }
+                        if req_pred:
+                            task_config["requested_predict_params"] = req_pred
                 tasks.append(
                     {
                         "config": task_config,
@@ -1520,7 +1682,7 @@ class BaseEvaluation(ABC):
             for subject_pipelines in work_plan.values()
             for name, pipe in subject_pipelines.items()
         }
-        X, y, metadata = self._load_data(
+        X, y, metadata, sensor_info = self._load_data_with_sensor_info(
             dataset,
             run_pipes,
             process_pipeline,
@@ -1529,7 +1691,15 @@ class BaseEvaluation(ABC):
         )
 
         tasks = self._build_task_list(
-            dataset, X, y, metadata, dataset_splitter, work_plan, pipelines, param_grid
+            dataset,
+            X,
+            y,
+            metadata,
+            dataset_splitter,
+            work_plan,
+            pipelines,
+            param_grid,
+            sensor_info=sensor_info,
         )
         if not tasks:
             return None

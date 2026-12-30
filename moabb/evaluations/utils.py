@@ -14,10 +14,12 @@ import numpy as np
 import pandas as pd
 from mne.utils.config import _open_lock
 from numpy import argmax
+from sklearn import config_context
 from sklearn.base import ClassifierMixin, clone
 from sklearn.metrics import check_scoring
 from sklearn.model_selection import GridSearchCV
 from sklearn.pipeline import Pipeline
+from sklearn.utils.metadata_routing import get_routing_for_object
 from sklearn.utils.metaestimators import available_if
 from sklearn.utils.validation import check_consistent_length
 
@@ -607,6 +609,156 @@ def _get_nchan(X):
     if X.dtype == object:  # nested trials of different shapes: the largest
         return max(trial.shape[0] for trial in X)
     return X.shape[1]
+
+
+SENSOR_METADATA_KEYS = frozenset({"ch_names", "ch_pos", "info"})
+_PREDICT_SENSOR_METHODS = ("predict", "predict_proba", "decision_function", "score")
+_ALL_SENSOR_METHODS = ("fit", *_PREDICT_SENSOR_METHODS)
+
+
+def _extract_ch_pos(info, ch_names):
+    """Extract 3D channel positions in head coordinates, or ``None`` if absent."""
+    montage = info.get_montage()
+    if montage is not None:
+        raw_pos = montage.get_positions().get("ch_pos", {})
+        ch_pos = {}
+        for ch in ch_names:
+            pos = raw_pos.get(ch)
+            if pos is not None:
+                arr = np.asarray(pos, dtype=float)
+                if arr.shape == (3,) and np.all(np.isfinite(arr)):
+                    ch_pos[ch] = arr.copy()
+        return ch_pos or None
+
+    ch_pos = {}
+    for ch in info["chs"]:
+        name = ch["ch_name"]
+        loc = np.asarray(ch["loc"][:3], dtype=float)
+        if loc.shape == (3,) and np.all(np.isfinite(loc)) and np.any(loc != 0.0):
+            ch_pos[name] = loc.copy()
+    if not ch_pos:
+        return None
+    return {ch: ch_pos[ch] for ch in ch_names if ch in ch_pos}
+
+
+def extract_sensor_info(obj) -> dict:
+    """Extract sensor metadata (``ch_names``, ``ch_pos``, ``info``) from an MNE object.
+
+    Parameters
+    ----------
+    obj : :class:`mne.Epochs` | :class:`mne.io.BaseRaw` | :class:`mne.Info`
+        MNE object carrying channel measurement info.
+
+    Returns
+    -------
+    sensor_info : dict
+        Dictionary with keys:
+
+        - ``"ch_names"`` : ``tuple[str, ...]``
+            Ordered channel names matching the channel axis of the data array.
+        - ``"ch_pos"`` : ``dict[str, np.ndarray] | None``
+            Mapping from channel name (in ``ch_names`` order) to 3D Cartesian
+            coordinates ``(x, y, z)`` in meters (head frame) when montage or
+            sensor locations are available, or ``None`` otherwise.
+        - ``"info"`` : :class:`mne.Info`
+            Copy of the MNE :class:`~mne.Info` object.
+    """
+    from mne import Info
+
+    if isinstance(obj, Info):
+        info = obj.copy()
+    elif hasattr(obj, "info") and isinstance(obj.info, Info):
+        info = obj.info.copy()
+    else:
+        raise TypeError(
+            "extract_sensor_info expects an mne.Info, mne.Epochs, or "
+            f"mne.io.BaseRaw object, got {type(obj).__name__}."
+        )
+
+    ch_names = tuple(info["ch_names"])
+    ch_pos = _extract_ch_pos(info, ch_names)
+    return {"ch_names": ch_names, "ch_pos": ch_pos, "info": info}
+
+
+def _copy_sensor_value(key, value):
+    """Return a defensive per-call copy of a sensor metadata value."""
+    if value is None or key == "ch_names":
+        return value
+    if key == "ch_pos":
+        return {ch: pos.copy() for ch, pos in value.items()}
+    if key == "info":
+        return value.copy()
+    return value
+
+
+def _pipeline_predict_sensor_requests(pipeline):
+    """Return ``{method: frozenset(keys)}`` for inference/scoring sensor requests."""
+    with config_context(enable_metadata_routing=True):
+        router = get_routing_for_object(pipeline)
+        requests = {}
+        for method in _PREDICT_SENSOR_METHODS:
+            keys = router.consumes(method, SENSOR_METADATA_KEYS)
+            if keys:
+                requests[method] = frozenset(keys)
+        return requests
+
+
+def _pipeline_requests_sensor_info(pipeline) -> bool:
+    """Return True if any step in ``pipeline`` requests sensor metadata."""
+    with config_context(enable_metadata_routing=True):
+        router = get_routing_for_object(pipeline)
+        return any(
+            router.consumes(method, SENSOR_METADATA_KEYS)
+            for method in _ALL_SENSOR_METHODS
+        )
+
+
+class _RoutedPredictEstimator:
+    """Read-only scoring proxy that forwards requested sensor metadata.
+
+    scikit-learn scorers do not forward metadata kwargs to ``predict``,
+    ``predict_proba``, ``decision_function``, or ``score`` on the estimator.
+    This proxy binds only the sensor metadata explicitly requested by the
+    estimator so built-in, multi-metric, custom, and trialwise scorers work
+    transparently while leaving the fitted estimator untouched.
+    """
+
+    def __init__(self, estimator, method_keys, sensor_info):
+        self._estimator = estimator
+        self._method_keys = method_keys
+        self._sensor_info = sensor_info
+
+    def __getattr__(self, name):
+        return getattr(self._estimator, name)
+
+    def _call_routed(self, method, *args):
+        keys = self._method_keys.get(method)
+        if keys:
+            params = {
+                k: _copy_sensor_value(k, self._sensor_info[k])
+                for k in keys
+                if k in self._sensor_info
+            }
+            if params:
+                with config_context(enable_metadata_routing=True):
+                    return getattr(self._estimator, method)(*args, **params)
+        return getattr(self._estimator, method)(*args)
+
+    @available_if(lambda self: hasattr(self._estimator, "predict"))
+    def predict(self, X):
+        return self._call_routed("predict", X)
+
+    @available_if(lambda self: hasattr(self._estimator, "predict_proba"))
+    def predict_proba(self, X):
+        return self._call_routed("predict_proba", X)
+
+    @available_if(lambda self: hasattr(self._estimator, "decision_function"))
+    def decision_function(self, X):
+        return self._call_routed("decision_function", X)
+
+    @available_if(lambda self: hasattr(self._estimator, "score"))
+    def score(self, X, y=None):
+        return self._call_routed("score", X, y)
 
 
 _LEGACY_CODECARBON_KEYS = {

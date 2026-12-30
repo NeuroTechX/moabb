@@ -19,6 +19,8 @@ _LAZY_IMPORTS = {
     "LearningCurveSplitter": ".splitters",
     "WithinSessionSplitter": ".splitters",
     "WithinSubjectSplitter": ".splitters",
+    "SENSOR_METADATA_KEYS": ".utils",
+    "extract_sensor_info": ".utils",
     "trial_predictions": ".utils",
     "_create_save_path": ".utils",
     "_save_model_cv": ".utils",
