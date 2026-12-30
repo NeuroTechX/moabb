@@ -38,11 +38,51 @@ def __getattr__(name):
 _ADDRESS_RE = re.compile(r"0x[\w]+>")
 
 
+def _postprocess_pipeline_params(params):
+    """Extract deep params for any postprocess_pipeline nested inside ForkPipelines.
+
+    ``ForkPipelines`` stores branch estimators in a ``transformers`` list whose
+    ``FixedPipeline`` repr omits step parameters. Collecting deep params only
+    when a ``"postprocess_pipeline"`` step is present preserves bit-for-bit
+    digest compatibility for default pipelines while isolating caches across
+    different postprocessing configurations.
+    """
+    if not isinstance(params, dict):
+        return None
+    extra = {}
+    for key, value in params.items():
+        if not (
+            isinstance(key, str)
+            and (key == "transformers" or key.endswith("__transformers"))
+            and isinstance(value, list)
+        ):
+            continue
+        for item in value:
+            if not (isinstance(item, tuple) and len(item) == 2):
+                continue
+            branch_name, branch = item
+            steps = getattr(branch, "steps", None)
+            if not isinstance(steps, list):
+                continue
+            for step_name, step in steps:
+                if step_name == "postprocess_pipeline":
+                    extra[f"{key}__{branch_name}__{step_name}"] = (
+                        step.get_params()
+                        if issubclass(type(step), BaseEstimator)
+                        else step
+                    )
+    return extra or None
+
+
 def get_string_rep(obj):
     if issubclass(type(obj), BaseEstimator):
-        str_repr = repr(obj.get_params())
+        params = obj.get_params()
     else:
-        str_repr = repr(obj)
+        params = obj
+    extra = _postprocess_pipeline_params(params)
+    if extra is not None:
+        params = {**params, **extra}
+    str_repr = repr(params)
     if "<lambda> at " in str_repr:
         warnings.warn(
             "You are probably using a classifier with a lambda function"

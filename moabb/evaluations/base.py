@@ -73,6 +73,21 @@ RESULT_COLUMNS = frozenset(
 )
 
 
+def _validate_postprocess_pipeline(postprocess_pipeline):
+    """Validate that postprocess_pipeline is None or a scikit-learn transformer."""
+    if postprocess_pipeline is None:
+        return
+    if not (
+        isinstance(postprocess_pipeline, BaseEstimator)
+        and callable(getattr(postprocess_pipeline, "transform", None))
+    ):
+        raise TypeError(
+            "postprocess_pipeline must be a scikit-learn transformer "
+            "(a BaseEstimator implementing 'transform') or None, "
+            f"got {type(postprocess_pipeline).__name__}."
+        )
+
+
 def _dataset_result_rows(frame, dataset):
     """Select this evaluation's cohort from a shared results store."""
     if frame.empty or "dataset" not in frame:
@@ -1563,6 +1578,8 @@ class BaseEvaluation(ABC):
         for _, pipeline in pipelines.items():
             if not (isinstance(pipeline, BaseEstimator)):
                 raise (ValueError("pipelines must only contains Pipelines instance"))
+
+        _validate_postprocess_pipeline(postprocess_pipeline)
 
         self._set_score_context(param_grid)
         # Try flattened parallel approach first
