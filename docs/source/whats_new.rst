@@ -31,6 +31,7 @@ Enhancements
 - Add :class:`~moabb.pipelines.classification.SSVEP_MSI` for SSVEP frequency recognition using the multivariate synchronization index.
 - Compare EEG and eye signals and measure the effect of :ref:`a damaged electrode <sphx_glr_auto_examples_advanced_examples_noplot_sensor_robustness.py>`.
 - Compare fixed windows with two Bayesian stopping rules in :ref:`the optional PyntBCI example <sphx_glr_auto_examples_advanced_examples_noplot_pyntbci.py>`.
+- Add :class:`moabb.datasets.Sun2026`, four-class motor imagery of 14 participants in a simulated hospital ward and a laboratory (Graz task of OpenNeuro ``ds007221``), with the amplitude of the released files corrected by 1e6 (:gh:`1462` by `Cemil Aydın`_).
 - Add ``on_few_trials="clip"`` to :class:`~moabb.evaluations.splitters.LearningCurveSplitter`: a ``per_class`` size above a session's smallest class is lowered to it instead of raising, and learning-curve results gain a ``data_size_value`` column with the requested size, which ``plot_critical_difference`` compares (:gh:`1371` by `Bhargav Kowshik`_).
 - Measure cell accuracy across repetitions in :ref:`the P300 speller example <sphx_glr_auto_examples_advanced_examples_noplot_speller.py>`.
 - Measure transfer accuracy and inference energy in :ref:`the Braindecode CBraMod example <sphx_glr_auto_examples_advanced_examples_noplot_foundation_transfer.py>`.

@@ -96,6 +96,7 @@ Motor Imagery Datasets
     Daly2020
     Damm2026
     Peterson2020
+    Sun2026
     Lee2019_MI
     GrosseWentrup2009
     MIND2026
