@@ -15,6 +15,7 @@ from tqdm import tqdm
 from moabb.evaluations.base import (
     RESULT_COLUMNS,
     BaseEvaluation,
+    _format_classes,
     _resolve_inner_cv,
     _resolve_inner_groups,
 )
@@ -227,6 +228,7 @@ class WithinSessionEvaluation(BaseEvaluation):
                                 cvclf,
                                 X_[test],
                                 y_[test],
+                                class_labels=y[ix][test],
                             )
                             if _carbonfootprint:
                                 self._attach_emissions(res, emissions, task_name)
@@ -254,6 +256,7 @@ class WithinSessionEvaluation(BaseEvaluation):
                             int(np.mean(test_sizes)) if test_sizes else 0
                         )
                         res["n_classes"] = len(np.unique(y_cv))
+                        res["classes"] = _format_classes(y[ix])
                         _update_result_with_scores(res, _average_scores(acc))
                         if _carbonfootprint:
                             self._attach_emissions(res, emissions, task_name)
@@ -380,6 +383,7 @@ class CrossSessionEvaluation(BaseEvaluation):
                 postprocess_pipeline,
                 subjects=[subject],
             )
+            y_labels = y
             le = LabelEncoder()
             y = y if self.mne_labels else le.fit_transform(y)
             groups = metadata.session.values
@@ -446,6 +450,7 @@ class CrossSessionEvaluation(BaseEvaluation):
                             cvclf,
                             X[session_test],
                             y[session_test],
+                            class_labels=y_labels[session_test],
                         )
 
                         if _carbonfootprint:

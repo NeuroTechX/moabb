@@ -72,6 +72,7 @@ RESULT_COLUMNS = frozenset(
         "samples",
         "samples_test",
         "n_classes",
+        "classes",
         "channels",
         "n_sessions",
     }
@@ -91,6 +92,17 @@ def _validate_postprocess_pipeline(postprocess_pipeline):
             "(a BaseEstimator implementing 'transform') or None, "
             f"got {type(postprocess_pipeline).__name__}."
         )
+
+
+def _format_classes(labels):
+    """Format unique class labels as a sorted comma-separated string."""
+    arr = np.asarray(labels)
+    unique = (
+        {str(label) for label in arr}
+        if arr.dtype == object
+        else {str(label) for label in np.unique(arr)}
+    )
+    return ",".join(sorted(unique))
 
 
 def _dataset_result_rows(frame, dataset):
@@ -612,6 +624,7 @@ def _evaluate_fold(
             "n_samples_test": len(group_y),
             "n_samples_total": len(train_idx) + len(test_idx),
             "n_classes": len(np.unique(group_y)),
+            "classes": _format_classes(y[group_idx]),
             "n_channels": nchan,
             "pipeline": pipeline_name,
             "is_error": is_error,
@@ -1035,6 +1048,7 @@ class BaseEvaluation(ABC):
         X_test,
         y_test,
         split_metadata=None,
+        class_labels=None,
         **extra,
     ):
         """Build a result dict and score it in one place."""
@@ -1058,6 +1072,7 @@ class BaseEvaluation(ABC):
         )
         res["n_samples_test"] = len(y_test)
         res["n_classes"] = len(np.unique(y_test))
+        res["classes"] = _format_classes(y_test if class_labels is None else class_labels)
         try:
             return _score_and_update(res, scorer, model, X_test, y_test)
         except ValueError as err:
@@ -1140,6 +1155,7 @@ class BaseEvaluation(ABC):
             "pipeline": pipeline,
             "n_samples_test": 0,
             "n_classes": 0,
+            "classes": "",
         }
         for col in self.additional_columns:
             if col not in res:
@@ -1628,6 +1644,17 @@ class BaseEvaluation(ABC):
                     if not math.isnan(fv := _to_float(r.get("n_classes")))
                 ]
                 template["n_classes"] = int(max(nc_vals)) if nc_vals else np.nan
+
+            if "classes" in template:
+                all_classes = {
+                    cls
+                    for r in rows
+                    if isinstance(r.get("classes"), str) and r["classes"]
+                    for cls in r["classes"].split(",")
+                }
+                template["classes"] = (
+                    ",".join(sorted(all_classes)) if all_classes else np.nan
+                )
 
             has_carbon = any("carbon_emission" in r for r in rows)
             if has_carbon:
