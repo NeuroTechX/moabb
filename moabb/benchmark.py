@@ -44,6 +44,7 @@ def benchmark(  # noqa: C901
     optuna=False,
     codecarbon_config=None,
     error_score="raise",
+    postprocess_pipeline=None,
 ):
     """Run benchmarks for selected pipelines and datasets.
 
@@ -87,7 +88,11 @@ def benchmark(  # noqa: C901
                },
            ]
 
-       Each entry is a dictionary with 3 keys: "name", "pipeline", "paradigms".
+       Each entry is a dictionary with 3 required keys: ``"name"``, ``"pipeline"``,
+       ``"paradigms"``, and optional keys ``"param_grid"`` and
+       ``"postprocess_pipeline"``. When ``"postprocess_pipeline"`` is set on an
+       entry, it overrides the top-level ``postprocess_pipeline`` argument for
+       that pipeline.
 
     evaluations : list of str
         If to restrict the types of evaluations to be run. By default, all 3 base types are run.
@@ -160,6 +165,15 @@ def benchmark(  # noqa: C901
 
         .. versionadded:: 1.9
 
+    postprocess_pipeline : :class:`sklearn.base.BaseEstimator` or None
+        Optional fixed scikit-learn transformer or pipeline forwarded to
+        :meth:`~moabb.evaluations.base.BaseEvaluation.process` to apply after
+        paradigm preprocessing (e.g. ``Covariances(estimator="oas")`` or a
+        :class:`~sklearn.preprocessing.FunctionTransformer`). Must implement
+        ``transform`` and is not fitted. Individual entries in ``pipelines``
+        may override this via a ``"postprocess_pipeline"`` key.
+        Defaults to ``None``.
+
     Returns
     -------
     eval_results: :class:`pandas.DataFrame`
@@ -185,6 +199,7 @@ def benchmark(  # noqa: C901
         CrossSubjectEvaluation,
         WithinSessionEvaluation,
     )
+    from moabb.evaluations.base import _validate_postprocess_pipeline
     from moabb.evaluations.utils import _pipeline_requires_epochs
     from moabb.pipelines.utils import (
         generate_paradigms,
@@ -210,6 +225,8 @@ def benchmark(  # noqa: C901
     mne.set_log_level(False)
     # logging.basicConfig(level=logging.WARNING)
 
+    _validate_postprocess_pipeline(postprocess_pipeline)
+
     output = Path(output)
     output.mkdir(parents=True, exist_ok=True)
 
@@ -226,6 +243,17 @@ def benchmark(  # noqa: C901
             context_params = yaml.load(cfile.read(), Loader=yaml.FullLoader)
 
     prdgms_from_pipelines = generate_paradigms(pipeline_configs, context_params, log)
+
+    postprocess_by_paradigm = {}
+    for config in pipeline_configs:
+        if "paradigms" not in config:
+            continue
+        if "postprocess_pipeline" in config:
+            _validate_postprocess_pipeline(config["postprocess_pipeline"])
+            for prdgm_name in config["paradigms"]:
+                postprocess_by_paradigm[(prdgm_name, config["name"])] = config[
+                    "postprocess_pipeline"
+                ]
 
     if paradigms and not set(paradigms).issubset(prdgms_from_pipelines):
         raise Exception(
@@ -279,41 +307,46 @@ def benchmark(  # noqa: C901
                 f"Datasets considered for {paradigm} paradigm {[dt.code for dt in compatible_datasets]}"
             )
 
-            ppl_with_epochs, ppl_with_array = {}, {}
+            grouped_pipelines = {True: {}, False: {}}
             for pn, pv in prdgms_from_pipelines[paradigm].items():
                 # By estimator type too: a renamed TRCA/CCA config otherwise
                 # gets label-encoded integers, which these classifiers read as
                 # stimulus frequencies (chance-level scores, no error).
-                if _ppl_needs_epochs(pn) or _pipeline_requires_epochs(pv):
-                    ppl_with_epochs[pn] = pv
-                else:
-                    ppl_with_array[pn] = pv
+                use_epochs = _ppl_needs_epochs(pn) or _pipeline_requires_epochs(pv)
+                pp = postprocess_by_paradigm.get((paradigm, pn), postprocess_pipeline)
+                pp_key = None if pp is None else id(pp)
+                if pp_key not in grouped_pipelines[use_epochs]:
+                    grouped_pipelines[use_epochs][pp_key] = (pp, {})
+                grouped_pipelines[use_epochs][pp_key][1][pn] = pv
 
             group_results = []
-            for use_epochs, group in ((True, ppl_with_epochs), (False, ppl_with_array)):
-                if not group:
-                    continue
-                # Both input formats share one score file for this evaluation and paradigm.
-                context = eval_type[evaluation](
-                    paradigm=p,
-                    datasets=eval_datasets,
-                    random_state=42,
-                    hdf5_path=results,
-                    n_jobs=n_jobs,
-                    overwrite=overwrite and not group_results,
-                    suffix=suffix,
-                    return_epochs=use_epochs,
-                    mne_labels=use_epochs,
-                    n_splits=n_splits,
-                    cache_config=cache_config,
-                    optuna=optuna,
-                    codecarbon_config=codecarbon_config,
-                    error_score=error_score,
-                )
-                frame = context.process(pipelines=group, param_grid=param_grid)
-                frame["paradigm"] = paradigm
-                frame["evaluation"] = evaluation
-                group_results.append(frame)
+            for use_epochs in (True, False):
+                for group_postprocess, group in grouped_pipelines[use_epochs].values():
+                    # All pipeline groups share one score file for this evaluation and paradigm.
+                    context = eval_type[evaluation](
+                        paradigm=p,
+                        datasets=eval_datasets,
+                        random_state=42,
+                        hdf5_path=results,
+                        n_jobs=n_jobs,
+                        overwrite=overwrite and not group_results,
+                        suffix=suffix,
+                        return_epochs=use_epochs,
+                        mne_labels=use_epochs,
+                        n_splits=n_splits,
+                        cache_config=cache_config,
+                        optuna=optuna,
+                        codecarbon_config=codecarbon_config,
+                        error_score=error_score,
+                    )
+                    frame = context.process(
+                        pipelines=group,
+                        param_grid=param_grid,
+                        postprocess_pipeline=group_postprocess,
+                    )
+                    frame["paradigm"] = paradigm
+                    frame["evaluation"] = evaluation
+                    group_results.append(frame)
             eval_results[paradigm] = (
                 group_results[0] if len(group_results) == 1 else pd.concat(group_results)
             )

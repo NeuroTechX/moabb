@@ -217,6 +217,13 @@ def parse_pipelines_from_directory(dir_path):
             }
             if "param_grid" in config_dict:
                 pipeline_config["param_grid"] = config_dict["param_grid"]
+            if "postprocess_pipeline" in config_dict:
+                pp_cfg = config_dict["postprocess_pipeline"]
+                pipeline_config["postprocess_pipeline"] = (
+                    create_pipeline_from_config(pp_cfg)
+                    if isinstance(pp_cfg, list)
+                    else pp_cfg
+                )
             pipeline_configs.append(pipeline_config)
 
     for python_file in sorted(python_files):

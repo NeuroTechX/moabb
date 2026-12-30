@@ -338,6 +338,30 @@ def test_fork_pipelines():
     assert fork._sk_visual_block_() is not NotImplemented
 
 
+def test_fork_pipelines_get_params_deep_exposes_branch_params():
+    """ForkPipelines.get_params(deep=True) must recurse into branch estimators so digests differ."""
+    from sklearn.preprocessing import FunctionTransformer
+
+    from moabb.analysis.results import get_digest
+
+    def _branch_a(x):
+        return x * 2
+
+    def _branch_b(x):
+        return x * 3
+
+    fork_a = ForkPipelines(
+        [("X", FixedPipeline([("post", FunctionTransformer(_branch_a))]))]
+    )
+    fork_b = ForkPipelines(
+        [("X", FixedPipeline([("post", FunctionTransformer(_branch_b))]))]
+    )
+    params_a = fork_a.get_params(deep=True)
+    assert params_a["X__Post__func"] is _branch_a
+    assert set(fork_a.get_params(deep=False)) == {"transformers"}
+    assert get_digest(fork_a) != get_digest(fork_b)
+
+
 # ── FixedTransformer ──────────────────────────────────────────────────────────
 
 
