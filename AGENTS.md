@@ -18,9 +18,13 @@ Follow [CONTRIBUTING.md](CONTRIBUTING.md). Target `develop`. Keep one purpose pe
 
 ## Make each test earn its place
 
-- Search `moabb/tests` first. Extend an existing case or parameterize shared
-  setup with `FakeDataset` or a tiny offline fixture. Name the defect each
-  case catches. Avoid tests that just repeat the implementation.
+- Search `moabb/tests` first. Extend an existing test file instead of creating
+  standalone per-issue files (`test_issue_NNN_*.py`). Collapse related cases
+  into one `@pytest.mark.parametrize` test with `FakeDataset` or a tiny offline
+  fixture rather than duplicating setup across many small functions.
+- Favor minimal, high-signal tests over coverage padding. Keep test diffs
+  proportionate to the change: name the distinct defect each case catches, and
+  avoid tests that just restate the implementation or inflate line counts.
 - Run `python -m pytest -vv -rfEs NODEID` before and after a fix. Require the
   intended assertion to fail, then pass. Check the selected IDs and skips.
 - Use independent expectations. Forenzo LR target 1 means right per [KiltHub](https://doi.org/10.1184/R1/23677098.v1).
