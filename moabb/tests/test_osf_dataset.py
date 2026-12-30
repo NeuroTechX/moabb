@@ -351,7 +351,8 @@ def test_cache_hit_and_force_update(
     assert len(server.download_requests) == first_downloads
     assert len(server.listing_requests) == first_listings
 
-    # Fresh instance pointing to the same cache directory makes 0 file-download GETs.
+    # Fresh instance pointing to the same cache directory makes 0 HTTP requests at all
+    # (completely offline: 0 listing GETs and 0 file-download GETs).
     ds_fresh = OsfDataset(
         project_id="cache1",
         subjects=[1, 2],
@@ -360,11 +361,33 @@ def test_cache_hit_and_force_update(
         interval=[0, 2],
         paradigm="imagery",
     )
+    # _get_path_search_params resolves local sub-01 even before _download_subject runs.
+    assert ds_fresh._get_path_search_params(1)["subjects"] == "01"
+
     paths3 = ds_fresh.data_path(1, force_update=False)
     assert paths3 == paths1
     assert len(server.download_requests) == first_downloads
+    assert len(server.listing_requests) == first_listings
 
-    # Mutate a cached file and confirm force_update=True re-downloads fresh bytes.
+    # Also verify a brand-new instance works with network completely blocked.
+    def fail_if_called(session_self, url, *args, **kwargs):
+        raise AssertionError(f"Unexpected network request on cached subject: {url}")
+
+    monkeypatch.setattr(requests.Session, "get", fail_if_called)
+    ds_offline = OsfDataset(
+        project_id="cache1",
+        subjects=[1, 2],
+        sessions_per_subject=1,
+        events={"left_hand": 1, "right_hand": 2},
+        interval=[0, 2],
+        paradigm="imagery",
+    )
+    assert ds_offline.data_path(1, force_update=False) == paths1
+    offline_data = ds_offline.get_data(subjects=[1])
+    assert isinstance(offline_data[1]["01"]["01"], mne.io.BaseRaw)
+
+    # Restore fake OSF server, mutate a cached file, and confirm force_update=True refreshes it.
+    server.install(monkeypatch)
     dd_local = cache_dir / "MNE-osfdataset-cache1-data" / "dataset_description.json"
     original_bytes = dd_local.read_bytes()
     dd_local.write_bytes(b'{"stale": true}')
@@ -616,9 +639,15 @@ def test_invalid_project_id_raises(bad_project_id: Any):
         {"root_path": "../escape"},
         {"root_path": "a/../b"},
         {"root_path": "a\\b"},
+        {"root_path": "C:/evil"},
+        {"root_path": "C:evil"},
+        {"root_path": "a/C:evil"},
         {"timeout": 0},
         {"timeout": -5},
         {"timeout": True},
+        {"timeout": float("nan")},
+        {"timeout": float("inf")},
+        {"timeout": float("-inf")},
         {"sessions_per_subject": 0},
         {"subjects": []},
     ],
@@ -637,8 +666,31 @@ def test_invalid_constructor_arguments_raise(kwargs: dict[str, Any]):
         OsfDataset(**base)
 
 
+@pytest.mark.parametrize("bad_subjects", ["01", b"01"])
+def test_bare_str_or_bytes_subjects_raises_type_error(bad_subjects: str | bytes):
+    """Passing a bare string or bytes for subjects raises TypeError instead of iterating chars."""
+    with pytest.raises(TypeError, match="subjects must be a sequence"):
+        OsfDataset(
+            project_id="abc12",
+            subjects=bad_subjects,  # type: ignore[arg-type]
+            events={"left_hand": 1},
+            interval=[0, 1],
+            paradigm="imagery",
+        )
+
+
 @pytest.mark.parametrize(
-    "malicious_name", ["../evil.txt", "/etc/passwd", "sub-01/../../evil", ".."]
+    "malicious_name",
+    [
+        "../evil.txt",
+        "/etc/passwd",
+        "sub-01/../../evil",
+        "..",
+        "C:evil.txt",
+        "C:/evil",
+        "C:\\evil",
+        "C:",
+    ],
 )
 def test_path_traversal_in_remote_osf_name_rejected(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, malicious_name: str
@@ -775,3 +827,174 @@ def test_exports_and_excluded_from_benchmark_dataset_list():
     assert "OsfDataset" in dir(moabb_datasets)
     assert OsfDataset not in dataset_list
     assert "OsfDataset" not in dataset_dict
+
+
+@pytest.mark.parametrize(
+    ("kind", "bad_url"),
+    [
+        ("next", "http://api.osf.io/v2/nodes/ssrf1/files/osfstorage/?page=2"),
+        ("next", "https://evil.example/v2/nodes/ssrf1/files/osfstorage/?page=2"),
+        ("next", "https://api.osf.io.evil.example/v2/page=2"),
+        ("next", "https://osf.io/not-api/"),
+        ("next", "file:///etc/passwd"),
+        ("folder", "http://api.osf.io/v2/files/sub1/"),
+        ("folder", "https://evil.example/v2/files/sub1/"),
+        ("folder", "https://files.osf.io/v1/not-api/"),
+        ("download", "http://files.osf.io/v1/resources/ssrf1/file"),
+        ("download", "https://evil.example/file"),
+        ("download", "https://osf.io.evil.example/file"),
+        ("download", "file:///etc/passwd"),
+    ],
+)
+def test_untrusted_remote_osf_urls_rejected_before_request(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, kind: str, bad_url: str
+):
+    """Untrusted remote schemes/hosts in OSF API payloads are rejected before session.get."""
+    monkeypatch.setenv("MNE_DATA", str(tmp_path / "cache"))
+    root_url = f"{API_BASE}/nodes/ssrf1/files/osfstorage/?page[size]=100"
+
+    if kind == "next":
+        payload = {"data": [], "links": {"next": bad_url}}
+    elif kind == "folder":
+        payload = {
+            "data": [
+                {
+                    "id": "sub1",
+                    "type": "files",
+                    "attributes": {"kind": "folder", "name": "sub-01"},
+                    "relationships": {"files": {"links": {"related": {"href": bad_url}}}},
+                }
+            ],
+            "links": {"next": None},
+        }
+    else:
+        payload = {
+            "data": [
+                {
+                    "id": "f1",
+                    "type": "files",
+                    "attributes": {"kind": "file", "name": "dataset_description.json"},
+                    "links": {"download": bad_url},
+                },
+                {
+                    "id": "sub1",
+                    "type": "files",
+                    "attributes": {"kind": "folder", "name": "sub-01"},
+                    "relationships": {
+                        "files": {
+                            "links": {
+                                "related": {
+                                    "href": f"{API_BASE}/nodes/ssrf1/files/osfstorage/sub1/"
+                                }
+                            }
+                        }
+                    },
+                },
+            ],
+            "links": {"next": None},
+        }
+
+    requested: list[str] = []
+
+    def fake_get(session_self, url, *args, **kwargs):
+        requested.append(url)
+        if url == root_url:
+            return _FakeResponse(status_code=200, json_payload=payload, url=url)
+        raise AssertionError(f"Malicious URL must never be requested: {url}")
+
+    monkeypatch.setattr(requests.Session, "get", fake_get)
+
+    ds = OsfDataset(
+        project_id="ssrf1",
+        subjects=[1],
+        events={"left_hand": 1},
+        interval=[0, 1],
+        paradigm="imagery",
+    )
+    with pytest.raises(ValueError, match="Unsafe|Invalid remote OSF URL"):
+        ds.data_path(1)
+    assert requested == [root_url]
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {"data": ["not-a-dict"], "links": {"next": None}},
+        {"data": [{"attributes": "not-a-dict"}], "links": {"next": None}},
+        {
+            "data": [
+                {
+                    "attributes": {"kind": "file", "name": "readme.txt"},
+                    "links": "not-a-dict",
+                }
+            ],
+            "links": {"next": None},
+        },
+        {
+            "data": [
+                {
+                    "attributes": {"kind": "folder", "name": "sub-01"},
+                    "relationships": {"files": {"links": {"related": "bad"}}},
+                }
+            ],
+            "links": {"next": None},
+        },
+        {
+            "data": [
+                {
+                    "attributes": {"kind": "folder", "name": "sub-01"},
+                    "relationships": {"files": {"links": None}},
+                }
+            ],
+            "links": {"next": None},
+        },
+        {"data": [], "links": {"next": 12345}},
+    ],
+)
+def test_malformed_osf_json_payloads_raise_runtime_error(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, payload: dict[str, Any]
+):
+    """Malformed OSF API JSON shapes raise RuntimeError instead of AttributeError/TypeError."""
+    monkeypatch.setenv("MNE_DATA", str(tmp_path / "cache"))
+    root_url = f"{API_BASE}/nodes/badj1/files/osfstorage/?page[size]=100"
+
+    def fake_get(session_self, url, *args, **kwargs):
+        assert url == root_url
+        return _FakeResponse(status_code=200, json_payload=payload, url=url)
+
+    monkeypatch.setattr(requests.Session, "get", fake_get)
+
+    ds = OsfDataset(
+        project_id="badj1",
+        subjects=[1],
+        events={"left_hand": 1},
+        interval=[0, 1],
+        paradigm="imagery",
+    )
+    with pytest.raises(RuntimeError):
+        ds.data_path(1)
+
+
+def test_auto_discover_mixed_alphanumeric_subjects(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    """Mixed numeric and alphanumeric sub-* folders sort numerically then lexicographically."""
+    remote_root = tmp_path / "remote_mixed"
+    _build_mini_bids_dataset(
+        remote_root, subject_labels=("xp101", "patientA", "10", "01"), fmt="BrainVision"
+    )
+    monkeypatch.setenv("MNE_DATA", str(tmp_path / "cache"))
+    _FakeOsfServer(remote_root, project_id="mix01").install(monkeypatch)
+
+    ds = OsfDataset(
+        project_id="mix01",
+        subjects=None,
+        sessions_per_subject=1,
+        events={"left_hand": 1, "right_hand": 2},
+        interval=[0, 2],
+        paradigm="imagery",
+    )
+    assert ds.subject_list == ["01", "10", "patientA", "xp101"]
+
+    data = ds.get_data(subjects=["patientA"])
+    assert isinstance(data["patientA"]["01"]["01"], mne.io.BaseRaw)

@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
+import json
 import logging
+import math
 import os
 import re
 import tempfile
 from collections.abc import Sequence
 from dataclasses import dataclass
-from pathlib import Path, PurePosixPath
+from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import Any
 from urllib.parse import urlparse
 
@@ -21,10 +23,11 @@ from moabb.datasets.download import get_dataset_path, get_user_agent
 log = logging.getLogger(__name__)
 
 _OSF_API_BASE = "https://api.osf.io/v2"
+_OSF_API_HOST = "api.osf.io"
 _OSF_HOSTS = frozenset({"osf.io", "www.osf.io"})
 _OSF_PROJECT_ID_RE = re.compile(r"^[A-Za-z0-9]+$")
 _STORAGE_PROVIDER_RE = re.compile(r"^[A-Za-z0-9_-]+$")
-_NUMERIC_SUB_RE = re.compile(r"^sub-(\d+)$")
+_NUMERIC_SUB_RE = re.compile(r"^sub-([0-9]+)$")
 _CHUNK_SIZE = 65536
 _PAGE_SIZE = 100
 
@@ -35,6 +38,11 @@ class _OsfEntry:
     kind: str
     download_url: str | None = None
     children_url: str | None = None
+
+
+def _is_ascii_digits(value: str) -> bool:
+    """Return True if ``value`` is a non-empty string of ASCII digits 0-9."""
+    return bool(value) and value.isascii() and value.isdigit()
 
 
 def _normalize_project_id(project_id: str) -> str:
@@ -98,6 +106,26 @@ def _normalize_storage_provider(storage_provider: str) -> str:
     return provider
 
 
+def _validate_remote_name(name: Any) -> str:
+    """Reject empty, absolute, drive-prefixed, multi-segment, or traversal names."""
+    if not isinstance(name, str) or not name:
+        raise ValueError(f"Invalid remote OSF entry name: {name!r}.")
+    win_path = PureWindowsPath(name)
+    if (
+        name in (".", "..")
+        or "/" in name
+        or "\\" in name
+        or "\x00" in name
+        or PurePosixPath(name).name != name
+        or Path(name).is_absolute()
+        or win_path.drive
+        or win_path.root
+        or win_path.name != name
+    ):
+        raise ValueError(f"Unsafe remote OSF entry name: {name!r}.")
+    return name
+
+
 def _normalize_root_path(root_path: str) -> tuple[str, ...]:
     """Validate and split an optional relative BIDS root path inside OSF storage."""
     if not isinstance(root_path, str):
@@ -109,25 +137,44 @@ def _normalize_root_path(root_path: str) -> tuple[str, ...]:
         return ()
     parts = stripped.split("/")
     for part in parts:
-        if not part or part in (".", ".."):
-            raise ValueError(f"Invalid OSF root_path {root_path!r}.")
+        try:
+            _validate_remote_name(part)
+        except ValueError as exc:
+            raise ValueError(f"Invalid OSF root_path {root_path!r}.") from exc
     return tuple(parts)
 
 
-def _validate_remote_name(name: Any) -> str:
-    """Reject empty, absolute, multi-segment, or traversal remote entry names."""
-    if not isinstance(name, str) or not name:
-        raise ValueError(f"Invalid remote OSF entry name: {name!r}.")
-    if (
-        name in (".", "..")
-        or "/" in name
-        or "\\" in name
-        or "\x00" in name
-        or PurePosixPath(name).name != name
-        or Path(name).is_absolute()
-    ):
-        raise ValueError(f"Unsafe remote OSF entry name: {name!r}.")
-    return name
+def _validate_osf_url(url: Any, *, api_only: bool = False) -> str:
+    """Validate that a remote OSF URL uses HTTPS and an allowed OSF host."""
+    if not isinstance(url, str) or not url or url != url.strip():
+        raise ValueError(f"Invalid remote OSF URL: {url!r}.")
+    parsed = urlparse(url)
+    host = (parsed.hostname or "").lower()
+    if parsed.scheme != "https" or not host:
+        raise ValueError(f"Unsafe remote OSF URL {url!r}: expected an https URL.")
+    if api_only:
+        if host != _OSF_API_HOST:
+            raise ValueError(
+                f"Unsafe OSF API URL {url!r}: expected host {_OSF_API_HOST!r}."
+            )
+    else:
+        if host != "osf.io" and not host.endswith(".osf.io"):
+            raise ValueError(
+                f"Unsafe OSF download URL {url!r}: expected host on 'osf.io'."
+            )
+    return url
+
+
+def _as_optional_dict(value: Any, *, field: str, url: str) -> dict[str, Any]:
+    """Return ``value`` if dict, ``{}`` if None, else raise RuntimeError."""
+    if value is None:
+        return {}
+    if not isinstance(value, dict):
+        raise RuntimeError(
+            f"Unexpected OSF API {field!r} value for {url}: "
+            f"expected dict, got {type(value).__name__}."
+        )
+    return value
 
 
 def _safe_dest_path(root: Path, *parts: str) -> Path:
@@ -152,10 +199,41 @@ def _with_page_size(url: str, page_size: int = _PAGE_SIZE) -> str:
 
 
 def _subject_sort_key(label: str) -> tuple[int, int, str]:
-    """Sort numeric BIDS subject labels numerically, then lexicographically."""
-    if label.isdigit():
+    """Sort ASCII-numeric BIDS subject labels numerically, then lexicographically."""
+    if _is_ascii_digits(label):
         return (0, int(label), label)
     return (1, 0, label)
+
+
+def _match_subject_folder_name(
+    folder_names: Sequence[str], subject: int | str, project_id: str
+) -> str | None:
+    """Match a MOABB subject ID to a ``sub-<label>`` folder name, or None."""
+    exact_name = f"sub-{subject}"
+    for name in folder_names:
+        if name == exact_name:
+            return name
+
+    target_num: int | None = None
+    if isinstance(subject, int) and not isinstance(subject, bool):
+        target_num = subject
+    elif isinstance(subject, str) and _is_ascii_digits(subject):
+        target_num = int(subject)
+
+    if target_num is not None:
+        matches = []
+        for name in folder_names:
+            match = _NUMERIC_SUB_RE.fullmatch(name)
+            if match and int(match.group(1)) == target_num:
+                matches.append(name)
+        if len(matches) == 1:
+            return matches[0]
+        if len(matches) > 1:
+            raise ValueError(
+                f"Ambiguous BIDS subject folders for subject {subject!r} in OSF "
+                f"project {project_id!r}: {sorted(matches)}."
+            )
+    return None
 
 
 class OsfDataset(BaseBIDSDataset):
@@ -237,10 +315,11 @@ class OsfDataset(BaseBIDSDataset):
         if timeout is not None and (
             isinstance(timeout, bool)
             or not isinstance(timeout, (int, float))
+            or not math.isfinite(timeout)
             or timeout <= 0
         ):
             raise ValueError(
-                f"timeout must be a positive number or None, got {timeout!r}."
+                f"timeout must be a finite positive number or None, got {timeout!r}."
             )
         self.timeout = timeout
 
@@ -267,6 +346,11 @@ class OsfDataset(BaseBIDSDataset):
         if subjects is None:
             subjects = self._discover_subjects()
         else:
+            if isinstance(subjects, (str, bytes)):
+                raise TypeError(
+                    "subjects must be a sequence of subject identifiers, not "
+                    f"{type(subjects).__name__}."
+                )
             subjects = list(subjects)
             if not subjects:
                 raise ValueError("subjects must not be empty.")
@@ -300,6 +384,7 @@ class OsfDataset(BaseBIDSDataset):
         self, session: requests.Session, folder_url: str, *, force_update: bool = False
     ) -> list[_OsfEntry]:
         """List immediate children of an OSF folder URL across all pages."""
+        folder_url = _validate_osf_url(folder_url, api_only=True)
         if not force_update and folder_url in self._folder_cache:
             return self._folder_cache[folder_url]
 
@@ -308,6 +393,7 @@ class OsfDataset(BaseBIDSDataset):
         visited_pages: set[str] = set()
 
         while next_url:
+            next_url = _validate_osf_url(next_url, api_only=True)
             if next_url in visited_pages:
                 raise RuntimeError(
                     f"Detected pagination loop while listing OSF folder {folder_url}."
@@ -336,29 +422,70 @@ class OsfDataset(BaseBIDSDataset):
 
             for item in payload["data"]:
                 if not isinstance(item, dict):
-                    continue
-                attrs = item.get("attributes") or {}
+                    raise RuntimeError(
+                        f"Unexpected OSF API item for {next_url}: "
+                        f"expected dict, got {type(item).__name__}."
+                    )
+                attrs = _as_optional_dict(
+                    item.get("attributes"), field="attributes", url=next_url
+                )
                 kind = attrs.get("kind")
                 if kind not in ("file", "folder"):
                     continue
                 name = _validate_remote_name(attrs.get("name"))
                 if kind == "file":
-                    download_url = (item.get("links") or {}).get("download")
+                    links = _as_optional_dict(
+                        item.get("links"), field="links", url=next_url
+                    )
+                    raw_download_url = links.get("download")
+                    download_url = (
+                        _validate_osf_url(raw_download_url, api_only=False)
+                        if raw_download_url is not None
+                        else None
+                    )
                     entries.append(
                         _OsfEntry(name=name, kind="file", download_url=download_url)
                     )
                 else:
+                    rels = _as_optional_dict(
+                        item.get("relationships"), field="relationships", url=next_url
+                    )
+                    files_rel = _as_optional_dict(
+                        rels.get("files"), field="relationships.files", url=next_url
+                    )
+                    files_links = _as_optional_dict(
+                        files_rel.get("links"),
+                        field="relationships.files.links",
+                        url=next_url,
+                    )
+                    related = _as_optional_dict(
+                        files_links.get("related"),
+                        field="relationships.files.links.related",
+                        url=next_url,
+                    )
+                    raw_children_url = related.get("href")
                     children_url = (
-                        ((item.get("relationships") or {}).get("files") or {})
-                        .get("links", {})
-                        .get("related", {})
-                        .get("href")
+                        _validate_osf_url(raw_children_url, api_only=True)
+                        if raw_children_url is not None
+                        else None
                     )
                     entries.append(
                         _OsfEntry(name=name, kind="folder", children_url=children_url)
                     )
 
-            next_url = (payload.get("links") or {}).get("next")
+            page_links = _as_optional_dict(
+                payload.get("links"), field="links", url=next_url
+            )
+            raw_next = page_links.get("next")
+            if raw_next is None:
+                next_url = None
+            elif not isinstance(raw_next, str):
+                raise RuntimeError(
+                    f"Unexpected OSF API pagination 'next' value for {next_url}: "
+                    f"expected str or None, got {type(raw_next).__name__}."
+                )
+            else:
+                next_url = _validate_osf_url(raw_next, api_only=True)
 
         self._folder_cache[folder_url] = entries
         return entries
@@ -430,33 +557,12 @@ class OsfDataset(BaseBIDSDataset):
         self, root_entries: list[_OsfEntry], subject: int | str
     ) -> _OsfEntry:
         """Match a MOABB subject ID to its ``sub-<label>`` folder in ``root_entries``."""
-        folders = [e for e in root_entries if e.kind == "folder"]
-        exact_name = f"sub-{subject}"
-        for folder in folders:
-            if folder.name == exact_name:
-                return folder
+        folders = {e.name: e for e in root_entries if e.kind == "folder"}
+        matched_name = _match_subject_folder_name(list(folders), subject, self.project_id)
+        if matched_name is not None:
+            return folders[matched_name]
 
-        target_num: int | None = None
-        if isinstance(subject, int) and not isinstance(subject, bool):
-            target_num = subject
-        elif isinstance(subject, str) and subject.isdigit():
-            target_num = int(subject)
-
-        if target_num is not None:
-            matches = []
-            for folder in folders:
-                match = _NUMERIC_SUB_RE.fullmatch(folder.name)
-                if match and int(match.group(1)) == target_num:
-                    matches.append(folder)
-            if len(matches) == 1:
-                return matches[0]
-            if len(matches) > 1:
-                raise ValueError(
-                    f"Ambiguous BIDS subject folders for subject {subject!r} in OSF "
-                    f"project {self.project_id!r}: {[m.name for m in matches]}."
-                )
-
-        available = sorted(f.name for f in folders if f.name.startswith("sub-"))
+        available = sorted(name for name in folders if name.startswith("sub-"))
         raise ValueError(
             f"Subject {subject!r} not found in OSF project {self.project_id!r} "
             f"(available subject folders: {available})."
@@ -477,6 +583,7 @@ class OsfDataset(BaseBIDSDataset):
             raise RuntimeError(
                 f"OSF file entry for {dest.name!r} is missing its download URL."
             )
+        url = _validate_osf_url(url, api_only=False)
 
         dest.parent.mkdir(parents=True, exist_ok=True)
         tmp_fd, tmp_name = tempfile.mkstemp(
@@ -515,6 +622,7 @@ class OsfDataset(BaseBIDSDataset):
         *,
         force_update: bool,
         visited_folders: set[str],
+        downloaded_rel_paths: list[tuple[str, ...]],
     ) -> None:
         """Recursively download an OSF folder subtree into ``bids_root``."""
         if folder_url in visited_folders:
@@ -526,10 +634,12 @@ class OsfDataset(BaseBIDSDataset):
         entries = self._list_folder(session, folder_url, force_update=force_update)
         for entry in entries:
             if entry.kind == "file":
-                dest = _safe_dest_path(bids_root, *rel_parts, entry.name)
+                file_parts = (*rel_parts, entry.name)
+                dest = _safe_dest_path(bids_root, *file_parts)
                 self._download_file(
                     session, entry.download_url, dest, force_update=force_update
                 )
+                downloaded_rel_paths.append(file_parts)
             elif entry.kind == "folder":
                 if not entry.children_url:
                     raise RuntimeError(
@@ -544,13 +654,101 @@ class OsfDataset(BaseBIDSDataset):
                     sub_parts,
                     force_update=force_update,
                     visited_folders=visited_folders,
+                    downloaded_rel_paths=downloaded_rel_paths,
                 )
 
+    def _local_storage_base(self, path: str | Path | None) -> Path:
+        return Path(get_dataset_path(self.code, path)) / f"MNE-{self.code.lower()}-data"
+
     def _local_bids_root(self, path: str | Path | None) -> Path:
-        base = Path(get_dataset_path(self.code, path)) / f"MNE-{self.code.lower()}-data"
+        base = self._local_storage_base(path)
         if self._root_path_parts:
-            return base.joinpath(*self._root_path_parts)
+            return _safe_dest_path(base, *self._root_path_parts)
         return base
+
+    def _cache_state_path(self, path: str | Path | None) -> Path:
+        base = self._local_storage_base(path)
+        return base.parent / f".{base.name}.osf_state.json"
+
+    def _cache_scope_key(self) -> str:
+        return f"{self.project_id}:{self.storage_provider}:{self.root_path}"
+
+    def _read_cache_state(self, state_path: Path) -> dict[str, Any]:
+        if not state_path.is_file():
+            return {}
+        try:
+            data = json.loads(state_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return {}
+        return data if isinstance(data, dict) else {}
+
+    def _write_subject_cache_state(
+        self, state_path: Path, bids_label: str, rel_paths: Sequence[tuple[str, ...]]
+    ) -> None:
+        state_path.parent.mkdir(parents=True, exist_ok=True)
+        state = self._read_cache_state(state_path)
+        scopes = state.get("scopes")
+        if not isinstance(scopes, dict):
+            scopes = {}
+        scope = scopes.get(self._cache_scope_key())
+        if not isinstance(scope, dict):
+            scope = {}
+        scope[bids_label] = [list(parts) for parts in rel_paths]
+        scopes[self._cache_scope_key()] = scope
+        payload = {"scopes": scopes}
+
+        tmp_fd, tmp_name = tempfile.mkstemp(
+            dir=state_path.parent, prefix=f".{state_path.name}.", suffix=".part"
+        )
+        tmp_path = Path(tmp_name)
+        try:
+            with os.fdopen(tmp_fd, "w", encoding="utf-8") as handle:
+                json.dump(payload, handle, indent=2, sort_keys=True)
+            os.replace(tmp_path, state_path)
+        except Exception:
+            tmp_path.unlink(missing_ok=True)
+            raise
+
+    def _resolve_local_subject_label(
+        self, bids_root: Path, subject: int | str
+    ) -> str | None:
+        if not bids_root.is_dir():
+            return None
+        folder_names = [
+            entry.name
+            for entry in bids_root.iterdir()
+            if entry.is_dir() and entry.name.startswith("sub-")
+        ]
+        matched = _match_subject_folder_name(folder_names, subject, self.project_id)
+        return matched.removeprefix("sub-") if matched is not None else None
+
+    def _is_subject_cached_locally(
+        self, bids_root: Path, state_path: Path, subject: int | str
+    ) -> str | None:
+        """Return BIDS label if subject was completely downloaded and files exist."""
+        bids_label = self._resolve_local_subject_label(bids_root, subject)
+        if bids_label is None:
+            return None
+        state = self._read_cache_state(state_path)
+        scopes = state.get("scopes")
+        if not isinstance(scopes, dict):
+            return None
+        scope = scopes.get(self._cache_scope_key())
+        if not isinstance(scope, dict):
+            return None
+        recorded = scope.get(bids_label)
+        if not isinstance(recorded, list) or not recorded:
+            return None
+        for parts in recorded:
+            if not isinstance(parts, list) or not parts:
+                return None
+            try:
+                dest = _safe_dest_path(bids_root, *parts)
+            except ValueError:
+                return None
+            if not dest.is_file():
+                return None
+        return bids_label
 
     def _download_subject(self, subject, path, force_update, update_path, verbose) -> str:
         if subject not in self.subject_list:
@@ -559,7 +757,16 @@ class OsfDataset(BaseBIDSDataset):
             )
 
         bids_root = self._local_bids_root(path)
+        state_path = self._cache_state_path(path)
+
+        if not force_update:
+            cached_label = self._is_subject_cached_locally(bids_root, state_path, subject)
+            if cached_label is not None:
+                self._subject_labels[subject] = cached_label
+                return str(bids_root)
+
         bids_root.mkdir(parents=True, exist_ok=True)
+        downloaded_rel_paths: list[tuple[str, ...]] = []
 
         with self._make_session() as session:
             root_entries = self._get_bids_root_entries(
@@ -576,10 +783,12 @@ class OsfDataset(BaseBIDSDataset):
 
             for entry in root_entries:
                 if entry.kind == "file":
-                    dest = _safe_dest_path(bids_root, entry.name)
+                    file_parts = (entry.name,)
+                    dest = _safe_dest_path(bids_root, *file_parts)
                     self._download_file(
                         session, entry.download_url, dest, force_update=bool(force_update)
                     )
+                    downloaded_rel_paths.append(file_parts)
 
             self._download_folder_tree(
                 session,
@@ -588,14 +797,24 @@ class OsfDataset(BaseBIDSDataset):
                 (subject_entry.name,),
                 force_update=bool(force_update),
                 visited_folders=set(),
+                downloaded_rel_paths=downloaded_rel_paths,
             )
 
+        self._write_subject_cache_state(state_path, bids_label, downloaded_rel_paths)
         return str(bids_root)
 
     def _get_path_search_params(self, subject):
         params = super()._get_path_search_params(subject)
-        if subject is not None and subject in self._subject_labels:
-            params["subjects"] = self._subject_labels[subject]
+        if subject is not None:
+            label = self._subject_labels.get(subject)
+            if label is None:
+                label = self._resolve_local_subject_label(
+                    self._local_bids_root(None), subject
+                )
+                if label is not None:
+                    self._subject_labels[subject] = label
+            if label is not None:
+                params["subjects"] = label
         if self.path_search_params:
             params.update(self.path_search_params)
         return params
