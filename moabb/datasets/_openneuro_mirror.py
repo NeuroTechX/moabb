@@ -6,7 +6,7 @@ raw BIDS, not sourcedata. Keep native parsing and subject/run selection intact.
 
 import warnings
 
-from moabb.datasets.download import NemarDownloadError
+from moabb.datasets.download import NemarDownloadError, _normalize_bids_entity_values
 from moabb.utils import get_download_provider
 
 
@@ -29,9 +29,51 @@ class OpenNeuroMirrorMixin:
         update_path=None,
         accept=False,
         verbose=None,
+        sessions=None,
+        runs=None,
     ):
-        for subject in self.subject_list if subject_list is None else subject_list:
-            self.data_path(subject, path, force_update, update_path, verbose)
+        subjects = self.subject_list if subject_list is None else subject_list
+        if sessions is None and runs is None:
+            for subject in subjects:
+                self.data_path(subject, path, force_update, update_path, verbose)
+            return
+        if sessions is not None:
+            _normalize_bids_entity_values(sessions, "ses", name="sessions")
+        if runs is not None:
+            _normalize_bids_entity_values(runs, "run", name="runs")
+        provider = get_download_provider()
+        if provider == "upstream":
+            raise ValueError(
+                "Session/run-level lazy download is not supported when "
+                "download provider is 'upstream'."
+            )
+        if self.nemar_id is None:
+            raise ValueError(
+                f"{self.code} declares no nemar_id; session/run-level lazy "
+                "download requires a NEMAR BIDS dataset."
+            )
+        for subject in subjects:
+            if subject not in self.subject_list:
+                raise ValueError("Invalid subject number")
+            extra_kwargs = {}
+            if sessions is not None:
+                extra_kwargs["session"] = sessions
+            if runs is not None:
+                extra_kwargs["run"] = runs
+            try:
+                self._download_nemar(
+                    subject, path, force_update, update_path, verbose, **extra_kwargs
+                )
+            except NemarDownloadError as exc:
+                if provider == "nemar":
+                    raise
+                warnings.warn(
+                    f"Could not fetch {self.nemar_id}; using its "
+                    f"{self.upstream_source} source: {exc}",
+                    RuntimeWarning,
+                    stacklevel=2,
+                )
+                self.data_path(subject, path, force_update, update_path, verbose)
 
     def _mirror_root(self, subject, path, force_update, update_path, verbose):
         if subject not in self.subject_list:

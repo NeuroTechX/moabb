@@ -9,11 +9,13 @@ import functools
 import glob as glob_module
 import json
 import logging
+import numbers
 import os
 import os.path as osp
 import re
 import shutil
 import warnings
+from collections.abc import Iterable, Mapping
 from pathlib import Path, PurePosixPath
 from tempfile import TemporaryDirectory
 from urllib.parse import urlparse
@@ -669,6 +671,376 @@ def _incompatible_nemar_description(dd_path, nemar_id):
     return not isinstance(version, str) or not version.strip()
 
 
+_EEG_RECORDING_EXTENSIONS = frozenset({".vhdr", ".edf", ".bdf", ".set", ".fif"})
+_COMPOUND_EXTENSIONS = (".nii.gz", ".tsv.gz", ".fif.gz")
+_BIDS_ENTITY_KEY_ALIASES = {"subject": "sub", "session": "ses", "acquisition": "acq"}
+
+
+def _normalize_bids_entity_values(values, prefix, *, name):
+    """Normalize BIDS entity filter value(s) (str, int, or iterable) for NEMAR."""
+    if values is None:
+        return None
+    if isinstance(values, bool):
+        raise TypeError(f"{name} must be a string, int, or iterable of them, got bool.")
+    if isinstance(values, (str, numbers.Integral)):
+        raw = [values]
+        scalar = True
+    elif isinstance(values, Iterable):
+        raw = list(values)
+        scalar = False
+    else:
+        raise TypeError(
+            f"{name} must be a string, int, or iterable of them, "
+            f"got {type(values).__name__}."
+        )
+    if not raw:
+        raise ValueError(f"{name} filter must not be empty.")
+    entity_prefix = f"{prefix}-"
+    normalized = []
+    for item in raw:
+        if isinstance(item, bool) or not isinstance(item, (str, numbers.Integral)):
+            raise TypeError(
+                f"{name} entries must be str or int, got {type(item).__name__}: {item!r}."
+            )
+        label = str(item).strip()
+        if label.startswith(entity_prefix):
+            label = label[len(entity_prefix) :]
+        if not label:
+            raise ValueError(f"Invalid empty {name} value: {item!r}.")
+        normalized.append(label)
+    deduped = list(dict.fromkeys(normalized))
+    return deduped[0] if scalar else deduped
+
+
+def _merge_bids_filter(existing, requested, *, prefix, name):
+    """Merge a caller-requested BIDS entity filter with a dataset's existing filter."""
+    req_norm = _normalize_bids_entity_values(requested, prefix, name=name)
+    if existing is None:
+        return req_norm
+    existing_norm = _normalize_bids_entity_values(existing, prefix, name=name)
+    existing_set = (
+        {existing_norm} if isinstance(existing_norm, str) else set(existing_norm)
+    )
+    req_list = [req_norm] if isinstance(req_norm, str) else req_norm
+    overlap = [v for v in req_list if v in existing_set]
+    if not overlap:
+        raise ValueError(
+            f"Requested {name} {requested!r} do not match dataset BIDS filter "
+            f"{existing!r}."
+        )
+    return overlap[0] if isinstance(req_norm, str) else overlap
+
+
+def _natural_sort_key(value):
+    """Sort numeric tokens numerically and text lexicographically."""
+    return [
+        (0, int(tok)) if tok.isdigit() else (1, tok)
+        for tok in re.split(r"(\d+)", str(value))
+        if tok
+    ]
+
+
+def _parse_bids_manifest_path(path):
+    """Parse a relative POSIX path from a NEMAR manifest into BIDS components."""
+    parts = PurePosixPath(path).parts
+    if not parts or any(part.startswith(".") for part in parts):
+        return None
+    if parts[0] in ("derivatives", "sourcedata", "stimuli", "code"):
+        scope = parts[0]
+        if scope == "derivatives" and len(parts) >= 2:
+            pipeline = parts[1]
+            semantic_parts = parts[2:]
+        else:
+            pipeline = None
+            semantic_parts = parts[1:]
+    else:
+        scope = "raw"
+        pipeline = None
+        semantic_parts = parts
+
+    filename = semantic_parts[-1] if semantic_parts else parts[-1]
+    lower_name = filename.lower()
+    extension = ""
+    stem = filename
+    for compound in _COMPOUND_EXTENSIONS:
+        if lower_name.endswith(compound):
+            extension = compound
+            stem = filename[: -len(compound)]
+            break
+    else:
+        if "." in filename:
+            stem, ext = filename.rsplit(".", 1)
+            extension = "." + ext.lower()
+
+    entities = {}
+    for dirname in semantic_parts[:-1]:
+        if "-" in dirname:
+            key, val = dirname.split("-", 1)
+            if key and val and key.isalnum():
+                entities[key] = val
+
+    tokens = stem.split("_")
+    for token in tokens[:-1]:
+        if "-" in token:
+            key, val = token.split("-", 1)
+            if key and val and key.isalnum():
+                entities[key] = val
+
+    suffix = tokens[-1] if tokens and tokens[-1] else None
+    datatype = (
+        semantic_parts[-2]
+        if len(semantic_parts) >= 2
+        and semantic_parts[0].startswith("sub-")
+        and "-" not in semantic_parts[-2]
+        else None
+    )
+    return {
+        "scope": scope,
+        "pipeline": pipeline,
+        "datatype": datatype,
+        "entities": entities,
+        "suffix": suffix,
+        "extension": extension,
+    }
+
+
+def _normalize_bids_structure_filters(filters):
+    """Normalize BIDS filters dict for manifest structure inspection."""
+    entities = {}
+    datatypes = ()
+    suffixes = ()
+    extensions = ()
+    scopes = ("raw",)
+    pipelines = ()
+
+    if not filters:
+        return {
+            "entities": entities,
+            "datatypes": datatypes,
+            "suffixes": suffixes,
+            "extensions": extensions,
+            "scopes": scopes,
+            "pipelines": pipelines,
+        }
+
+    def _as_tuple(val, *, name):
+        if val is None:
+            return ()
+        if isinstance(val, bool):
+            raise TypeError(f"{name} must be a string or iterable of strings, got bool.")
+        if isinstance(val, str):
+            items = [val]
+        elif isinstance(val, numbers.Integral):
+            items = [str(val)]
+        elif isinstance(val, Iterable):
+            items = [str(v) for v in val]
+        else:
+            raise TypeError(f"Unsupported filter type for {name}: {type(val).__name__}")
+        if not items:
+            raise ValueError(f"{name} filter must not be empty.")
+        return tuple(items)
+
+    for raw_key, raw_value in filters.items():
+        if raw_value is None:
+            continue
+        if raw_key == "entity":
+            if isinstance(raw_value, Mapping):
+                for ek, ev in raw_value.items():
+                    if ev is None:
+                        continue
+                    nk = _BIDS_ENTITY_KEY_ALIASES.get(ek, ek)
+                    norm = _normalize_bids_entity_values(ev, nk, name=ek)
+                    entities[nk] = (norm,) if isinstance(norm, str) else tuple(norm)
+            continue
+        if raw_key in (
+            "subject",
+            "sub",
+            "session",
+            "ses",
+            "task",
+            "run",
+            "acquisition",
+            "acq",
+        ):
+            nk = _BIDS_ENTITY_KEY_ALIASES.get(raw_key, raw_key)
+            norm = _normalize_bids_entity_values(raw_value, nk, name=raw_key)
+            entities[nk] = (norm,) if isinstance(norm, str) else tuple(norm)
+        elif raw_key == "datatype":
+            datatypes = _as_tuple(raw_value, name="datatype")
+        elif raw_key == "suffix":
+            suffixes = _as_tuple(raw_value, name="suffix")
+        elif raw_key == "extension":
+            extensions = tuple(
+                v.lower() if v.startswith(".") else "." + v.lower()
+                for v in _as_tuple(raw_value, name="extension")
+            )
+        elif raw_key == "scope":
+            scopes = tuple(v.lower() for v in _as_tuple(raw_value, name="scope"))
+        elif raw_key == "pipeline":
+            pipelines = _as_tuple(raw_value, name="pipeline")
+    return {
+        "entities": entities,
+        "datatypes": datatypes,
+        "suffixes": suffixes,
+        "extensions": extensions,
+        "scopes": scopes,
+        "pipelines": pipelines,
+    }
+
+
+def _matches_bids_filters(parsed, query):
+    """Return whether a parsed manifest path satisfies ``query``."""
+    if query["scopes"] and parsed["scope"] not in query["scopes"]:
+        return False
+    if query["pipelines"] and parsed["pipeline"] not in query["pipelines"]:
+        return False
+    if query["datatypes"] and parsed["datatype"] not in query["datatypes"]:
+        return False
+    if query["suffixes"] and parsed["suffix"] not in query["suffixes"]:
+        return False
+    if query["extensions"] and parsed["extension"] not in query["extensions"]:
+        return False
+    for key, values in query["entities"].items():
+        if parsed["entities"].get(key) not in values:
+            return False
+    return True
+
+
+def get_nemar_dataset_structure(nemar_id, *, filters=None, version=None, client=None):
+    """Inspect a NEMAR BIDS dataset's structure from its manifest without downloading data.
+
+    Parameters
+    ----------
+    nemar_id : str
+        NEMAR dataset identifier (e.g. ``"nm000139"``).
+    filters : Mapping[str, Any] | None
+        Optional BIDS filters (e.g. ``{"task": "P3"}``, ``{"subject": ["001"]}``,
+        ``{"session": "0train"}``, ``{"acquisition": "training"}``). Defaults to
+        ``scope="raw"`` when ``"scope"`` is omitted.
+    version : str | None
+        Specific NEMAR dataset version tag to inspect (e.g. ``"v1.0.3"``).
+        Defaults to the latest published version.
+    client : nemar.NEMARClient | None
+        Optional reusable :class:`nemar.NEMARClient` instance. When ``None``,
+        a client is created and closed automatically.
+
+    Returns
+    -------
+    dict
+        Structured summary containing ``nemar_id``, ``version``, ``n_subjects``,
+        ``subjects``, ``sessions``, ``sessions_by_subject``, ``tasks``, ``runs``,
+        ``runs_by_subject_session``, ``n_recordings``, ``total_size_bytes``, and
+        ``file_formats``.
+
+    Raises
+    ------
+    ValueError
+        If ``nemar_id`` is empty or ``filters`` contain invalid values.
+    NemarDownloadError
+        If the NEMAR index or manifest cannot be fetched.
+    """
+    if not isinstance(nemar_id, str) or not nemar_id.strip():
+        raise ValueError("nemar_id must be a non-empty string.")
+
+    query = _normalize_bids_structure_filters(filters)
+    nemar_mod, NemarError, _SelectionError, TransportError = _nemar_deps()
+
+    def _fetch(active_client):
+        index = active_client.fetch_index(nemar_id)
+        dataset_version = index.resolve_version(version)
+        manifest = active_client.fetch_manifest(index, dataset_version)
+        return dataset_version.version, manifest
+
+    try:
+        if client is None:
+            with nemar_mod.NEMARClient() as owned_client:
+                resolved_version, manifest = _fetch(owned_client)
+        else:
+            resolved_version, manifest = _fetch(client)
+    except (NemarError, TransportError, OSError, ValueError) as exc:
+        raise NemarDownloadError(f"Could not inspect NEMAR dataset {nemar_id}.") from exc
+
+    subjects = set()
+    sessions = set()
+    sessions_by_subject_sets = {}
+    tasks = set()
+    runs = set()
+    runs_by_subject_session_sets = {}
+    file_formats = set()
+    n_recordings = 0
+    total_size_bytes = 0
+
+    for entry in manifest.files:
+        parsed = _parse_bids_manifest_path(entry.path)
+        if parsed is None or not _matches_bids_filters(parsed, query):
+            continue
+        if entry.size is not None:
+            total_size_bytes += int(entry.size)
+
+        if (
+            parsed["datatype"] == "eeg"
+            and parsed["extension"] in _EEG_RECORDING_EXTENSIONS
+        ):
+            n_recordings += 1
+            file_formats.add(parsed["extension"])
+            entities = parsed["entities"]
+            sub = entities.get("sub")
+            ses = entities.get("ses")
+            task = entities.get("task")
+            run = entities.get("run")
+            if sub is not None:
+                subjects.add(sub)
+                sessions_by_subject_sets.setdefault(sub, set())
+                ses_key = ses if ses is not None else ""
+                sub_runs = runs_by_subject_session_sets.setdefault(sub, {})
+                run_set = sub_runs.setdefault(ses_key, set())
+                if ses is not None:
+                    sessions_by_subject_sets[sub].add(ses)
+                if run is not None:
+                    run_set.add(run)
+            if ses is not None:
+                sessions.add(ses)
+            if task is not None:
+                tasks.add(task)
+            if run is not None:
+                runs.add(run)
+
+    sorted_subjects = sorted(subjects, key=_natural_sort_key)
+    sorted_sessions = sorted(sessions, key=_natural_sort_key)
+    sorted_tasks = sorted(tasks, key=_natural_sort_key)
+    sorted_runs = sorted(runs, key=_natural_sort_key)
+
+    sessions_by_subject = {
+        sub: sorted(sessions_by_subject_sets[sub], key=_natural_sort_key)
+        for sub in sorted_subjects
+    }
+    runs_by_subject_session = {
+        sub: {
+            ses_key: sorted(run_set, key=_natural_sort_key)
+            for ses_key, run_set in sorted(
+                runs_by_subject_session_sets[sub].items(),
+                key=lambda item: _natural_sort_key(item[0]),
+            )
+        }
+        for sub in sorted_subjects
+    }
+
+    return {
+        "nemar_id": nemar_id,
+        "version": resolved_version,
+        "n_subjects": len(sorted_subjects),
+        "subjects": sorted_subjects,
+        "sessions": sorted_sessions,
+        "sessions_by_subject": sessions_by_subject,
+        "tasks": sorted_tasks,
+        "runs": sorted_runs,
+        "runs_by_subject_session": runs_by_subject_session,
+        "n_recordings": n_recordings,
+        "total_size_bytes": total_size_bytes,
+        "file_formats": sorted(file_formats),
+    }
+
+
 @verbose
 def nemar_dl(
     nemar_id,
@@ -677,6 +1049,9 @@ def nemar_dl(
     force_update=False,
     subject=None,
     verbose=None,
+    *,
+    session=None,
+    run=None,
     **bids_filters,
 ):
     """Download a NEMAR dataset and return the local BIDS root.
@@ -691,10 +1066,16 @@ def nemar_dl(
         Base path where MOABB stores datasets.
     force_update : bool
         Remove an existing NEMAR download before downloading again.
-    subject : str | list of str | None
+    subject : str | int | list of str | None
         BIDS subject label(s) to pass to :func:`nemar.download`.
     verbose : bool, str, int, or None
         If not None, override default verbose level.
+    session : str | int | list of str | None
+        Optional BIDS session label(s) (with or without ``"ses-"`` prefix) to
+        restrict the download to specific session(s).
+    run : str | int | list of str | None
+        Optional BIDS run label(s) (with or without ``"run-"`` prefix) to
+        restrict the download to specific run(s).
     **bids_filters
         Additional BIDS filters forwarded to :func:`nemar.download`.
 
@@ -708,6 +1089,16 @@ def nemar_dl(
     NemarDownloadError
         If nemar-py fails to download the selected files.
     """
+    download_kwargs = dict(bids_filters)
+    if subject is not None:
+        subject = _normalize_bids_entity_values(subject, "sub", name="subject")
+    if session is not None:
+        download_kwargs["session"] = _normalize_bids_entity_values(
+            session, "ses", name="session"
+        )
+    if run is not None:
+        download_kwargs["run"] = _normalize_bids_entity_values(run, "run", name="run")
+
     root = Path(get_dataset_path(dataset_code, path))
     target_dir = root / f"MNE-{dataset_code.lower()}-data" / nemar_id
 
@@ -727,7 +1118,7 @@ def nemar_dl(
             target_dir=target_dir,
             subject=subject,
             trust_existing=not force_update,
-            **bids_filters,
+            **download_kwargs,
         )
     except (NemarError, TransportError, OSError, ValueError) as exc:
         raise NemarDownloadError(f"Could not download NEMAR dataset {nemar_id}.") from exc
