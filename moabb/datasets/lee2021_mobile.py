@@ -57,14 +57,18 @@ class Lee2021Mobile(BaseDataset):
     - Session '02': Standing (0 m/s)
     - Session '03': Slow walking (0.8 m/s)
     - Session '04': Fast walking (1.6 m/s)
-    - Session '05': Slight running (2.0 m/s) [subjects 1-19 in ERP, 1-18 in SSVEP except sub-10]
+    - Session '05': Slight running (2.0 m/s) [subjects 1-19 in ERP, 1-15 in SSVEP]
 
     For ERP, session '01' is also available (training, standing only).
 
     Warnings
     --------
     Not all subjects have session '05' (2.0 m/s running). Subjects 20-24
-    only have sessions 01-04 (and subject 10 lacks SSVEP session 05).
+    only have sessions 01-04.
+
+    The SSVEP session '05' published for subject 18 is a byte-for-byte copy of
+    subject 5's and is not loaded. It matches subject 5's ERP recording of that
+    session, and keeping it would put the same data in two subjects.
 
     The BIDS events.tsv files have onset in samples (not seconds as BIDS
     requires), so data is loaded via MNE's BrainVision reader directly
@@ -211,8 +215,8 @@ class Lee2021Mobile(BaseDataset):
             n_trials="180 or 240 per subject (3-4 sessions x 60 trials)",
             trials_context=(
                 "60 trials per session (20 per target frequency); 4 sessions "
-                "(240 trials) for subjects 1-18 except sub-10, 3 sessions "
-                "(180 trials) for sub-10 and subjects 19-23"
+                "(240 trials) for subjects 1-15, 3 sessions (180 trials) "
+                "for subjects 16-23"
             ),
         ),
         preprocessing=PreprocessingMetadata(
@@ -316,6 +320,9 @@ class Lee2021Mobile(BaseDataset):
                     session = str(int(session))
                 except ValueError:
                     session = str(session)
+
+            if (self._task_name, subject, session) == ("SSVEP", 18, "5"):
+                continue  # the same bytes as subject 5's session 5: see the Warnings
 
             raw = mne.io.read_raw_brainvision(str(vhdr_path), preload=True, verbose=False)
 
