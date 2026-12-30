@@ -606,9 +606,12 @@ class HighFirstSampP300(FakeDataset):
         )
 
 
+@pytest.mark.parametrize("mne_log_level", ["WARNING", "CRITICAL"])
 @pytest.mark.parametrize("return_epochs", [False, True])
-def test_purged_handles_mne_concatenate_epochs_int32_overflow(tmp_path, return_epochs):
-    """Event-sample INT32_MAX overflow in mne.concatenate_epochs falls back to per-run timing."""
+def test_purged_handles_mne_concatenate_epochs_int32_overflow(
+    tmp_path, return_epochs, mne_log_level
+):
+    """INT32_MAX overflow in mne.concatenate_epochs falls back to per-run timing even at CRITICAL."""
     ds = HighFirstSampP300(first_samp=800_000_000, seed=42)
     paradigm = P300(tmin=0.0, tmax=0.8)
     rec_ids, starts, stops = _independent_run_intervals(ds, 1, "0", 0.0, 0.8)
@@ -632,16 +635,22 @@ def test_purged_handles_mne_concatenate_epochs_int32_overflow(tmp_path, return_e
         )
     }
     proc = paradigm.make_process_pipelines(ds, return_epochs=return_epochs)[0]
-    with warnings.catch_warnings(record=True) as caught:
-        warnings.simplefilter("always")
-        _, y, meta = eval_purged._load_data(ds, pipe, proc, None, subjects=[1])
+    with mne.utils.use_log_level(mne_log_level):
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            _, y, meta = eval_purged._load_data(ds, pipe, proc, None, subjects=[1])
 
-    # MNE's overflow warning must remain visible to callers.
-    assert any(
-        issubclass(w.category, RuntimeWarning)
-        and "Event number greater than" in str(w.message)
-        for w in caught
-    )
+    # At WARNING level MNE's overflow warning stays visible and originates from MNE;
+    # at CRITICAL level MNE suppresses it, yet structural detection still falls back.
+    if mne_log_level == "WARNING":
+        overflow_warnings = [
+            w
+            for w in caught
+            if issubclass(w.category, RuntimeWarning)
+            and "Event number greater than" in str(w.message)
+        ]
+        assert overflow_warnings
+        assert all("evaluations.py" not in str(w.filename) for w in overflow_warnings)
     # Extracted starts must NOT be overwritten with 1, 2, 3, ... by MNE's overflow fallback.
     extracted_starts = meta["_moabb_epoch_start_sample"].to_numpy()
     assert np.all(extracted_starts >= 800_000_000)

@@ -1,5 +1,4 @@
 import logging
-import warnings
 from typing import TYPE_CHECKING, Optional
 
 import numpy as np
@@ -101,21 +100,11 @@ def _raw_epoch_window(paradigm, dataset):
     return bmin, bmax
 
 
-def _call_and_detect_event_overflow(fn):
-    """Run ``fn()``, re-emitting any warnings, and report MNE event-number overflow."""
-    with warnings.catch_warnings(record=True) as caught:
-        warnings.filterwarnings(
-            "always", message="Event number greater than", category=RuntimeWarning
-        )
-        result = fn()
-    overflowed = False
-    for record in caught:
-        if issubclass(record.category, RuntimeWarning) and (
-            "Event number greater than" in str(record.message)
-        ):
-            overflowed = True
-        warnings.warn(record.message, record.category, stacklevel=2)
-    return result, overflowed
+def _epochs_events_overflowed(epochs) -> bool:
+    """Return whether ``mne.concatenate_epochs`` replaced event samples with ``1..N``."""
+    return len(epochs) > 1 and np.array_equal(
+        epochs.events[:, 0], np.arange(1, len(epochs) + 1)
+    )
 
 
 def _is_default_process_pipeline(
@@ -128,6 +117,13 @@ def _is_default_process_pipeline(
     postprocess_pipeline,
 ):
     """Return whether ``process_pipeline`` matches the paradigm's default pipeline."""
+    from moabb.paradigms.base import BaseProcessing
+
+    if (
+        type(paradigm).make_process_pipelines is not BaseProcessing.make_process_pipelines
+        or type(paradigm)._get_array_pipeline is not BaseProcessing._get_array_pipeline
+    ):
+        return False
     if process_pipeline is None:
         return True
     default_pipelines = paradigm.make_process_pipelines(
@@ -354,19 +350,17 @@ class WithinSessionEvaluation(BaseEvaluation):
         )
 
         if caller_wants_epochs:
-            (X, y, metadata), overflowed = _call_and_detect_event_overflow(
-                lambda: super(WithinSessionEvaluation, self)._load_data(
-                    dataset,
-                    run_pipes,
-                    process_pipeline,
-                    postprocess_pipeline,
-                    subjects=subjects,
-                )
+            X, y, metadata = super()._load_data(
+                dataset,
+                run_pipes,
+                process_pipeline,
+                postprocess_pipeline,
+                subjects=subjects,
             )
             if (
-                not overflowed
-                and self.paradigm.resample is None
+                self.paradigm.resample is None
                 and isinstance(X, BaseEpochs)
+                and not _epochs_events_overflowed(X)
             ):
                 starts, lengths = _epoch_timing_from_epochs(X, self.paradigm, dataset)
             else:
@@ -405,10 +399,8 @@ class WithinSessionEvaluation(BaseEvaluation):
                         kwargs["subjects"] = subjects
                     if self.n_jobs_data != 1:
                         kwargs["n_jobs"] = self.n_jobs_data
-                    (X_ep, y, metadata), overflowed = _call_and_detect_event_overflow(
-                        lambda: self.paradigm.get_data(**kwargs)
-                    )
-                    if not overflowed:
+                    X_ep, y, metadata = self.paradigm.get_data(**kwargs)
+                    if not _epochs_events_overflowed(X_ep):
                         starts, lengths = _epoch_timing_from_epochs(
                             X_ep, self.paradigm, dataset
                         )
