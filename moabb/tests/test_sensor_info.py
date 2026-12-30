@@ -951,6 +951,12 @@ def test_grid_search_inner_cv_predict_transform_and_matching_lengths(n_events, t
     assert isinstance(loaded, GridSearchCV)
     assert isinstance(loaded.best_estimator_, Pipeline)
     assert loaded.best_params_ == {"_gridflipclassifier__flip": 1.0}
+    assert loaded.param_grid == {"_gridflipclassifier__flip": [-1.0, 1.0]}
+    assert loaded.cv_results_["params"] == [
+        {"_gridflipclassifier__flip": -1.0},
+        {"_gridflipclassifier__flip": 1.0},
+    ]
+    assert "param__gridflipclassifier__flip" in loaded.cv_results_
     assert np.all(np.isfinite(loaded.cv_results_["mean_test_score"]))
 
 
@@ -1014,3 +1020,98 @@ def test_direct_evaluate_routes_sensor_metadata_on_all_evaluations(eval_cls, tmp
     gs_rows = [r for r in rows if r["pipeline"] == "sensor_gs"]
     assert gs_rows and all(r["score"] > 0.95 for r in gs_rows)
     assert {phase for phase, *_ in _SENSOR_CAPTURE} == {"fit", "transform"}
+
+
+def test_unwrap_sensor_search_handles_readonly_best_params_property():
+    from moabb.evaluations.utils import _SensorMetadataWrapper, _unwrap_sensor_search
+
+    base_clf = LDA()
+    fitted_inner = LDA()
+    wrapper = _SensorMetadataWrapper(base_clf, {"ch_names": ("C3", "Cz", "C4")})
+    wrapper.estimator_ = fitted_inner
+
+    class _ReadOnlyBestParamsSearch:
+        def __init__(self, estimator, best_estimator):
+            self.estimator = estimator
+            self.best_estimator_ = best_estimator
+
+        @property
+        def best_params_(self):
+            return {"estimator__shrinkage": "auto"}
+
+    search = _ReadOnlyBestParamsSearch(wrapper, wrapper)
+    unwrapped = _unwrap_sensor_search(search, base_clf)
+    assert unwrapped.best_estimator_ is fitted_inner
+    assert unwrapped.estimator is base_clf
+    assert unwrapped.best_params_ == {"estimator__shrinkage": "auto"}
+
+
+@pytest.mark.parametrize(
+    "mode", ["filter_bank", "postprocess", "cache_config", "return_raws"]
+)
+def test_same_channel_count_different_names_raises_across_fallback_paths(mode, tmp_path):
+    from sklearn.preprocessing import FunctionTransformer
+
+    from moabb.datasets.base import CacheConfig
+    from moabb.datasets.compound_dataset import CompoundDataset
+
+    ds_a = FakeDataset(
+        event_list=("left_hand", "right_hand"),
+        n_subjects=1,
+        n_sessions=1,
+        n_runs=1,
+        n_events=16,
+        duration=35,
+        channels=("C3", "Cz", "C4"),
+        seed=11,
+    )
+    ds_b = FakeDataset(
+        event_list=("left_hand", "right_hand"),
+        n_subjects=1,
+        n_sessions=1,
+        n_runs=1,
+        n_events=16,
+        duration=35,
+        channels=("F3", "Fz", "F4"),
+        seed=12,
+    )
+    ds_b.code = "FakeDatasetFrontal"
+    pool = CompoundDataset(
+        [(ds_a, 1, None, None), (ds_b, 1, None, None)],
+        code="SameCountDifferentNamesPool",
+        interval=ds_a.interval,
+    )
+
+    with config_context(enable_metadata_routing=True):
+        clf = _NamedChannelPowerClassifier(target_channel="C3").set_fit_request(
+            ch_names=True
+        )
+
+    eval_kwargs = {
+        "datasets": [pool],
+        "hdf5_path": str(tmp_path / f"res_{mode}"),
+        "overwrite": True,
+        "random_state": 11,
+    }
+    postprocess_pipeline = None
+    if mode == "filter_bank":
+        paradigm = FilterBankMotorImagery(
+            filters=[[8, 15], [16, 30]], events=["left_hand", "right_hand"]
+        )
+    elif mode == "postprocess":
+        paradigm = FakeImageryParadigm()
+        postprocess_pipeline = FunctionTransformer(lambda arr: arr)
+    elif mode == "cache_config":
+        paradigm = FakeImageryParadigm()
+        eval_kwargs["cache_config"] = CacheConfig(
+            use=True, save_array=True, path=str(tmp_path / "bids_cache")
+        )
+    else:  # return_raws
+        paradigm = FakeImageryParadigm()
+        eval_kwargs["return_raws"] = True
+
+    evaluation = CrossSubjectEvaluation(paradigm=paradigm, **eval_kwargs)
+    with pytest.raises(
+        ValueError, match="Sensor metadata routing requires a consistent channel set"
+    ):
+        evaluation.process({"het": clf}, postprocess_pipeline=postprocess_pipeline)

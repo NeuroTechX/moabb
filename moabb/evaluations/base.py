@@ -1177,8 +1177,17 @@ class BaseEvaluation(ABC):
         if effective_return_epochs:
             sensor_info = extract_sensor_info(X)
         elif self.return_raws and X:
-            raw0 = X[0][0] if isinstance(X[0], list) else X[0]
-            sensor_info = extract_sensor_info(raw0)
+            raws = [item[0] if isinstance(item, list) else item for item in X]
+            sensor_info = extract_sensor_info(raws[0])
+            if self.paradigm.channels is None and len(raws) > 1:
+                expected_ch = sensor_info["ch_names"]
+                for raw in raws[1:]:
+                    if tuple(raw.ch_names) != expected_ch:
+                        raise ValueError(
+                            "Sensor metadata routing requires a consistent channel "
+                            "set across recordings; specify `channels` on the "
+                            "paradigm to harmonize recordings."
+                        )
         else:
             if (
                 isinstance(X, np.ndarray)
@@ -1191,7 +1200,9 @@ class BaseEvaluation(ABC):
                     "harmonize recordings."
                 )
             sensor_info = self._probe_sensor_info(
-                dataset, subjects, verify_all=single_pass_channel_mismatch
+                dataset,
+                subjects,
+                verify_all=single_pass_channel_mismatch or self.paradigm.channels is None,
             )
         return X, y, metadata, sensor_info
 

@@ -772,16 +772,45 @@ def _prefix_param_grid(grid, prefix="estimator__"):
     return {f"{prefix}{k}": v for k, v in grid.items()}
 
 
+def _unprefix_param_grid(grid, prefix="estimator__"):
+    """Remove ``prefix`` from hyperparameter grid keys."""
+    if isinstance(grid, list):
+        return [{k.removeprefix(prefix): v for k, v in g.items()} for g in grid]
+    if isinstance(grid, dict):
+        return {k.removeprefix(prefix): v for k, v in grid.items()}
+    return grid
+
+
 def _unwrap_sensor_search(search_clf, base_estimator, prefix="estimator__"):
     """Remove :class:`_SensorMetadataWrapper` from a fitted search estimator."""
     best = getattr(search_clf, "best_estimator_", None)
     if isinstance(best, _SensorMetadataWrapper) and hasattr(best, "estimator_"):
         search_clf.best_estimator_ = best.estimator_
-    best_params = getattr(search_clf, "best_params_", None)
-    if isinstance(best_params, dict):
+    # OptunaSearchCV exposes ``best_params_`` as a read-only @property; only
+    # overwrite writable instance attributes.
+    if "best_params_" in vars(search_clf) and isinstance(search_clf.best_params_, dict):
         search_clf.best_params_ = {
-            k.removeprefix(prefix): v for k, v in best_params.items()
+            k.removeprefix(prefix): v for k, v in search_clf.best_params_.items()
         }
+    if "param_grid" in vars(search_clf):
+        search_clf.param_grid = _unprefix_param_grid(search_clf.param_grid, prefix)
+    cv_results = vars(search_clf).get("cv_results_")
+    if isinstance(cv_results, dict):
+        param_prefix = f"param_{prefix}"
+        unprefixed_cv = {}
+        for k, v in cv_results.items():
+            if k == "params" and isinstance(v, list):
+                unprefixed_cv[k] = [
+                    {pk.removeprefix(prefix): pv for pk, pv in p.items()}
+                    if isinstance(p, dict)
+                    else p
+                    for p in v
+                ]
+            elif k.startswith(param_prefix):
+                unprefixed_cv[f"param_{k.removeprefix(param_prefix)}"] = v
+            else:
+                unprefixed_cv[k] = v
+        search_clf.cv_results_ = unprefixed_cv
     if isinstance(getattr(search_clf, "estimator", None), _SensorMetadataWrapper):
         search_clf.estimator = base_estimator
     return search_clf
