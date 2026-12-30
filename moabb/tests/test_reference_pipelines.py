@@ -14,7 +14,11 @@ from moabb.datasets.fake import FakeDataset
 from moabb.evaluations import WithinSessionEvaluation
 from moabb.paradigms.motor_imagery import FakeImageryParadigm
 from moabb.pipelines import get_benchmark_pipelines
-from moabb.pipelines.utils import generate_paradigms, parse_pipelines_from_directory
+from moabb.pipelines.utils import (
+    create_pipeline_from_config,
+    generate_paradigms,
+    parse_pipelines_from_directory,
+)
 
 
 def test_reference_pipeline_resources_are_shipped():
@@ -258,3 +262,35 @@ def test_python_pipeline_config_model_is_saved(tmp_path, n_jobs):
         np.testing.assert_allclose(model[0].func(X), config["pipeline"][0].func(X))
         if n_jobs == 1:
             assert model[0].func is config["pipeline"][0].func
+
+
+def test_create_pipeline_from_config_does_not_mutate_config():
+    """Calling create_pipeline_from_config twice preserves optimizer/callbacks specs."""
+    config = [
+        {
+            "from": "types",
+            "name": "SimpleNamespace",
+            "parameters": {
+                "optimizer": [
+                    {
+                        "from": "types",
+                        "name": "SimpleNamespace",
+                        "parameters": {"lr": 0.01},
+                    }
+                ],
+                "callbacks": [
+                    {
+                        "from": "types",
+                        "name": "SimpleNamespace",
+                        "parameters": {"patience": 3},
+                    }
+                ],
+            },
+        }
+    ]
+    first = create_pipeline_from_config(config)
+    second = create_pipeline_from_config(config)
+    assert isinstance(config[0]["parameters"]["optimizer"], list)
+    assert isinstance(config[0]["parameters"]["callbacks"][0], dict)
+    assert first[0].optimizer.lr == second[0].optimizer.lr == 0.01
+    assert first[0].callbacks[0].patience == second[0].callbacks[0].patience == 3
