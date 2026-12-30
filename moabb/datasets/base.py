@@ -714,8 +714,9 @@ def apply_step(pipeline, obj):
     try:
         return pipeline.transform(obj)
     except ValueError as error:
-        # no events received by RawToEpochs:
-        if str(error) == "No events found":
+        # no events received by RawToEpochs, or all epochs dropped:
+        msg = str(error)
+        if msg == "No events found" or msg.startswith("All epochs were dropped"):
             return None
         raise error
 

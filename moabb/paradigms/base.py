@@ -742,13 +742,21 @@ class BaseProcessing(metaclass=MoabbMetaClass):
         meta_devices = []
         meta_counts = []
         use_fast_meta = not additional_metadata and not return_epochs
+        n_runs_total = 0
 
         for subject, sessions in data[0].items():
             src_code = dataset._source_code(subject)
             for session, runs in sessions.items():
                 dev_name = dataset._device(subject, session)
                 for run in runs.keys():
+                    n_runs_total += 1
                     proc = [data_i[subject][session][run] for data_i in data]
+
+                    if any(obj is None for obj in proc):
+                        # this mean the run did not contain any selected event
+                        # or all epochs were dropped; go to next
+                        assert all(obj is None for obj in proc)  # sanity check
+                        continue
 
                     if additional_metadata:
                         dm = dataset.get_additional_metadata(
@@ -766,15 +774,11 @@ class BaseProcessing(metaclass=MoabbMetaClass):
                     else:
                         ext_metadata = [None] * len(process_pipelines)
 
-                    if any(obj is None for obj in proc):
-                        # this mean the run did not contain any selected event
-                        # go to next
-                        assert all(obj is None for obj in proc)  # sanity check
-                        continue
-
                     if return_epochs:
                         assert all(len(proc[0]) == len(p) for p in proc[1:])
                         n = len(proc[0])
+                        if n == 0:
+                            continue
                         lbs = labels_pipeline.transform(proc[0])
                         if len(self.filters) == 1:
                             x = proc[0]
@@ -800,6 +804,8 @@ class BaseProcessing(metaclass=MoabbMetaClass):
                                 for p in proc[1:]
                             )
                         n = proc[0]["X"].shape[0]
+                        if n == 0:
+                            continue
                         events = proc[0]["events"]
                         lbs = labels_pipeline.transform(events)
                         x = (
@@ -851,6 +857,33 @@ class BaseProcessing(metaclass=MoabbMetaClass):
 
                     X.append(x)
                     labels.append(lbs)
+
+        if not X:
+            used_events = self.used_events(dataset)
+            event_names = list(used_events.keys()) if used_events else []
+            if n_runs_total == 0:
+                selected_sessions = getattr(dataset, "_selected_sessions", None)
+                session_hint = (
+                    f" with selected sessions={selected_sessions!r}"
+                    if selected_sessions is not None
+                    else ""
+                )
+                raise ValueError(
+                    f"No recordings were loaded for dataset {dataset.code!r} "
+                    f"(subjects={subjects!r}{session_hint}). "
+                    "Check that the requested subjects and sessions exist in the dataset."
+                )
+            raise ValueError(
+                f"No trials survived preprocessing for dataset {dataset.code!r} "
+                f"(subjects={subjects!r}, events={event_names!r}, "
+                f"tmin={self.tmin!r}, tmax={self.tmax!r}, "
+                f"dataset interval={dataset.interval!r}, "
+                f"reject_by_annotation={self.reject_by_annotation!r}) across "
+                f"{n_runs_total} run(s). "
+                "Possible causes: recordings contain none of the requested events, "
+                "all epochs fell outside recording bounds for the [tmin, tmax] window, "
+                "or all epochs were rejected by bad annotations."
+            )
 
         if use_fast_meta:
             if meta_counts:

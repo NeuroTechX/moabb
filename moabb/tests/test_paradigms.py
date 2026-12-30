@@ -2013,3 +2013,84 @@ def test_shared_raw_and_streamed_filterbank_match_unshared():
         np.testing.assert_allclose(X_opt, X_ref, rtol=1e-12, atol=1e-12)
         np.testing.assert_array_equal(y_opt, y_ref)
         pd.testing.assert_frame_equal(meta_opt, meta_ref)
+
+
+@pytest.mark.parametrize(
+    "case,paradigm,kwargs,expected_match",
+    [
+        ("zero_events", LeftRightImagery(), {}, "No trials survived.*4 run"),
+        (
+            "zero_events",
+            LeftRightImagery(),
+            {"return_epochs": True},
+            "No trials survived",
+        ),
+        ("zero_events", FilterBankLeftRightImagery(), {}, "No trials survived"),
+        ("too_short", LeftRightImagery(tmin=0, tmax=20), {}, "tmin=0.*tmax=20"),
+        (
+            "all_bad",
+            LeftRightImagery(),
+            {"return_epochs": True},
+            "reject_by_annotation=True",
+        ),
+        ("no_sessions", LeftRightImagery(), {}, "No recordings were loaded.*nonexistent"),
+        ("empty_subjects", LeftRightImagery(), {}, "No recordings were loaded"),
+    ],
+)
+def test_empty_concat_raises_diagnostic_value_error(
+    case, paradigm, kwargs, expected_match
+):
+    """Empty concatenation in get_data raises a diagnostic ValueError (#549)."""
+    common = {"event_list": ["left_hand", "right_hand"], "paradigm": "imagery"}
+    ds_cfg = {
+        "zero_events": {"n_sessions": 2, "n_runs": 2, "n_events": [0, 0]},
+        "too_short": {"n_sessions": 1, "n_runs": 2, "n_events": [5, 5], "duration": 10},
+        "all_bad": {"n_sessions": 1, "n_runs": 2, "n_events": [5, 5], "duration": 30},
+        "no_sessions": {"n_sessions": 2, "n_runs": 1, "sessions": ["nonexistent"]},
+        "empty_subjects": {"n_sessions": 1, "n_runs": 1},
+    }[case]
+    ds = FakeDataset(**common, **ds_cfg)
+    if case == "all_bad":
+        orig = ds._get_single_subject_data
+        ds._get_single_subject_data = lambda s: {
+            sk: {
+                rk: r.set_annotations(mne.Annotations([0.0], [r.times[-1]], ["BAD_a"]))
+                for rk, r in runs.items()
+            }
+            for sk, runs in orig(s).items()
+        }
+    subjects = [] if case == "empty_subjects" else [1]
+    with pytest.raises(ValueError, match=expected_match):
+        paradigm.get_data(ds, subjects=subjects, **kwargs)
+
+
+@pytest.mark.parametrize(
+    "paradigm,kwargs",
+    [
+        (LeftRightImagery(), {}),
+        (LeftRightImagery(), {"return_epochs": True}),
+        (FilterBankLeftRightImagery(), {}),
+    ],
+)
+def test_mixed_all_dropped_and_valid_runs_succeed(paradigm, kwargs):
+    """A run where all epochs are dropped is skipped cleanly when another run succeeds."""
+    ds = FakeDataset(
+        n_sessions=1,
+        n_runs=2,
+        n_events=[5, 5],
+        duration=30,
+        event_list=["left_hand", "right_hand"],
+        paradigm="imagery",
+    )
+    orig = ds._get_single_subject_data
+
+    def _bad_first_run(s):
+        data = orig(s)
+        r0 = data["0"]["0"]
+        r0.set_annotations(mne.Annotations([0.0], [r0.times[-1]], ["BAD_artifact"]))
+        return data
+
+    ds._get_single_subject_data = _bad_first_run
+    X, y, meta = paradigm.get_data(ds, subjects=[1], **kwargs)
+    assert len(X) == len(y) == len(meta) == 5
+    assert set(meta["run"]) == {"1"}
