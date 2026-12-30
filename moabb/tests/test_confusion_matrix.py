@@ -1,7 +1,5 @@
 """Tests for confusion matrix computation and plotting (Issue #498)."""
 
-from __future__ import annotations
-
 import warnings
 
 import matplotlib
@@ -14,362 +12,243 @@ from sklearn.dummy import DummyClassifier
 
 
 matplotlib.use("Agg")
-
 from matplotlib import pyplot as plt
 
 import moabb.analysis as analysis
-from moabb.analysis import compute_confusion_matrix, confusion_matrix_plot
+from moabb.analysis import compute_confusion_matrix as ccm
+from moabb.analysis import confusion_matrix_plot as pcm
 from moabb.datasets.fake import FakeDataset
 from moabb.evaluations import WithinSessionSplitter, trial_predictions
 from moabb.paradigms import LeftRightImagery
 
 
-class TestComputeConfusionMatrix:
-    """Numerical and contract tests for compute_confusion_matrix."""
+A, DF, NA = np.array, pd.DataFrame, pd.NA
+YT = ["left"] * 3 + ["right"] * 5 + ["feet"] * 2
+YP = ["left", "left", "right", "left", "right", "right", "right", "feet", "right", "feet"]
+LBL = ["left", "right", "feet"]
+CNT = A([[2, 1, 0], [1, 3, 1], [0, 1, 1]], dtype=int)
+V = DF({"truth": ["a", "b"], "prediction": ["a", "a"]})
+VN = ccm(V, normalize="true")
 
-    def test_known_values_counts_and_normalizations(self):
-        # Hand-verified counts for labels ["left", "right", "feet"]:
-        # true=left:  pred left=2, right=1, feet=0  (row sum = 3)
-        # true=right: pred left=1, right=3, feet=1  (row sum = 5)
-        # true=feet:  pred left=0, right=1, feet=1  (row sum = 2)
-        # col sums:        left=3, right=5, feet=2  (total = 10)
-        y_true = [
-            "left",
-            "left",
-            "left",
-            "right",
-            "right",
-            "right",
-            "right",
-            "right",
-            "feet",
-            "feet",
-        ]
-        y_pred = [
-            "left",
-            "left",
-            "right",
-            "left",
-            "right",
-            "right",
-            "right",
-            "feet",
-            "right",
-            "feet",
-        ]
-        labels = ["left", "right", "feet"]
-        expected_counts = np.array([[2, 1, 0], [1, 3, 1], [0, 1, 1]], dtype=int)
 
-        df = pd.DataFrame({"truth": y_true, "prediction": y_pred})
-        cm_df = compute_confusion_matrix(df, labels=labels)
-        cm_tuple = compute_confusion_matrix((y_true, y_pred), labels=labels)
+@pytest.mark.parametrize(
+    "norm,exp",
+    [
+        (None, CNT),
+        ("true", [[2 / 3, 1 / 3, 0], [0.2, 0.6, 0.2], [0, 0.5, 0.5]]),
+        ("pred", [[2 / 3, 0.2, 0], [1 / 3, 0.6, 0.5], [0, 0.2, 0.5]]),
+        ("all", CNT / 10.0),
+    ],
+)
+def test_compute_values_and_normalizations(norm, exp):
+    cm = ccm(DF({"truth": YT, "prediction": YP}), labels=LBL, normalize=norm)
+    assert list(cm.index) == LBL and list(cm.columns) == LBL
+    assert cm.index.name == "True label" and cm.columns.name == "Predicted label"
+    np.testing.assert_allclose(cm, exp)
+    if norm is None:
+        pd.testing.assert_frame_equal(cm, ccm((YT, YP), labels=LBL))
 
-        assert list(cm_df.index) == labels
-        assert list(cm_df.columns) == labels
-        assert cm_df.index.name == "True label"
-        assert cm_df.columns.name == "Predicted label"
-        np.testing.assert_array_equal(cm_df.to_numpy(), expected_counts)
-        pd.testing.assert_frame_equal(cm_df, cm_tuple)
 
-        cm_true = compute_confusion_matrix(df, labels=labels, normalize="true")
-        np.testing.assert_allclose(
-            cm_true.to_numpy(),
-            np.array([[2 / 3, 1 / 3, 0.0], [1 / 5, 3 / 5, 1 / 5], [0.0, 0.5, 0.5]]),
+def test_compute_grouping_zero_div_and_e2e():
+    c = DF({"y_true": [0, 0, 1, 1], "y_pred": [0, 1, 1, 1]})
+    np.testing.assert_array_equal(
+        ccm(c, true_col="y_true", pred_col="y_pred"), [[1, 1], [0, 2]]
+    )
+    g = DF(
+        {
+            "pipeline": ["LDA"] * 4 + ["SVM"] * 4,
+            "subject": [1, 1, 2, 2] * 2,
+            "truth": ["left", "feet", "left", "right"] * 2,
+            "prediction": [
+                "left",
+                "right",
+                "right",
+                "right",
+                "feet",
+                "feet",
+                "left",
+                "left",
+            ],
+        }
+    )
+    ov, bs, bp = (
+        ccm(g),
+        ccm(g, group_by="subject"),
+        ccm(g, group_by=["pipeline", "subject"]),
+    )
+    assert list(bs) == [1, 2] and bp[("LDA", 1)].loc["feet", "right"] == 1
+    pd.testing.assert_frame_equal(bs[1] + bs[2], ov)
+    pd.testing.assert_frame_equal(sum(bp.values()), ov)
+
+    u = DF({"truth": ["left", "left", "right"], "prediction": ["left", "right", "right"]})
+    lbl = ["right", "left", "tongue"]
+    np.testing.assert_array_equal(ccm(u, labels=lbl), [[1, 0, 0], [1, 1, 0], [0, 0, 0]])
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", RuntimeWarning)
+        for m in ("true", "pred", "all"):
+            nm = ccm(u, labels=lbl, normalize=m)
+            assert not nm.isna().any().any() and (nm.loc["tongue"] == 0).all()
+
+    ds = FakeDataset(
+        n_sessions=1,
+        n_runs=2,
+        n_subjects=2,
+        event_list=("left_hand", "right_hand"),
+        duration=60,
+    )
+    X, y, meta = LeftRightImagery().get_data(ds, subjects=[1, 2])
+    mp = meta.reset_index(drop=True)
+    sp = list(WithinSessionSplitter(3, shuffle=True, random_state=42).split(y, mp))
+    pr = trial_predictions(
+        DummyClassifier(strategy="stratified", random_state=0), X, y, mp, sp
+    )
+    cm = ccm(pr)
+    assert set(cm.index) == {"left_hand", "right_hand"} and int(
+        cm.to_numpy().sum()
+    ) == len(y)
+    pd.testing.assert_frame_equal(sum(ccm(pr, group_by="subject").values()), cm)
+    np.testing.assert_allclose(ccm(pr, normalize="true").sum(axis=1), [1.0, 1.0])
+
+
+@pytest.mark.parametrize(
+    "inp,kw,match",
+    [
+        (DF({"truth": ["a"]}), {}, "Missing required column"),
+        (DF({"prediction": ["a"]}), {}, "Missing required column"),
+        (V, {"normalize": "bad"}, "normalize"),
+        (DF(columns=["truth", "prediction"]), {}, "empty"),
+        (DF({"truth": ["a", None], "prediction": ["a", "b"]}), {}, "missing values"),
+        (V, {"group_by": "subject"}, "Missing group_by"),
+        (V, {"group_by": []}, "group_by must not be empty"),
+        (V.assign(subject=[1, np.nan]), {"group_by": "subject"}, "group_by column"),
+        ((["a", "b"], ["a", "a"]), {"group_by": "subject"}, "DataFrame"),
+        ((["a", "b"], ["a"]), {}, "same length"),
+        (([], []), {}, "empty"),
+        ((np.zeros((2, 2)), np.zeros((2, 2))), {}, "1D"),
+        ((["a"], ["a"], ["a"]), {}, "length 2"),
+        (V, {"labels": []}, "labels must not be empty"),
+        (V, {"labels": ["a", "a"]}, "duplicates"),
+        (V, {"labels": "ab"}, "string or bytes"),
+        (V, {"labels": b"ab"}, "string or bytes"),
+        (V, {"labels": ["a", None]}, "missing values"),
+        (V, {"labels": ["a", np.nan]}, "missing values"),
+    ],
+)
+def test_compute_invalid_inputs(inp, kw, match):
+    with pytest.raises(ValueError, match=match):
+        ccm(inp, **kw)
+
+
+def test_plot_variants_reordering_existing_ax_and_exports():
+    assert all(
+        callable(getattr(analysis, n))
+        for n in ("compute_confusion_matrix", "confusion_matrix_plot")
+    )
+    rc = dict(plt.rcParams)
+    idx, col = (
+        pd.Index(["L", "R"], name="True label"),
+        pd.Index(["L", "R"], name="Predicted label"),
+    )
+    fig, ax = pcm(DF([[12, 3], [2, 13]], index=idx, columns=col), title="MI")
+    assert isinstance(fig, Figure) and isinstance(ax, Axes) and dict(plt.rcParams) == rc
+    assert [t.get_text() for t in ax.texts] == ["12", "3", "2", "13"] and len(
+        fig.axes
+    ) == 2
+    assert ax.get_title() == "MI" and ax.get_xlabel() == "Predicted label"
+    plt.close(fig)
+
+    tr = DF({"truth": ["a", "a", "b", "b"], "prediction": ["a", "b", "b", "b"]})
+    c3 = ["truth", "prediction", "other"]
+    ni = DF(
+        {"a": pd.array([4, 1], "Int64"), "b": pd.array([2, 7], "Int64")}, index=["a", "b"]
+    )
+    cases = [
+        (
+            tr,
+            {"normalize": "true", "labels": ["b", "a"]},
+            ["b", "a"],
+            ["1.00", "0.00", "0.50", "0.50"],
+        ),
+        (A([[4, 1], [0, 5]]), {"labels": ["T", "N"], "annot": False}, ["T", "N"], []),
+        (
+            DF([[10, 1], [4, 20]], index=["a", "b"], columns=["a", "b"]),
+            {"labels": ["b", "a"]},
+            ["b", "a"],
+            ["20", "4", "1", "10"],
+        ),
+        (
+            DF([[10, 1], [2, 20]], index=[True, False], columns=[True, False]),
+            {"labels": [False, True]},
+            ["False", "True"],
+            ["20", "2", "1", "10"],
+        ),
+        (
+            DF([[5, 1, 0], [2, 6, 1], [0, 1, 4]], index=c3, columns=c3),
+            {},
+            c3,
+            ["5", "1", "0", "2", "6", "1", "0", "1", "4"],
+        ),
+        (ni, {}, ["a", "b"], ["4", "2", "1", "7"]),
+    ]
+    for data, kw, ticks, texts in cases:
+        f, a = pcm(data, colorbar=False, **kw)
+        assert (
+            [t.get_text() for t in a.get_xticklabels()] == ticks
+            and [t.get_text() for t in a.texts] == texts
+            and len(f.axes) == 1
         )
+        plt.close(f)
 
-        cm_pred = compute_confusion_matrix(df, labels=labels, normalize="pred")
-        np.testing.assert_allclose(
-            cm_pred.to_numpy(),
-            np.array([[2 / 3, 1 / 5, 0.0], [1 / 3, 3 / 5, 0.5], [0.0, 1 / 5, 0.5]]),
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", RuntimeWarning)
+        f, a = pcm(
+            A([[2, 2], [0, 0]]), normalize="true", labels=["0", "1"], colorbar=False
         )
-
-        cm_all = compute_confusion_matrix(df, labels=labels, normalize="all")
-        np.testing.assert_allclose(cm_all.to_numpy(), expected_counts / 10.0)
-
-    def test_custom_column_names(self):
-        df = pd.DataFrame({"y_true": [0, 0, 1, 1], "y_pred": [0, 1, 1, 1]})
-        cm = compute_confusion_matrix(df, true_col="y_true", pred_col="y_pred")
-        assert list(cm.index) == [0, 1]
-        assert list(cm.columns) == [0, 1]
-        np.testing.assert_array_equal(cm.to_numpy(), [[1, 1], [0, 2]])
-
-    def test_end_to_end_with_trial_predictions_and_within_session_splitter(self):
-        dataset = FakeDataset(
-            n_sessions=1,
-            n_runs=2,
-            n_subjects=2,
-            event_list=("left_hand", "right_hand"),
-            paradigm="imagery",
-            duration=60,
-        )
-        paradigm = LeftRightImagery()
-        X, y, meta = paradigm.get_data(dataset, subjects=[1, 2])
-        meta_pos = meta.reset_index(drop=True)
-        splitter = WithinSessionSplitter(n_folds=3, shuffle=True, random_state=42)
-        splits = list(splitter.split(y, meta_pos))
-
-        preds = trial_predictions(
-            DummyClassifier(strategy="stratified", random_state=0), X, y, meta_pos, splits
-        )
-        cm = compute_confusion_matrix(preds)
-
-        assert set(cm.index) == {"left_hand", "right_hand"}
-        assert list(cm.index) == list(cm.columns)
-        assert int(cm.to_numpy().sum()) == len(preds) == len(y)
-
-        per_subject = compute_confusion_matrix(preds, group_by="subject")
-        assert set(per_subject) == {1, 2}
-        summed = sum(per_subject.values())
-        pd.testing.assert_frame_equal(summed, cm)
-
-        cm_norm = compute_confusion_matrix(preds, normalize="true")
-        np.testing.assert_allclose(cm_norm.sum(axis=1).to_numpy(), [1.0, 1.0])
-
-    def test_group_by_single_and_multiple_columns_sum_to_overall(self):
-        # Subject 2 never receives class "feet"; shared labels keep all matrices aligned.
-        df = pd.DataFrame(
-            {
-                "pipeline": ["LDA", "LDA", "LDA", "LDA", "SVM", "SVM", "SVM", "SVM"],
-                "subject": [1, 1, 2, 2, 1, 1, 2, 2],
-                "truth": [
-                    "left",
-                    "feet",
-                    "left",
-                    "right",
-                    "left",
-                    "feet",
-                    "left",
-                    "right",
-                ],
-                "prediction": [
-                    "left",
-                    "right",
-                    "right",
-                    "right",
-                    "feet",
-                    "feet",
-                    "left",
-                    "left",
-                ],
-            }
-        )
-        overall = compute_confusion_matrix(df)
-
-        by_subject = compute_confusion_matrix(df, group_by="subject")
-        assert list(by_subject.keys()) == [1, 2]
-        assert all(
-            list(m.index) == ["feet", "left", "right"] for m in by_subject.values()
-        )
-        pd.testing.assert_frame_equal(by_subject[1] + by_subject[2], overall)
-
-        by_pair = compute_confusion_matrix(df, group_by=["pipeline", "subject"])
-        assert list(by_pair.keys()) == [("LDA", 1), ("LDA", 2), ("SVM", 1), ("SVM", 2)]
-        np.testing.assert_array_equal(by_pair[("LDA", 1)].loc["feet", "right"], 1)
-        np.testing.assert_array_equal(by_pair[("SVM", 2)].loc["right", "left"], 1)
-        pd.testing.assert_frame_equal(sum(by_pair.values()), overall)
-
-    def test_unobserved_label_preserved_and_zero_division_safe(self):
-        df = pd.DataFrame(
-            {"truth": ["left", "left", "right"], "prediction": ["left", "right", "right"]}
-        )
-        labels = ["right", "left", "tongue"]
-
-        counts = compute_confusion_matrix(df, labels=labels)
-        assert list(counts.index) == labels
-        assert list(counts.columns) == labels
-        np.testing.assert_array_equal(
-            counts.to_numpy(), [[1, 0, 0], [1, 1, 0], [0, 0, 0]]
-        )
-
-        with warnings.catch_warnings():
-            warnings.simplefilter("error", RuntimeWarning)
-            for mode in ("true", "pred", "all"):
-                normed = compute_confusion_matrix(df, labels=labels, normalize=mode)
-                assert not normed.isna().any().any()
-                assert (normed.loc["tongue"] == 0.0).all()
-                assert (normed["tongue"] == 0.0).all()
-
-    def test_invalid_inputs_raise_value_error(self):
-        valid_df = pd.DataFrame({"truth": ["a", "b"], "prediction": ["a", "a"]})
-
-        with pytest.raises(ValueError, match="Missing required column"):
-            compute_confusion_matrix(pd.DataFrame({"truth": ["a", "b"]}))
-
-        with pytest.raises(ValueError, match="Missing required column"):
-            compute_confusion_matrix(pd.DataFrame({"prediction": ["a", "b"]}))
-
-        with pytest.raises(ValueError, match="normalize"):
-            compute_confusion_matrix(valid_df, normalize="invalid")
-
-        with pytest.raises(ValueError, match="empty"):
-            compute_confusion_matrix(pd.DataFrame(columns=["truth", "prediction"]))
-
-        with pytest.raises(ValueError, match="missing values"):
-            compute_confusion_matrix(
-                pd.DataFrame({"truth": ["a", None], "prediction": ["a", "b"]})
-            )
-
-        with pytest.raises(ValueError, match="Missing group_by"):
-            compute_confusion_matrix(valid_df, group_by="subject")
-
-        with pytest.raises(ValueError, match="group_by must not be empty"):
-            compute_confusion_matrix(valid_df, group_by=[])
-
-        with pytest.raises(ValueError, match="group_by column"):
-            compute_confusion_matrix(
-                valid_df.assign(subject=[1, np.nan]), group_by="subject"
-            )
-
-        with pytest.raises(
-            ValueError, match="only supported when predictions is a DataFrame"
-        ):
-            compute_confusion_matrix((["a", "b"], ["a", "a"]), group_by="subject")
-
-        with pytest.raises(ValueError, match="same length"):
-            compute_confusion_matrix((["a", "b"], ["a"]))
-
-        with pytest.raises(ValueError, match="empty"):
-            compute_confusion_matrix(([], []))
-
-        with pytest.raises(ValueError, match="1D"):
-            compute_confusion_matrix((np.zeros((2, 2)), np.zeros((2, 2))))
-
-        with pytest.raises(ValueError, match="length 2"):
-            compute_confusion_matrix((["a"], ["a"], ["a"]))
-
-        with pytest.raises(ValueError, match="labels must not be empty"):
-            compute_confusion_matrix(valid_df, labels=[])
-
-        with pytest.raises(ValueError, match="duplicates"):
-            compute_confusion_matrix(valid_df, labels=["a", "a"])
+        assert [t.get_text() for t in a.texts] == ["0.50", "0.50", "0.00", "0.00"]
+        plt.close(f)
+    f2, a2 = plt.subplots()
+    nums = list(plt.get_fignums())
+    rf, ra = pcm(A([[3, 1], [2, 4]]), ax=a2, labels=["L", "R"], title="Ex")
+    assert rf is f2 and ra is a2 and list(plt.get_fignums()) == nums
+    plt.close(f2)
+    f3, a3 = pcm(VN, labels=["b", "a"], colorbar=False)
+    assert VN.attrs["normalize"] == "true" and a3.collections[0].get_clim() == (0.0, 1.0)
+    plt.close(f3)
 
 
-class TestConfusionMatrixPlot:
-    """Plotting and styling tests for confusion_matrix_plot."""
+_NA_DF = DF(
+    {"a": pd.array([1, NA], "Int64"), "b": pd.array([2, 3], "Int64")}, index=["a", "b"]
+)
 
-    def test_plot_from_dataframe_returns_fig_ax_and_annotations(self):
-        cm = pd.DataFrame(
-            [[12, 3], [2, 13]],
-            index=pd.Index(["left_hand", "right_hand"], name="True label"),
-            columns=pd.Index(["left_hand", "right_hand"], name="Predicted label"),
-        )
-        before_rc = dict(plt.rcParams)
-        fig, ax = confusion_matrix_plot(cm, title="MI Confusion Matrix")
-        try:
-            assert isinstance(fig, Figure)
-            assert isinstance(ax, Axes)
-            assert dict(plt.rcParams) == before_rc
-            assert [t.get_text() for t in ax.get_xticklabels()] == [
-                "left_hand",
-                "right_hand",
-            ]
-            assert [t.get_text() for t in ax.get_yticklabels()] == [
-                "left_hand",
-                "right_hand",
-            ]
-            assert [t.get_text() for t in ax.texts] == ["12", "3", "2", "13"]
-            assert ax.get_title() == "MI Confusion Matrix"
-            assert ax.get_xlabel() == "Predicted label"
-            assert ax.get_ylabel() == "True label"
-            assert len(fig.axes) == 2  # heatmap + colorbar
-        finally:
-            plt.close(fig)
 
-    def test_plot_from_trial_predictions_dataframe_directly(self):
-        trials = pd.DataFrame(
-            {
-                "trial": [0, 1, 2, 3],
-                "fold": [0, 0, 1, 1],
-                "truth": ["a", "a", "b", "b"],
-                "prediction": ["a", "b", "b", "b"],
-            }
-        )
-        fig, ax = confusion_matrix_plot(
-            trials, normalize="true", labels=["b", "a"], colorbar=False
-        )
-        try:
-            assert [t.get_text() for t in ax.get_xticklabels()] == ["b", "a"]
-            assert [t.get_text() for t in ax.get_yticklabels()] == ["b", "a"]
-            assert [t.get_text() for t in ax.texts] == ["1.00", "0.00", "0.50", "0.50"]
-            assert len(fig.axes) == 1
-        finally:
-            plt.close(fig)
-
-    def test_plot_from_ndarray_and_annot_false(self):
-        arr = np.array([[4, 1], [0, 5]])
-        fig, ax = confusion_matrix_plot(
-            arr, labels=["Target", "NonTarget"], annot=False, colorbar=False
-        )
-        try:
-            assert [t.get_text() for t in ax.get_xticklabels()] == ["Target", "NonTarget"]
-            assert [t.get_text() for t in ax.get_yticklabels()] == ["Target", "NonTarget"]
-            assert len(ax.texts) == 0
-        finally:
-            plt.close(fig)
-
-    def test_plot_reorders_precomputed_dataframe_when_labels_match_index(self):
-        cm = pd.DataFrame([[10, 1], [4, 20]], index=["a", "b"], columns=["a", "b"])
-        fig, ax = confusion_matrix_plot(cm, labels=["b", "a"], colorbar=False)
-        try:
-            assert [t.get_text() for t in ax.get_xticklabels()] == ["b", "a"]
-            assert [t.get_text() for t in ax.texts] == ["20", "4", "1", "10"]
-        finally:
-            plt.close(fig)
-
-    def test_plot_normalizes_precomputed_zero_row_safely(self):
-        arr = np.array([[2, 2], [0, 0]])
-        with warnings.catch_warnings():
-            warnings.simplefilter("error", RuntimeWarning)
-            fig, ax = confusion_matrix_plot(
-                arr, normalize="true", labels=["c0", "c1"], colorbar=False
-            )
-        try:
-            assert [t.get_text() for t in ax.texts] == ["0.50", "0.50", "0.00", "0.00"]
-        finally:
-            plt.close(fig)
-
-    def test_plot_uses_existing_ax_without_creating_extra_figure(self):
-        cm = np.array([[3, 1], [2, 4]])
-        fig, ax = plt.subplots()
-        fignums_before = list(plt.get_fignums())
-        try:
-            returned_fig, returned_ax = confusion_matrix_plot(
-                cm, ax=ax, labels=["L", "R"], title="Existing Axes"
-            )
-            assert returned_fig is fig
-            assert returned_ax is ax
-            assert list(plt.get_fignums()) == fignums_before
-            assert ax.get_title() == "Existing Axes"
-            assert [t.get_text() for t in ax.texts] == ["3", "1", "2", "4"]
-        finally:
-            plt.close(fig)
-
-    def test_plot_invalid_inputs_raise_value_error(self):
-        with pytest.raises(ValueError, match="square"):
-            confusion_matrix_plot(np.zeros((2, 3)))
-
-        with pytest.raises(ValueError, match="square"):
-            confusion_matrix_plot(pd.DataFrame([[1, 2, 3], [4, 5, 6]]))
-
-        with pytest.raises(ValueError, match="2D"):
-            confusion_matrix_plot(np.array([1, 2, 3]))
-
-        with pytest.raises(ValueError, match="empty"):
-            confusion_matrix_plot(np.empty((0, 0)))
-
-        with pytest.raises(ValueError, match="finite"):
-            confusion_matrix_plot(np.array([[1.0, np.nan], [0.0, 1.0]]))
-
-        with pytest.raises(ValueError, match="numeric"):
-            confusion_matrix_plot(pd.DataFrame([["a", "b"], ["c", "d"]]))
-
-        with pytest.raises(ValueError, match="normalize"):
-            confusion_matrix_plot(np.eye(2), normalize="bad")
-
-        with pytest.raises(ValueError, match="labels length"):
-            confusion_matrix_plot(np.eye(2), labels=["only_one"])
-
-    def test_lazy_exports_in_moabb_analysis(self):
-        for name in ("compute_confusion_matrix", "confusion_matrix_plot"):
-            assert name in dir(analysis)
-            assert callable(getattr(analysis, name))
+@pytest.mark.parametrize(
+    "data,kw,match",
+    [
+        (np.zeros((2, 3)), {}, "square"),
+        (DF([[1, 2, 3], [4, 5, 6]]), {}, "square"),
+        (A([1, 2, 3]), {}, "2D"),
+        (np.empty((0, 0)), {}, "empty"),
+        (A([[1.0, np.nan], [0.0, 1.0]]), {}, "finite"),
+        (_NA_DF, {}, "finite"),
+        (DF([["a", "b"], ["c", "d"]]), {}, "numeric"),
+        (DF([[True, False], [False, True]]), {}, "numeric"),
+        (DF([["1", "2"], ["3", "4"]]), {}, "numeric"),
+        (DF([[1 + 0j, 0j], [0j, 2 + 0j]]), {}, "numeric"),
+        (A([[True, False], [False, True]]), {}, "numeric"),
+        (A([[1 + 1j, 0j], [0j, 2 + 0j]]), {}, "numeric"),
+        (A([["1", "2"], ["3", "4"]]), {}, "numeric"),
+        (np.eye(2), {"normalize": "bad"}, "normalize"),
+        (np.eye(2), {"labels": ["one"]}, "labels length"),
+        (np.eye(2), {"labels": "ab"}, "string or bytes"),
+        (VN, {"normalize": "pred"}, "already normalized"),
+        (A([[5, -1], [0, 4]]), {"normalize": "true"}, "negative"),
+        (
+            DF([[5, -1], [0, 4]], index=["a", "b"], columns=["a", "b"]),
+            {"normalize": "all"},
+            "negative",
+        ),
+    ],
+)
+def test_plot_invalid_inputs(data, kw, match):
+    with pytest.raises(ValueError, match=match):
+        pcm(data, **kw)

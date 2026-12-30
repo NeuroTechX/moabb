@@ -1,7 +1,8 @@
 from __future__ import annotations
 
 import logging
-from typing import Any, Literal, Sequence
+from collections.abc import Sequence
+from typing import Any, Literal
 
 import matplotlib.gridspec as gridspec
 import matplotlib.pyplot as plt
@@ -2029,14 +2030,24 @@ def dataset_bubble_plot(
     return ax
 
 
+def _is_real_numeric_dtype(dtype) -> bool:
+    """Return True for real integer/floating dtypes, rejecting bool/complex/object."""
+    return (
+        pd.api.types.is_numeric_dtype(dtype)
+        and not pd.api.types.is_bool_dtype(dtype)
+        and not pd.api.types.is_complex_dtype(dtype)
+    )
+
+
 def _is_predictions_dataframe(df: pd.DataFrame) -> bool:
     """Return True if *df* looks like ``trial_predictions`` output rather than a matrix."""
     if not {"truth", "prediction"}.issubset(df.columns):
         return False
     if (
-        df.shape == (2, 2)
+        df.shape[0] > 0
+        and df.shape[0] == df.shape[1]
         and list(df.index) == list(df.columns)
-        and all(pd.api.types.is_numeric_dtype(dt) for dt in df.dtypes)
+        and all(_is_real_numeric_dtype(dt) for dt in df.dtypes)
     ):
         return False
     return True
@@ -2053,6 +2064,8 @@ def _normalize_confusion_matrix(
             f"normalize must be one of None, 'true', 'pred', or 'all', got {normalize!r}"
         )
     arr = np.asarray(values, dtype=float)
+    if np.any(arr < 0):
+        raise ValueError("Cannot normalize a confusion matrix with negative values")
     if normalize == "true":
         denom = arr.sum(axis=1, keepdims=True)
     elif normalize == "pred":
@@ -2083,12 +2096,20 @@ def _coerce_confusion_matrix(
         if cm.shape[0] != cm.shape[1]:
             raise ValueError(f"Confusion matrix must be square, got shape {cm.shape}")
 
-        arr = cm.to_numpy()
-        if not np.issubdtype(arr.dtype, np.number) or np.issubdtype(arr.dtype, np.bool_):
-            try:
-                arr = arr.astype(float)
-            except (TypeError, ValueError) as exc:
-                raise ValueError("Confusion matrix must contain numeric values") from exc
+        existing_norm = cm.attrs.get("normalize")
+        if existing_norm is not None and normalize is not None:
+            raise ValueError(
+                f"Confusion matrix is already normalized ({existing_norm!r}); "
+                f"cannot normalize again with {normalize!r}"
+            )
+
+        if not all(_is_real_numeric_dtype(dt) for dt in cm.dtypes):
+            raise ValueError("Confusion matrix must contain numeric values")
+        if cm.isna().any().any():
+            raise ValueError("Confusion matrix must contain only finite values")
+
+        all_int = all(pd.api.types.is_integer_dtype(dt) for dt in cm.dtypes)
+        arr = cm.to_numpy(dtype=np.int64 if all_int else np.float64)
         if not np.isfinite(arr).all():
             raise ValueError("Confusion matrix must contain only finite values")
 
@@ -2100,10 +2121,14 @@ def _coerce_confusion_matrix(
                     f"labels length ({len(label_list)}) must match confusion matrix "
                     f"size ({cm_df.shape[0]})"
                 )
-            if set(label_list) == set(cm_df.index) and set(label_list) == set(
-                cm_df.columns
-            ):
-                cm_df = cm_df.loc[label_list, label_list]
+            can_reindex = (
+                cm_df.index.is_unique
+                and cm_df.columns.is_unique
+                and (cm_df.index.get_indexer(label_list) >= 0).all()
+                and (cm_df.columns.get_indexer(label_list) >= 0).all()
+            )
+            if can_reindex:
+                cm_df = cm_df.reindex(index=label_list, columns=label_list)
             else:
                 cm_df = pd.DataFrame(
                     cm_df.to_numpy(),
@@ -2116,6 +2141,9 @@ def _coerce_confusion_matrix(
         if normalize is not None:
             normed = _normalize_confusion_matrix(cm_df.to_numpy(), normalize)
             cm_df = pd.DataFrame(normed, index=cm_df.index, columns=cm_df.columns)
+            cm_df.attrs["normalize"] = normalize
+        elif existing_norm is not None:
+            cm_df.attrs["normalize"] = existing_norm
         return cm_df
 
     arr = np.asarray(cm)
@@ -2125,7 +2153,7 @@ def _coerce_confusion_matrix(
         raise ValueError("Confusion matrix must not be empty")
     if arr.shape[0] != arr.shape[1]:
         raise ValueError(f"Confusion matrix must be square, got shape {arr.shape}")
-    if not np.issubdtype(arr.dtype, np.number) or np.issubdtype(arr.dtype, np.bool_):
+    if not _is_real_numeric_dtype(arr.dtype):
         raise ValueError("Confusion matrix must contain numeric values")
     if not np.isfinite(arr).all():
         raise ValueError("Confusion matrix must contain only finite values")
@@ -2143,11 +2171,14 @@ def _coerce_confusion_matrix(
     if normalize is not None:
         arr = _normalize_confusion_matrix(arr, normalize)
 
-    return pd.DataFrame(
+    cm_df = pd.DataFrame(
         arr,
         index=pd.Index(label_list, name="True label"),
         columns=pd.Index(label_list, name="Predicted label"),
     )
+    if normalize is not None:
+        cm_df.attrs["normalize"] = normalize
+    return cm_df
 
 
 @moabb_style
@@ -2203,7 +2234,8 @@ def confusion_matrix_plot(
     """
     cm_df = _coerce_confusion_matrix(cm, labels=labels, normalize=normalize)
     values = cm_df.to_numpy()
-    is_float = normalize is not None or np.issubdtype(values.dtype, np.floating)
+    is_normalized = normalize is not None or cm_df.attrs.get("normalize") is not None
+    is_float = is_normalized or np.issubdtype(values.dtype, np.floating)
     resolved_fmt = fmt if fmt is not None else (".2f" if is_float else "d")
 
     created_fig = ax is None
@@ -2225,7 +2257,7 @@ def confusion_matrix_plot(
         "linecolor": "0.85",
         "annot_kws": {"size": FONT_SIZES["annotation"]},
     }
-    if normalize is not None:
+    if is_normalized:
         heatmap_kw["vmin"] = 0.0
         heatmap_kw["vmax"] = 1.0
     elif np.all(values >= 0):

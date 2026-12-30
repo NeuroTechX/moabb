@@ -755,10 +755,17 @@ _VALID_CM_NORMALIZE = (None, "true", "pred", "all")
 
 def _validate_cm_labels(labels: Sequence[Any]) -> list[Any]:
     """Validate and materialize explicit confusion-matrix class labels."""
+    if isinstance(labels, (str, bytes)):
+        raise ValueError(
+            "labels must be a sequence of class labels, not a string or bytes"
+        )
     label_list = list(labels)
     if not label_list:
         raise ValueError("labels must not be empty")
-    if len(pd.Index(label_list).unique()) != len(label_list):
+    label_index = pd.Index(label_list)
+    if label_index.isna().any():
+        raise ValueError("labels must not contain missing values")
+    if len(label_index.unique()) != len(label_list):
         raise ValueError("labels must not contain duplicates")
     return label_list
 
@@ -771,11 +778,14 @@ def _build_confusion_matrix_df(
 ) -> pd.DataFrame:
     """Compute a labeled confusion-matrix DataFrame via scikit-learn."""
     matrix = _sklearn_confusion_matrix(y_true, y_pred, labels=labels, normalize=normalize)
-    return pd.DataFrame(
+    df = pd.DataFrame(
         matrix,
         index=pd.Index(labels, name="True label"),
         columns=pd.Index(labels, name="Predicted label"),
     )
+    if normalize is not None:
+        df.attrs["normalize"] = normalize
+    return df
 
 
 def compute_confusion_matrix(
