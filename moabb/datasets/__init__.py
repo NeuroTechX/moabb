@@ -214,6 +214,7 @@ _LAZY_IMPORTS = {
     "Damm2026": ".damm2026",
     "Peters2026": ".peters2026",
     "Peterson2020": ".peterson2020",
+    "Sun2026": ".sun2026",
     "Brodu2012": ".brodu2012",
     "IMUMIA2026": ".imumia2026",
     "Leeuwis2021": ".leeuwis2021",

@@ -1866,6 +1866,20 @@
         "title": "The Nencki-Symfonia EEG/ERP dataset",
         "year": 2025
     },
+    "10.18112/openneuro.ds007221.v1.0.3": {
+        "authors": [
+            "Xinwei Sun",
+            "Kun Wang",
+            "Lincong Pan",
+            "Yupei Cao",
+            "Jiayang Zhang",
+            "Minpeng Xu",
+            "Dong Ming"
+        ],
+        "doi": "10.18112/openneuro.ds007221.v1.0.3",
+        "title": "Cross-Environment Multi-Paradigm Motor Imagery EEG Dataset",
+        "year": 2026
+    },
     "10.18112/openneuro.ds007327.v1.1.0": {
         "authors": [
             "Jiahui Han",
@@ -3448,6 +3462,6 @@
         "title": "Multi-channel EEG recording during motor imagery of different joints from the same limb (dataset)"
     },
     "_metadata": {
-        "total": 286
+        "total": 287
     }
 }
