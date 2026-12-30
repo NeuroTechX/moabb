@@ -771,6 +771,25 @@ observed scores without prespecifying which reference policy should win.</p>
 </span><span class="p">)</span><span class="w">
 </span><a class="sphx-glr-backref-module-pandas sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://pandas.pydata.org/pandas-docs/stable/reference/api/pandas.DataFrame.html#pandas.DataFrame" title="pandas.DataFrame"><span class="n">cross_results</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-moabb-evaluations-base sphx-glr-backref-type-py-method reference internal" href="../../generated/moabb.evaluations.base.BaseEvaluation.html#moabb.evaluations.base.BaseEvaluation.process" title="moabb.evaluations.base.BaseEvaluation.process"><span class="n">cross_session_eval</span><span class="o">.</span><span class="n">process</span></a><span class="p">(</span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="dict"><span class="n">pipelines</span></a><span class="p">)</span><span class="w">
 </span></pre></div></div>
+<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>[codecarbon WARNING @ 16:59:29] Multiple instances of codecarbon are allowed to run at the same time.
+2026-12-30 16:59:31,836 INFO MainThread moabb.evaluations.base Updated test-batch reference | BNCI2014-001 | 1 | 0train: Score 0.954
+2026-12-30 16:59:31,836 INFO MainThread moabb.evaluations.base Updated test-batch reference | BNCI2014-001 | 1 | 1test: Score 0.962
+2026-12-30 16:59:32,227 INFO MainThread moabb.evaluations.base Frozen training reference | BNCI2014-001 | 1 | 0train: Score 0.952
+2026-12-30 16:59:32,227 INFO MainThread moabb.evaluations.base Frozen training reference | BNCI2014-001 | 1 | 1test: Score 0.960
+2026-12-30 16:59:33,600 INFO MainThread moabb.evaluations.base Updated test-batch reference | BNCI2014-001 | 2 | 0train: Score 0.592
+2026-12-30 16:59:33,600 INFO MainThread moabb.evaluations.base Updated test-batch reference | BNCI2014-001 | 2 | 1test: Score 0.625
+2026-12-30 16:59:34,018 INFO MainThread moabb.evaluations.base Frozen training reference | BNCI2014-001 | 2 | 0train: Score 0.610
+2026-12-30 16:59:34,018 INFO MainThread moabb.evaluations.base Frozen training reference | BNCI2014-001 | 2 | 1test: Score 0.640
+2026-12-30 16:59:35,623 INFO MainThread moabb.evaluations.base Updated test-batch reference | BNCI2014-001 | 3 | 0train: Score 0.998
+2026-12-30 16:59:35,625 INFO MainThread moabb.evaluations.base Updated test-batch reference | BNCI2014-001 | 3 | 1test: Score 0.999
+2026-12-30 16:59:36,072 INFO MainThread moabb.evaluations.base Frozen training reference | BNCI2014-001 | 3 | 0train: Score 0.998
+2026-12-30 16:59:36,072 INFO MainThread moabb.evaluations.base Frozen training reference | BNCI2014-001 | 3 | 1test: Score 0.999
+2026-12-30 16:59:37,857 INFO MainThread moabb.evaluations.base Updated test-batch reference | BNCI2014-001 | 4 | 0train: Score 0.862
+2026-12-30 16:59:37,857 INFO MainThread moabb.evaluations.base Updated test-batch reference | BNCI2014-001 | 4 | 1test: Score 0.889
+2026-12-30 16:59:38,429 INFO MainThread moabb.evaluations.base Frozen training reference | BNCI2014-001 | 4 | 0train: Score 0.860
+2026-12-30 16:59:38,430 INFO MainThread moabb.evaluations.base Frozen training reference | BNCI2014-001 | 4 | 1test: Score 0.888
+</pre></div>
+</div>
 </section>
 <section id="within-session-evaluation">
 <h2>Within-session evaluation<a class="headerlink" href="#within-session-evaluation" title="Link to this heading">#</a></h2>
@@ -786,6 +805,24 @@ same two pipeline settings; it is not a no-shift control condition.</p>
 </span><span class="p">)</span><span class="w">
 </span><a class="sphx-glr-backref-module-pandas sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://pandas.pydata.org/pandas-docs/stable/reference/api/pandas.DataFrame.html#pandas.DataFrame" title="pandas.DataFrame"><span class="n">within_results</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-moabb-evaluations-base sphx-glr-backref-type-py-method reference internal" href="../../generated/moabb.evaluations.base.BaseEvaluation.html#moabb.evaluations.base.BaseEvaluation.process" title="moabb.evaluations.base.BaseEvaluation.process"><span class="n">within_session_eval</span><span class="o">.</span><span class="n">process</span></a><span class="p">(</span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="dict"><span class="n">pipelines</span></a><span class="p">)</span><span class="w">
 </span></pre></div></div>
+<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>2026-12-30 16:59:53,600 INFO MainThread moabb.evaluations.base Updated test-batch reference | BNCI2014-001 | 2 | 1test: Score 0.687
+2026-12-30 16:59:53,600 INFO MainThread moabb.evaluations.base Updated test-batch reference | BNCI2014-001 | 2 | 0train: Score 0.687
+2026-12-30 16:59:53,857 INFO MainThread moabb.evaluations.base Frozen training reference | BNCI2014-001 | 2 | 1test: Score 0.692
+2026-12-30 16:59:53,857 INFO MainThread moabb.evaluations.base Frozen training reference | BNCI2014-001 | 2 | 0train: Score 0.684
+2026-12-30 16:59:59,119 INFO MainThread moabb.evaluations.base Updated test-batch reference | BNCI2014-001 | 4 | 0train: Score 0.829
+2026-12-30 16:59:59,119 INFO MainThread moabb.evaluations.base Updated test-batch reference | BNCI2014-001 | 4 | 1test: Score 0.923
+2026-12-30 16:59:59,407 INFO MainThread moabb.evaluations.base Frozen training reference | BNCI2014-001 | 4 | 0train: Score 0.832
+2026-12-30 16:59:59,407 INFO MainThread moabb.evaluations.base Frozen training reference | BNCI2014-001 | 4 | 1test: Score 0.923
+2026-12-30 17:00:04,539 INFO MainThread moabb.evaluations.base Updated test-batch reference | BNCI2014-001 | 1 | 1test: Score 0.970
+2026-12-30 17:00:04,539 INFO MainThread moabb.evaluations.base Updated test-batch reference | BNCI2014-001 | 1 | 0train: Score 0.975
+2026-12-30 17:00:04,888 INFO MainThread moabb.evaluations.base Frozen training reference | BNCI2014-001 | 1 | 1test: Score 0.970
+2026-12-30 17:00:04,888 INFO MainThread moabb.evaluations.base Frozen training reference | BNCI2014-001 | 1 | 0train: Score 0.974
+2026-12-30 17:00:10,143 INFO MainThread moabb.evaluations.base Updated test-batch reference | BNCI2014-001 | 3 | 1test: Score 0.998
+2026-12-30 17:00:10,143 INFO MainThread moabb.evaluations.base Updated test-batch reference | BNCI2014-001 | 3 | 0train: Score 0.995
+2026-12-30 17:00:10,365 INFO MainThread moabb.evaluations.base Frozen training reference | BNCI2014-001 | 3 | 1test: Score 0.999
+2026-12-30 17:00:10,366 INFO MainThread moabb.evaluations.base Frozen training reference | BNCI2014-001 | 3 | 0train: Score 0.995
+</pre></div>
+</div>
 </section>
 <section id="observed-scores">
 <h2>Observed scores<a class="headerlink" href="#observed-scores" title="Link to this heading">#</a></h2>
@@ -871,7 +908,7 @@ applications. Neurocomputing, 112:172-178, 2013.
 doi:10.1016/j.neucom.2012.12.039.</p>
 </aside>
 </aside>
-<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 27.803 seconds)</p>
+<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 52.704 seconds)</p>
 <div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-auto-examples-advanced-examples-plot-geometry-aware-recentering-py">
 <div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
 <p><a class="reference download internal" download="" href="../../_downloads/7f07167c843809c3041d2e173d6046ca/plot_geometry_aware_recentering.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">plot_geometry_aware_recentering.ipynb</span></code></a></p>
