@@ -15,6 +15,7 @@ from moabb.evaluations import (
     CrossSubjectEvaluation,
     CrossSubjectMode,
     WithinSessionEvaluation,
+    WithinSubjectEvaluation,
 )
 from moabb.paradigms import FakeImageryParadigm, FilterBankMotorImagery
 
@@ -251,6 +252,16 @@ def test_extract_sensor_info_epochs_raw_info_and_invalid():
     no_m = extract_sensor_info(raw_no_m)
     assert no_m["ch_names"] == ("C3", "Cz", "C4")
     assert no_m["ch_pos"] is None
+
+    # Montage channel at exact origin [0, 0, 0] is treated as missing consistently.
+    zero_montage = mne.channels.make_dig_montage(
+        ch_pos={"C3": [-0.06, 0.02, 0.1], "Cz": [0.0, 0.0, 0.0], "C4": [0.06, 0.02, 0.1]},
+        coord_frame="head",
+    )
+    raw_zero = RawArray(np.zeros((3, 16)), info_no_m.copy(), verbose=False)
+    raw_zero.set_montage(zero_montage)
+    zero_info = extract_sensor_info(raw_zero)
+    assert tuple(zero_info["ch_pos"].keys()) == ("C3", "C4")
 
     with pytest.raises(TypeError, match="mne.Info"):
         extract_sensor_info(np.zeros((2, 3, 10)))
@@ -594,3 +605,412 @@ def test_sensor_info_with_return_epochs_filter_bank_grid_search_and_trialwise(tm
     with open(saved_pkls[0], "rb") as f:
         loaded = pickle.load(f)
     assert isinstance(loaded, _PredictOnlySensorClassifier)
+
+
+class _CrossRunInfoMismatchDataset(FakeDataset):
+    """FakeDataset whose runs differ in dev_head_t and/or bads (valid for arrays, not Epochs concat)."""
+
+    def __init__(self, mismatch="dev_head_t", **kwargs):
+        self.mismatch = mismatch
+        super().__init__(**kwargs)
+
+    def _get_single_subject_data(self, subject):
+        data = super()._get_single_subject_data(subject)
+        for sess_runs in data.values():
+            for idx, raw in enumerate(sess_runs.values()):
+                if self.mismatch in ("dev_head_t", "both"):
+                    trans = np.eye(4)
+                    trans[0, 3] = 0.01 * idx
+                    raw.info["dev_head_t"] = mne.Transform("meg", "head", trans)
+                if self.mismatch in ("bads", "both"):
+                    raw.info["bads"] = ["Cz"] if idx == 1 else []
+        return data
+
+
+@pytest.mark.parametrize(
+    "mismatch, channels", [("dev_head_t", None), ("bads", ["C3", "Cz", "C4"])]
+)
+def test_cross_run_dev_head_t_and_bads_mismatch_falls_back_cleanly(
+    mismatch, channels, tmp_path
+):
+    ds = _CrossRunInfoMismatchDataset(
+        mismatch=mismatch,
+        event_list=("left_hand", "right_hand"),
+        n_subjects=2,
+        n_sessions=1,
+        n_runs=2,
+        n_events=16,
+        duration=35,
+        channels=("C3", "Cz", "C4"),
+        seed=31,
+    )
+    _SENSOR_CAPTURE.clear()
+    with config_context(enable_metadata_routing=True):
+        tr = (
+            _RecordingSensorTransformer(
+                expected_ch_names=("C3", "Cz", "C4"), expect_montage=True, record=True
+            )
+            .set_fit_request(ch_names=True, ch_pos=True, info=True)
+            .set_transform_request(ch_names=True, ch_pos=True, info=True)
+        )
+    evaluation = WithinSessionEvaluation(
+        paradigm=FakeImageryParadigm(channels=channels),
+        datasets=[ds],
+        hdf5_path=str(tmp_path),
+        overwrite=True,
+        random_state=31,
+    )
+    results = evaluation.process({"mismatch_ok": make_pipeline(tr, LDA())})
+    assert len(results) == 2
+    assert results["score"].notna().all()
+    assert {phase for phase, *_ in _SENSOR_CAPTURE} == {"fit", "transform"}
+
+
+def test_heterogeneous_channels_raises_clear_sensor_routing_error(tmp_path):
+    from moabb.datasets.compound_dataset import CompoundDataset
+
+    ds_a = FakeDataset(
+        event_list=("left_hand", "right_hand"),
+        n_subjects=1,
+        n_sessions=1,
+        n_runs=1,
+        n_events=16,
+        duration=35,
+        channels=("C3", "Cz", "C4"),
+        seed=1,
+    )
+    ds_b = FakeDataset(
+        event_list=("left_hand", "right_hand"),
+        n_subjects=1,
+        n_sessions=1,
+        n_runs=1,
+        n_events=16,
+        duration=35,
+        channels=("Fz", "C3", "Cz", "C4"),
+        seed=2,
+    )
+    ds_b.code = "FakeDatasetB"
+    pool = CompoundDataset(
+        [(ds_a, 1, None, None), (ds_b, 1, None, None)],
+        code="HeterogeneousPool",
+        interval=ds_a.interval,
+    )
+    with config_context(enable_metadata_routing=True):
+        clf = _NamedChannelPowerClassifier(target_channel="C3").set_fit_request(
+            ch_names=True
+        )
+    evaluation = CrossSubjectEvaluation(
+        paradigm=FakeImageryParadigm(),
+        datasets=[pool],
+        hdf5_path=str(tmp_path),
+        overwrite=True,
+        random_state=1,
+    )
+    with pytest.raises(
+        ValueError, match="Sensor metadata routing requires a consistent channel set"
+    ):
+        evaluation.process({"het": clf})
+
+
+class _ScalingArrayParadigm(FakeImageryParadigm):
+    """Custom paradigm overriding _get_array_pipeline to scale arrays by a sentinel."""
+
+    def _get_array_pipeline(
+        self, return_epochs, return_raws, dataset, processing_pipeline
+    ):
+        from sklearn.preprocessing import FunctionTransformer
+
+        from moabb.datasets.preprocessing import FixedPipeline
+
+        base = super()._get_array_pipeline(
+            return_epochs, return_raws, dataset, processing_pipeline
+        )
+        if base is None:
+            return None
+        return FixedPipeline(
+            [*base.steps, ("sentinel_shift", FunctionTransformer(lambda arr: arr + 1e4))]
+        )
+
+
+class _MeanCheckerTransformer(TransformerMixin, BaseEstimator):
+    """Asserts the custom array pipeline shift reached the estimator alongside ch_names."""
+
+    def fit(self, X, y=None, ch_names=None):
+        assert ch_names == ("C3", "Cz", "C4")
+        assert np.mean(X) > 5e3
+        return self
+
+    def transform(self, X):
+        assert np.mean(X) > 5e3
+        return np.log(np.var(X, axis=-1) + 1e-12)
+
+
+def test_custom_paradigm_array_override_and_custom_process_pipeline_not_bypassed(
+    tmp_path,
+):
+    from sklearn.preprocessing import FunctionTransformer
+
+    from moabb.datasets.base import StepType
+    from moabb.datasets.preprocessing import FixedPipeline, ForkPipelines
+
+    ds = FakeDataset(
+        event_list=("left_hand", "right_hand"),
+        n_subjects=2,
+        n_sessions=1,
+        n_runs=1,
+        n_events=16,
+        duration=35,
+        channels=("C3", "Cz", "C4"),
+        seed=41,
+    )
+    with config_context(enable_metadata_routing=True):
+        pipe = make_pipeline(
+            _MeanCheckerTransformer().set_fit_request(ch_names=True), LDA()
+        )
+
+    # (a) Subclass overriding _get_array_pipeline must not be bypassed.
+    eval_sub = WithinSessionEvaluation(
+        paradigm=_ScalingArrayParadigm(),
+        datasets=[ds],
+        hdf5_path=str(tmp_path / "sub"),
+        overwrite=True,
+        random_state=41,
+    )
+    res_sub = eval_sub.process({"checked": pipe})
+    assert len(res_sub) == 2 and res_sub["score"].notna().all()
+
+    # (b) Custom process_pipeline passed directly to evaluate() must not be bypassed.
+    base_paradigm = FakeImageryParadigm()
+    base_pp = base_paradigm.make_process_pipelines(ds)[0]
+    arr_step_type, fork = base_pp.steps[-1]
+    assert arr_step_type is StepType.ARRAY
+    x_pipe = fork.transformers[0][1]
+    events_pipe = fork.transformers[1][1]
+    shifted_x_pipe = FixedPipeline(
+        [*x_pipe.steps, ("sentinel_shift", FunctionTransformer(lambda arr: arr + 1e4))]
+    )
+    custom_pp = FixedPipeline(
+        [
+            *base_pp.steps[:-1],
+            (
+                StepType.ARRAY,
+                ForkPipelines([("X", shifted_x_pipe), ("events", events_pipe)]),
+            ),
+        ]
+    )
+    eval_custom = CrossSubjectEvaluation(
+        paradigm=base_paradigm,
+        datasets=[ds],
+        hdf5_path=str(tmp_path / "custom"),
+        overwrite=True,
+        random_state=41,
+    )
+    res_custom = list(
+        eval_custom.evaluate(
+            ds, {"checked": pipe}, param_grid=None, process_pipeline=custom_pp
+        )
+    )
+    assert len(res_custom) == 2
+
+
+class _GridFlipClassifier(ClassifierMixin, BaseEstimator):
+    """Classifier whose sign is controlled by `flip` so GridSearchCV must pick +1."""
+
+    def __init__(self, target_channel="C3", flip=1.0):
+        self.target_channel = target_channel
+        self.flip = flip
+
+    def _feat(self, X, ch_names):
+        if ch_names is None:
+            raise AssertionError("ch_names missing")
+        idx = ch_names.index(self.target_channel)
+        return np.log(np.var(X[:, idx, :], axis=-1) + 1e-12)
+
+    def fit(self, X, y, ch_names=None, ch_pos=None, info=None):
+        assert ch_names is not None and len(ch_names) == X.shape[1]
+        assert ch_pos is not None and len(ch_pos) == X.shape[1]
+        assert info is not None and len(info["ch_names"]) == X.shape[1]
+        self.classes_ = np.unique(y)
+        feat = self._feat(X, ch_names)
+        self.means_ = np.array([feat[y == c].mean() for c in self.classes_])
+        return self
+
+    def decision_function(self, X, ch_names=None):
+        if ch_names is None:
+            raise AssertionError("decision_function did not receive ch_names")
+        feat = self._feat(X, ch_names)
+        midpoint = 0.5 * (self.means_[0] + self.means_[1])
+        direction = 1.0 if self.means_[1] >= self.means_[0] else -1.0
+        return self.flip * direction * (feat - midpoint)
+
+    def predict(self, X, ch_names=None):
+        return np.where(
+            self.decision_function(X, ch_names=ch_names) >= 0.0,
+            self.classes_[1],
+            self.classes_[0],
+        )
+
+
+class _StrictTransformSensorCheck(TransformerMixin, BaseEstimator):
+    """Passes X through unchanged while asserting full sensor metadata in fit & transform."""
+
+    def fit(self, X, y=None, ch_names=None, ch_pos=None, info=None):
+        assert ch_names is not None and len(ch_names) == X.shape[1]
+        assert ch_pos is not None and len(ch_pos) == X.shape[1]
+        assert info is not None and len(info["ch_names"]) == X.shape[1]
+        return self
+
+    def transform(self, X, ch_names=None):
+        assert ch_names is not None and len(ch_names) == X.shape[1]
+        return X
+
+    def fit_transform(self, X, y=None, ch_names=None, ch_pos=None, info=None):
+        return self.fit(X, y, ch_names=ch_names, ch_pos=ch_pos, info=info).transform(
+            X, ch_names=ch_names
+        )
+
+
+@pytest.mark.parametrize(
+    "n_events",
+    [
+        20,  # 5-fold CV -> 16 train trials == 16 channels (len(ch_names) == len(ch_pos))
+        45,  # 5-fold CV -> 36 train trials == len(mne.Info)
+    ],
+)
+def test_grid_search_inner_cv_predict_transform_and_matching_lengths(n_events, tmp_path):
+    import pickle
+    from pathlib import Path
+
+    from sklearn.model_selection import GridSearchCV
+    from sklearn.pipeline import Pipeline
+
+    channels_16 = (
+        "Fp1",
+        "Fp2",
+        "F7",
+        "F3",
+        "Fz",
+        "F4",
+        "F8",
+        "T7",
+        "C3",
+        "Cz",
+        "C4",
+        "T8",
+        "P7",
+        "P3",
+        "Pz",
+        "P4",
+    )
+    ds = _SignalOnChannelDataset(
+        target_channel="C3",
+        event_list=("left_hand", "right_hand"),
+        n_subjects=1,
+        n_sessions=1,
+        n_runs=1,
+        n_events=n_events,
+        duration=max(40, n_events * 3),
+        channels=channels_16,
+        seed=53,
+    )
+    with config_context(enable_metadata_routing=True):
+        tr = (
+            _StrictTransformSensorCheck()
+            .set_fit_request(ch_names=True, ch_pos=True, info=True)
+            .set_transform_request(ch_names=True)
+        )
+        clf = (
+            _GridFlipClassifier(target_channel="C3")
+            .set_fit_request(ch_names=True, ch_pos=True, info=True)
+            .set_predict_request(ch_names=True)
+            .set_decision_function_request(ch_names=True)
+        )
+    pipe = make_pipeline(tr, clf)
+
+    save_dir = tmp_path / f"gs_{n_events}"
+    evaluation = WithinSessionEvaluation(
+        paradigm=FakeImageryParadigm(),
+        datasets=[ds],
+        n_splits=5,
+        hdf5_path=str(save_dir),
+        save_model=True,
+        overwrite=True,
+        random_state=53,
+    )
+    results = evaluation.process(
+        {"gs": pipe}, param_grid={"gs": {"_gridflipclassifier__flip": [-1.0, 1.0]}}
+    )
+    assert len(results) == 1
+    # Must select flip=+1.0 (not flip=-1.0 or NaN inner CV).
+    assert results["score"].iloc[0] > 0.95
+
+    saved_pkls = list(Path(save_dir).rglob("fitted_model_*.pkl"))
+    assert saved_pkls
+    with open(saved_pkls[0], "rb") as f:
+        loaded = pickle.load(f)
+    assert isinstance(loaded, GridSearchCV)
+    assert isinstance(loaded.best_estimator_, Pipeline)
+    assert loaded.best_params_ == {"_gridflipclassifier__flip": 1.0}
+    assert np.all(np.isfinite(loaded.cv_results_["mean_test_score"]))
+
+
+@pytest.mark.parametrize(
+    "eval_cls",
+    [
+        WithinSessionEvaluation,
+        CrossSessionEvaluation,
+        CrossSubjectEvaluation,
+        WithinSubjectEvaluation,
+    ],
+)
+def test_direct_evaluate_routes_sensor_metadata_on_all_evaluations(eval_cls, tmp_path):
+    ds = _SignalOnChannelDataset(
+        target_channel="C3",
+        event_list=("left_hand", "right_hand"),
+        n_subjects=2,
+        n_sessions=2,
+        n_runs=1,
+        n_events=20,
+        duration=45,
+        channels=("C3", "Cz", "C4"),
+        seed=61,
+    )
+    paradigm = FakeImageryParadigm(channels=["C4", "C3"])
+    pp = paradigm.make_process_pipelines(ds)[0]
+
+    _SENSOR_CAPTURE.clear()
+    with config_context(enable_metadata_routing=True):
+        tr = (
+            _RecordingSensorTransformer(
+                expected_ch_names=("C4", "C3"), expect_montage=True, record=True
+            )
+            .set_fit_request(ch_names=True, ch_pos=True, info=True)
+            .set_transform_request(ch_names=True, ch_pos=True, info=True)
+        )
+        clf = (
+            _GridFlipClassifier(target_channel="C3")
+            .set_fit_request(ch_names=True, ch_pos=True, info=True)
+            .set_predict_request(ch_names=True)
+            .set_decision_function_request(ch_names=True)
+        )
+    pipe = make_pipeline(tr, LDA())
+
+    evaluation = eval_cls(
+        paradigm=paradigm,
+        datasets=[ds],
+        hdf5_path=str(tmp_path),
+        overwrite=True,
+        random_state=61,
+    )
+    rows = list(
+        evaluation.evaluate(
+            ds,
+            {"sensor": pipe, "sensor_gs": clf},
+            param_grid={"sensor_gs": {"flip": [-1.0, 1.0]}},
+            process_pipeline=pp,
+        )
+    )
+    assert rows
+    gs_rows = [r for r in rows if r["pipeline"] == "sensor_gs"]
+    assert gs_rows and all(r["score"] > 0.95 for r in gs_rows)
+    assert {phase for phase, *_ in _SENSOR_CAPTURE} == {"fit", "transform"}

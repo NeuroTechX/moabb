@@ -25,7 +25,7 @@ from sklearn.preprocessing import LabelEncoder
 from sklearn.utils.metadata_routing import get_routing_for_object
 
 from moabb.analysis import Results
-from moabb.analysis.results import _RESULT_HOOKS, _EvaluationPipelines
+from moabb.analysis.results import _RESULT_HOOKS, _EvaluationPipelines, get_string_rep
 from moabb.datasets.base import (  # noqa: F401 - CacheConfig used in type hints
     BaseDataset,
     CacheConfig,
@@ -49,14 +49,17 @@ from moabb.evaluations.utils import (
     _pipeline_predict_sensor_requests,
     _pipeline_requests_sensor_info,
     _pipeline_requires_epochs,
-    _RoutedPredictEstimator,
+    _prefix_param_grid,
     _save_model_cv,
     _score_and_update,
+    _SensorMetadataWrapper,
+    _unwrap_sensor_search,
     _update_result_with_scores,
+    _wrap_scoring_estimator,
     check_search_available,
     extract_sensor_info,
 )
-from moabb.paradigms.base import BaseParadigm
+from moabb.paradigms.base import BaseParadigm, BaseProcessing
 from moabb.utils import verbose
 
 
@@ -394,14 +397,25 @@ def _evaluate_fold(
         y_train = y[train_idx]
         y_test = y[test_idx]
 
+    sensor_info = config.get("sensor_info")
+
     cloned_pipe = clone(pipeline)
     inner_groups = None
+    wrapped_sensor_search = False
     if param_grid is not None and pipeline_name in param_grid:
         inner_cv = _resolve_inner_cv(config.get("inner_cv"), random_state)
+        search_pipe = cloned_pipe
+        search_param_grid = param_grid
+        if sensor_info is not None and _pipeline_requests_sensor_info(cloned_pipe):
+            search_pipe = _SensorMetadataWrapper(cloned_pipe, sensor_info)
+            search_param_grid = {
+                pipeline_name: _prefix_param_grid(param_grid[pipeline_name])
+            }
+            wrapped_sensor_search = True
         cvclf, is_search = _grid_search_static(
-            param_grid=param_grid,
+            param_grid=search_param_grid,
             name=pipeline_name,
-            grid_clf=cloned_pipe,
+            grid_clf=search_pipe,
             inner_cv=inner_cv,
             scoring=scoring,
             n_jobs=config["n_jobs_grid"],
@@ -437,17 +451,17 @@ def _evaluate_fold(
         if calibration_labeled:
             y_calib = y[calib_idx] if mne_labels else le.transform(y[calib_idx])
 
-    sensor_info = config.get("sensor_info")
-
     # Any metadata column (``device``, ``dataset``, ``subject``...) of the
     # training trials — as well as sensor metadata (``ch_names``, ``ch_pos``,
     # ``info``) — can be requested as fit metadata, e.g.
     # ``step.set_fit_request(device=True)`` or
     # ``step.set_fit_request(ch_names=True)``; only requested keys are passed.
+    # When ``wrapped_sensor_search`` is True, sensor metadata is bound inside
+    # ``_SensorMetadataWrapper`` so GridSearchCV never slices or indexes it.
     requested = config.get("requested_fit_params")
     if requested is None or is_search:
         candidate_keys = set(metadata.columns)
-        if sensor_info is not None:
+        if sensor_info is not None and not wrapped_sensor_search:
             candidate_keys.update(SENSOR_METADATA_KEYS.intersection(sensor_info))
         if split_metadata is not None and "calibration_size" in split_metadata:
             candidate_keys.add("subjects")
@@ -464,7 +478,7 @@ def _evaluate_fold(
         for col in metadata.columns:
             if col in requested:
                 fit_params[col] = metadata[col].to_numpy()[train_idx]
-        if sensor_info is not None:
+        if sensor_info is not None and not wrapped_sensor_search:
             for key in SENSOR_METADATA_KEYS:
                 if key in requested and key in sensor_info:
                     fit_params[key] = _copy_sensor_value(key, sensor_info[key])
@@ -529,6 +543,8 @@ def _evaluate_fold(
         emissions_data = tracker.stop_task()
         emissions = emissions_data.emissions if emissions_data else math.nan
     if not fit_failed:
+        if wrapped_sensor_search:
+            _unwrap_sensor_search(cvclf, cloned_pipe)
         _ensure_fitted(cvclf)
 
     if tracker is not None:
@@ -560,14 +576,9 @@ def _evaluate_fold(
 
     scoring_clf = cvclf
     if not fit_failed and sensor_info is not None:
-        target_clf = getattr(cvclf, "best_estimator_", cvclf)
-        requested_predict = config.get("requested_predict_params")
-        if requested_predict is None:
-            requested_predict = _pipeline_predict_sensor_requests(target_clf)
-        if requested_predict:
-            scoring_clf = _RoutedPredictEstimator(
-                target_clf, requested_predict, sensor_info
-            )
+        scoring_clf = _wrap_scoring_estimator(
+            cvclf, sensor_info, requested_predict=config.get("requested_predict_params")
+        )
 
     scorer = None if trialwise else _create_scorer(scoring_clf, scoring)
 
@@ -776,8 +787,11 @@ class BaseEvaluation(ABC):
     etc.) for any of ``ch_names`` (ordered ``tuple[str, ...]`` matching the
     channel axis of ``X``), ``ch_pos`` (``dict[str, np.ndarray]`` of 3D head
     coordinates or ``None`` when no montage is available), and ``info``
-    (:class:`mne.Info`). Pipelines that do not request these keys incur no
-    overhead.
+    (:class:`mne.Info`). Custom ``TransformerMixin`` steps that use
+    ``set_transform_request(...)`` inside a :class:`~sklearn.pipeline.Pipeline`
+    should also implement ``fit_transform(self, X, y=None, ...)`` so
+    scikit-learn forwards metadata during ``fit_transform``. Pipelines that do
+    not request these keys incur no overhead.
 
     .. versionadded:: 1.1.0
        n_splits, save_model, cache_config parameters.
@@ -1051,20 +1065,32 @@ class BaseEvaluation(ABC):
             kwargs["n_jobs"] = self.n_jobs_data
         return self.paradigm.get_data(**kwargs)
 
-    def _probe_sensor_info(self, dataset, subjects):
-        """Extract post-paradigm sensor info from the first available recording."""
+    def _probe_sensor_info(self, dataset, subjects, verify_all=False):
+        """Extract post-paradigm sensor info from recordings of ``dataset``."""
         probe_pipeline = self.paradigm.make_process_pipelines(
             dataset, return_epochs=True, return_raws=False
         )[0]
         probe_subjects = subjects if subjects else dataset.subject_list
+        first_info = None
         for subject in probe_subjects:
             data = dataset.get_data(subjects=[subject], process_pipeline=probe_pipeline)
             for sessions in data.values():
                 for runs in sessions.values():
                     for epochs in runs.values():
-                        if epochs is not None:
-                            return extract_sensor_info(epochs)
-        return None
+                        if epochs is None:
+                            continue
+                        extracted = extract_sensor_info(epochs)
+                        if first_info is None:
+                            first_info = extracted
+                            if not verify_all:
+                                return first_info
+                        elif extracted["ch_names"] != first_info["ch_names"]:
+                            raise ValueError(
+                                "Sensor metadata routing requires a consistent channel "
+                                "set across recordings; specify `channels` on the "
+                                "paradigm to harmonize recordings."
+                            )
+        return first_info
 
     def _load_data_with_sensor_info(
         self, dataset, run_pipes, process_pipeline, postprocess_pipeline, subjects=None
@@ -1088,17 +1114,32 @@ class BaseEvaluation(ABC):
         )
         effective_return_epochs = True if requires_epochs else self.return_epochs
         resolved_cache = CacheConfig.make(self.cache_config)
+        filters = getattr(self.paradigm, "filters", None)
         can_single_pass_epochs = (
             not effective_return_epochs
             and not self.return_raws
-            and len(self.paradigm.filters) == 1
             and postprocess_pipeline is None
+            and filters is not None
+            and len(filters) == 1
+            and type(self.paradigm).make_process_pipelines
+            is BaseProcessing.make_process_pipelines
+            and type(self.paradigm)._get_array_pipeline
+            is BaseProcessing._get_array_pipeline
+            and type(self.paradigm).get_data is BaseProcessing.get_data
             and not (
                 resolved_cache.use
                 or resolved_cache.save_array
                 or resolved_cache.overwrite_array
             )
         )
+        if can_single_pass_epochs and process_pipeline is not None:
+            default_pipelines = self.paradigm.make_process_pipelines(
+                dataset, return_epochs=False, return_raws=False, postprocess_pipeline=None
+            )
+            can_single_pass_epochs = len(default_pipelines) == 1 and get_string_rep(
+                process_pipeline
+            ) == get_string_rep(default_pipelines[0])
+        single_pass_channel_mismatch = False
         if can_single_pass_epochs:
             kwargs = {
                 "dataset": dataset,
@@ -1112,16 +1153,23 @@ class BaseEvaluation(ABC):
                 kwargs["subjects"] = subjects
             if self.n_jobs_data != 1:
                 kwargs["n_jobs"] = self.n_jobs_data
-            epochs, y, metadata = self.paradigm.get_data(**kwargs)
-            sensor_info = extract_sensor_info(epochs)
-            X = epochs.get_data(copy=True)
-            unit_factor = dataset.unit_factor
-            if unit_factor != 1:
-                if np.can_cast(type(unit_factor), X.dtype, casting="same_kind"):
-                    X *= unit_factor
-                else:
-                    X = X * unit_factor
-            return X, y, metadata, sensor_info
+            try:
+                epochs, y, metadata = self.paradigm.get_data(**kwargs)
+            except ValueError as err:
+                # Cross-run MNE Info differences (e.g., dev_head_t, bads) or
+                # heterogeneous recordings prevent concatenating Epochs; fall
+                # back to the array path and validate channel consistency there.
+                single_pass_channel_mismatch = "different channels" in str(err)
+            else:
+                sensor_info = extract_sensor_info(epochs)
+                X = epochs.get_data(copy=True)
+                unit_factor = dataset.unit_factor
+                if unit_factor != 1:
+                    if np.can_cast(type(unit_factor), X.dtype, casting="same_kind"):
+                        X *= unit_factor
+                    else:
+                        X = X * unit_factor
+                return X, y, metadata, sensor_info
 
         X, y, metadata = self._load_data(
             dataset, run_pipes, process_pipeline, postprocess_pipeline, subjects=subjects
@@ -1142,7 +1190,9 @@ class BaseEvaluation(ABC):
                     "across recordings; specify `channels` on the paradigm to "
                     "harmonize recordings."
                 )
-            sensor_info = self._probe_sensor_info(dataset, subjects)
+            sensor_info = self._probe_sensor_info(
+                dataset, subjects, verify_all=single_pass_channel_mismatch
+            )
         return X, y, metadata, sensor_info
 
     @staticmethod
@@ -1195,7 +1245,9 @@ class BaseEvaluation(ABC):
             res["score"] = self.error_score
             return res
 
-    def _fit_cv(self, model, X_train, y_train, tracker=None, groups=None):
+    def _fit_cv(
+        self, model, X_train, y_train, tracker=None, groups=None, fit_params=None
+    ):
         """Fit a model for a CV fold with optional CodeCarbon tracking."""
         task_name = None
         emissions = math.nan
@@ -1203,7 +1255,13 @@ class BaseEvaluation(ABC):
             task_name = str(uuid4())
             tracker.start_task(task_name)
         t_start = perf_counter()
-        if groups is not None:
+        if fit_params:
+            fit_kwargs = dict(fit_params)
+            if groups is not None:
+                fit_kwargs["groups"] = groups
+            with config_context(enable_metadata_routing=True):
+                model.fit(X_train, y_train, **fit_kwargs)
+        elif groups is not None:
             model.fit(X_train, y_train, groups=groups)
         else:
             model.fit(X_train, y_train)

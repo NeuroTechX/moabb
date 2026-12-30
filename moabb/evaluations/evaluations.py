@@ -35,9 +35,15 @@ if TYPE_CHECKING:
 
 from moabb.evaluations.utils import (
     _average_scores,
+    _build_sensor_fit_params,
     _carbonfootprint,
     _create_scorer,
+    _pipeline_requests_sensor_info,
+    _prefix_param_grid,
+    _SensorMetadataWrapper,
+    _unwrap_sensor_search,
     _update_result_with_scores,
+    _wrap_scoring_estimator,
 )
 
 
@@ -138,7 +144,7 @@ class WithinSessionEvaluation(BaseEvaluation):
             if len(run_pipes) == 0:
                 continue
 
-            X, y, metadata = self._load_data(
+            X, y, metadata, sensor_info = self._load_data_with_sensor_info(
                 dataset,
                 run_pipes,
                 process_pipeline,
@@ -155,12 +161,29 @@ class WithinSessionEvaluation(BaseEvaluation):
                 for name, clf in run_pipes.items():
                     inner_cv = _resolve_inner_cv(self.inner_cv, self.random_state)
 
+                    pipe_sensor_info = (
+                        sensor_info
+                        if sensor_info is not None and _pipeline_requests_sensor_info(clf)
+                        else None
+                    )
+
                     # Implement Grid Search
-                    grid_clf = clone(clf)
+                    base_clf = clone(clf)
+                    search_clf = base_clf
+                    search_grid = param_grid
+                    wrapped_sensor_search = False
+                    if (
+                        pipe_sensor_info is not None
+                        and param_grid is not None
+                        and name in param_grid
+                    ):
+                        search_clf = _SensorMetadataWrapper(base_clf, pipe_sensor_info)
+                        search_grid = {name: _prefix_param_grid(param_grid[name])}
+                        wrapped_sensor_search = True
                     grid_clf = self._grid_search(
-                        param_grid=param_grid,
+                        param_grid=search_grid,
                         name=name,
-                        grid_clf=grid_clf,
+                        grid_clf=search_clf,
                         inner_cv=inner_cv,
                     )
 
@@ -196,6 +219,11 @@ class WithinSessionEvaluation(BaseEvaluation):
                             if self.search
                             else None
                         )
+                        fit_params = (
+                            None
+                            if pipe_sensor_info is None or wrapped_sensor_search
+                            else _build_sensor_fit_params(cvclf, pipe_sensor_info)
+                        )
 
                         duration, emissions, task_name = self._fit_cv(
                             cvclf,
@@ -203,8 +231,10 @@ class WithinSessionEvaluation(BaseEvaluation):
                             y_[train],
                             tracker if _carbonfootprint else None,
                             groups=inner_groups,
+                            fit_params=fit_params,
                         )
-                        durations.append(duration)
+                        if wrapped_sensor_search:
+                            _unwrap_sensor_search(cvclf, clone(base_clf))
                         self._maybe_save_model_cv(
                             cvclf,
                             dataset,
@@ -213,6 +243,13 @@ class WithinSessionEvaluation(BaseEvaluation):
                             name,
                             cv_ind,
                             eval_type="WithinSession",
+                        )
+                        durations.append(duration)
+                        scoring_clf = _wrap_scoring_estimator(cvclf, pipe_sensor_info)
+                        fold_scorer = (
+                            scorer
+                            if scoring_clf is cvclf
+                            else _create_scorer(scoring_clf, self.paradigm.scoring)
                         )
                         if per_split:
                             res = self._build_scored_result(
@@ -223,8 +260,8 @@ class WithinSessionEvaluation(BaseEvaluation):
                                 len(train),
                                 nchan,
                                 duration,
-                                scorer,
-                                cvclf,
+                                fold_scorer,
+                                scoring_clf,
                                 X_[test],
                                 y_[test],
                             )
@@ -232,7 +269,7 @@ class WithinSessionEvaluation(BaseEvaluation):
                                 self._attach_emissions(res, emissions, task_name)
                             yield res
                         else:
-                            score = scorer(cvclf, X_[test], y_[test])
+                            score = fold_scorer(scoring_clf, X_[test], y_[test])
                             acc.append(score)
                             test_sizes.append(len(test))
 
@@ -373,7 +410,7 @@ class CrossSessionEvaluation(BaseEvaluation):
                 log.info(f"Subject {subject} already processed")
                 continue
 
-            X, y, metadata = self._load_data(
+            X, y, metadata, sensor_info = self._load_data_with_sensor_info(
                 dataset,
                 run_pipes,
                 process_pipeline,
@@ -390,10 +427,30 @@ class CrossSessionEvaluation(BaseEvaluation):
                 self.cv = self._create_splitter()
                 inner_cv = _resolve_inner_cv(self.inner_cv, self.random_state)
 
+                pipe_sensor_info = (
+                    sensor_info
+                    if sensor_info is not None and _pipeline_requests_sensor_info(clf)
+                    else None
+                )
+
                 # Implement Grid Search
-                grid_clf = clone(clf)
+                base_clf = clone(clf)
+                search_clf = base_clf
+                search_grid = param_grid
+                wrapped_sensor_search = False
+                if (
+                    pipe_sensor_info is not None
+                    and param_grid is not None
+                    and name in param_grid
+                ):
+                    search_clf = _SensorMetadataWrapper(base_clf, pipe_sensor_info)
+                    search_grid = {name: _prefix_param_grid(param_grid[name])}
+                    wrapped_sensor_search = True
                 grid_clf = self._grid_search(
-                    param_grid=param_grid, name=name, grid_clf=grid_clf, inner_cv=inner_cv
+                    param_grid=search_grid,
+                    name=name,
+                    grid_clf=search_clf,
+                    inner_cv=inner_cv,
                 )
 
                 if _carbonfootprint:
@@ -413,6 +470,11 @@ class CrossSessionEvaluation(BaseEvaluation):
                         if self.search
                         else None
                     )
+                    fit_params = (
+                        None
+                        if pipe_sensor_info is None or wrapped_sensor_search
+                        else _build_sensor_fit_params(cvclf, pipe_sensor_info)
+                    )
 
                     duration, emissions, task_name = self._fit_cv(
                         cvclf,
@@ -420,7 +482,10 @@ class CrossSessionEvaluation(BaseEvaluation):
                         y[train],
                         tracker if _carbonfootprint else None,
                         groups=inner_groups,
+                        fit_params=fit_params,
                     )
+                    if wrapped_sensor_search:
+                        _unwrap_sensor_search(cvclf, clone(base_clf))
                     self._maybe_save_model_cv(
                         cvclf,
                         dataset,
@@ -429,6 +494,13 @@ class CrossSessionEvaluation(BaseEvaluation):
                         name,
                         cv_ind,
                         eval_type="CrossSession",
+                    )
+
+                    scoring_clf = _wrap_scoring_estimator(cvclf, pipe_sensor_info)
+                    fold_scorer = (
+                        scorer
+                        if scoring_clf is cvclf
+                        else _create_scorer(scoring_clf, self.paradigm.scoring)
                     )
 
                     test_sessions = groups[test]
@@ -442,8 +514,8 @@ class CrossSessionEvaluation(BaseEvaluation):
                             len(train),
                             nchan,
                             duration,
-                            scorer,
-                            cvclf,
+                            fold_scorer,
+                            scoring_clf,
                             X[session_test],
                             y[session_test],
                         )
