@@ -510,3 +510,32 @@ def test_kalunga_independent_runs(monkeypatch, provider):
         assert any("subject07_run3_raw.fif" in u for u in seen_urls)
     assert ds.code == "Kalunga-clean2016"
     assert ds._nemar_dataset_code == "Kalunga2016"
+
+
+@pytest.mark.parametrize("provider", ["auto", "nemar"])
+def test_kalunga_rejects_uncorrected_nemar_release(monkeypatch, provider):
+    """NEMAR v1.x repeats subject 3's run as subject 7's, at 1000x amplitude."""
+    from moabb.datasets import base, ssvep_exo
+
+    def nemar_dl_without_v2(*args, tag=None, **kwargs):
+        assert tag == "v2.0.0", "an unpinned download serves the uncorrected v1.0.3"
+        raise dl.NemarDownloadError("v2.0.0 does not exist")
+
+    monkeypatch.setenv("MOABB_DOWNLOAD_PROVIDER", provider)
+    monkeypatch.setattr(base, "nemar_dl", nemar_dl_without_v2)
+    monkeypatch.setattr(ssvep_exo.dl, "data_dl", lambda url, *a, **k: url)
+    monkeypatch.setattr(
+        ssvep_exo,
+        "Raw",
+        lambda *a, **k: mne.io.RawArray(
+            np.zeros((1, 256)), mne.create_info(1, 256, "eeg"), verbose=False
+        ),
+    )
+    ds = ssvep_exo.Kalunga2016()
+    if provider == "nemar":
+        with pytest.raises(dl.NemarDownloadError):
+            ds.get_data([7], cache_config={"use": False})
+    else:
+        with pytest.warns(RuntimeWarning, match="falling back"):
+            data = ds.get_data([7], cache_config={"use": False})
+        assert list(data[7]["0"]) == ["1", "2"]
