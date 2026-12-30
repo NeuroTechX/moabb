@@ -33,6 +33,7 @@ logger = logging.getLogger(__name__)
 _dataset_list = []
 _dataset_dict = {}
 _dataset_meta = {}
+_GENERIC_DATASETS = frozenset({"LocalBIDSDataset", "OsfDataset"})
 
 
 def _init_dataset():
@@ -44,7 +45,7 @@ def _init_dataset():
     globals()["dataset_dict"] = _dataset_dict
 
     for ds in inspect.getmembers(db, inspect.isclass):
-        if issubclass(ds[1], BaseDataset):
+        if issubclass(ds[1], BaseDataset) and ds[0] not in _GENERIC_DATASETS:
             _dataset_list.append(ds[1])
 
     deprecated_names = set(list(zip(*aliases_list))[0]) if aliases_list else set()

@@ -149,6 +149,7 @@ _LAZY_IMPORTS = {
     "Nguyen2017_SL": ".nguyen2017",
     "Nguyen2017_V": ".nguyen2017",
     "Cattan2019_PHMD": ".phmd_ml",
+    "OsfDataset": ".osf_bids",
     "PhysionetMI": ".physionet_mi",
     "Pressel2016": ".pressel2016",
     "RomaniBF2025ERP": ".romani_bf2025_erp",
