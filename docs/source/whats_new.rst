@@ -75,6 +75,7 @@ Bugs
 - Clarify why the :ref:`Euclidean Alignment example <sphx_glr_auto_examples_advanced_examples_plot_euclidean_alignment.py>` fits one whitener per subject and how this differs from fitting a single whitener on pooled training trials (:gh:`1469`).
 - Fix :class:`moabb.pipelines.csp.TRCSP` returning one filter too few for odd ``nfilter``, including no features for ``nfilter=1``. The extra filter comes from the class with the larger next eigenvalue. Rerun cached results for odd filter counts with ``overwrite=True`` (:gh:`1468`).
 - Clarify how to score the BEETL final phase without dropping the training trials for the merged class in :class:`moabb.datasets.Beetl2021_A` and :class:`moabb.datasets.Beetl2021_B` (:gh:`1489`).
+- Fix :class:`moabb.pipelines.classification.SSVEP_eCCA` applying the spatial filter of the class templates to the wrong scale: it was computed on standardized channels but applied to the raw ones, so it was not the CCA filter when channels differ in amplitude. Scores change: delete cached eCCA results and re-run (:gh:`1486` by `Egbertjing`_).
 
 Code health
 ~~~~~~~~~~~
