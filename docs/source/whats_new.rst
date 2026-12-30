@@ -23,6 +23,7 @@ Version 1.9  (Source - GitHub)
 Enhancements
 ~~~~~~~~~~~~
 - Add 12 verified published and arXiv paper DOIs to dataset metadata (``BI2012``, ``BI2013a``, ``Cattan2019_VR``, ``Batista2022``, ``Daly2020``, ``Damm2026``, ``Farabbi2020``, ``Han2026``, ``Kodera2023``, ``Leelakittisin2025``, ``PardoGarcia2026``, ``Peters2026``) from the NEMAR/MOABB paper audit (by `Bruno Aristimunha`_).
+- Add :class:`~moabb.datasets.Bondi2025` for three-class motor imagery during simultaneous EEG-fMRI. Each 3 s imagery trial contributes one event at its first pacing marker. The loader preserves the three runs per participant and excludes motor execution from the class labels (:gh:`1462`).
 - Add :class:`~moabb.pipelines.classification.SSVEP_MsetCCA_R` to learn multiset SSVEP templates using stimulus harmonics.
 - Measure first commands and unwanted selections during :ref:`continuous SSVEP replay <sphx_glr_auto_examples_advanced_examples_noplot_continuous_ssvep.py>`.
 - Collect held-out labels or scores with trial metadata using :func:`moabb.evaluations.trial_predictions`.

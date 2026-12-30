@@ -245,6 +245,18 @@
         "title": "Burst c-VEP Based BCI: Optimizing stimulus design for enhanced classification with minimal calibration data and improved user experience",
         "year": 2023
     },
+    "10.1016/j.neuroimage.2025.121311": {
+        "authors": [
+            "Elena Bondi",
+            "Yidan Ding",
+            "Yisha Zhang",
+            "Eleonora Maggioni",
+            "Bin He"
+        ],
+        "doi": "10.1016/j.neuroimage.2025.121311",
+        "title": "Investigating the neurovascular coupling across multiple motor execution and imagery conditions: a whole-brain EEG-informed fMRI analysis",
+        "year": 2025
+    },
     "10.1023/A:1023437823106": {
         "authors": [
             "Dennis J. McFarland",
@@ -1493,6 +1505,16 @@
         "doi": "10.1177/15500594261471204",
         "title": "Mu and Beta Oscillatory Changes During a Motor Task Following Rehabilitation in Chronic MCA Stroke: Insights from EEG",
         "year": 2026
+    },
+    "10.1184/R1/29264621.v1": {
+        "authors": [
+            "Elena Bondi",
+            "Yidan Ding",
+            "Bin He"
+        ],
+        "doi": "10.1184/R1/29264621.v1",
+        "title": "EEG-fMRI Dataset for A Whole-Brain EEG-Informed fMRI Analysis Across Multiple Motor Conditions",
+        "year": 2025
     },
     "10.1184/R1/32293995.v1": {
         "authors": [
@@ -3462,6 +3484,6 @@
         "title": "Multi-channel EEG recording during motor imagery of different joints from the same limb (dataset)"
     },
     "_metadata": {
-        "total": 287
+        "total": 289
     }
 }
