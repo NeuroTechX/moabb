@@ -583,6 +583,7 @@
 <li class="toctree-l1"><a class="reference internal" href="moabb.datasets.BNCI2022_001.html">moabb.datasets.BNCI2022_001</a></li>
 <li class="toctree-l1"><a class="reference internal" href="moabb.datasets.BNCI2025_001.html">moabb.datasets.BNCI2025_001</a></li>
 <li class="toctree-l1"><a class="reference internal" href="moabb.datasets.BNCI2025_002.html">moabb.datasets.BNCI2025_002</a></li>
+<li class="toctree-l1"><a class="reference internal" href="moabb.datasets.Bondi2025.html">moabb.datasets.Bondi2025</a></li>
 <li class="toctree-l1"><a class="reference internal" href="moabb.datasets.Cho2017.html">moabb.datasets.Cho2017</a></li>
 <li class="toctree-l1"><a class="reference internal" href="moabb.datasets.Kaneshiro2015.html">moabb.datasets.Kaneshiro2015</a></li>
 <li class="toctree-l1"><a class="reference internal" href="moabb.datasets.Dreyer2023.html">moabb.datasets.Dreyer2023</a></li>
@@ -901,6 +902,7 @@
 <li class="toctree-l1"><a class="reference internal" href="moabb.analysis.plotting.summary_plot.html">moabb.analysis.plotting.summary_plot</a></li>
 <li class="toctree-l1"><a class="reference internal" href="moabb.analysis.plotting.meta_analysis_plot.html">moabb.analysis.plotting.meta_analysis_plot</a></li>
 <li class="toctree-l1"><a class="reference internal" href="moabb.analysis.plotting.dataset_bubble_plot.html">moabb.analysis.plotting.dataset_bubble_plot</a></li>
+<li class="toctree-l1"><a class="reference internal" href="moabb.analysis.plotting.confusion_matrix_plot.html">moabb.analysis.plotting.confusion_matrix_plot</a></li>
 </ul>
 <ul class="current nav bd-sidenav">
 <li class="toctree-l1"><a class="reference internal" href="moabb.analysis.meta_analysis.find_significant_differences.html">moabb.analysis.meta_analysis.find_significant_differences</a></li>
@@ -909,6 +911,7 @@
 <li class="toctree-l1"><a class="reference internal" href="moabb.analysis.meta_analysis.combine_effects.html">moabb.analysis.meta_analysis.combine_effects</a></li>
 <li class="toctree-l1 current active"><a aria-current="page" class="current reference internal" href="#">moabb.analysis.meta_analysis.combine_pvalues</a></li>
 <li class="toctree-l1"><a class="reference internal" href="moabb.analysis.meta_analysis.collapse_session_scores.html">moabb.analysis.meta_analysis.collapse_session_scores</a></li>
+<li class="toctree-l1"><a class="reference internal" href="moabb.analysis.meta_analysis.compute_confusion_matrix.html">moabb.analysis.meta_analysis.compute_confusion_matrix</a></li>
 <li class="toctree-l1"><a class="reference internal" href="moabb.analysis.meta_analysis.compute_lowest_subject_scores.html">moabb.analysis.meta_analysis.compute_lowest_subject_scores</a></li>
 </ul>
 <ul class="nav bd-sidenav">
@@ -983,7 +986,7 @@
 <h1>moabb.analysis.meta_analysis.combine_pvalues<a class="headerlink" href="#moabb-analysis-meta-analysis-combine-pvalues" title="Link to this heading">#</a></h1>
 <dl class="py function">
 <dt class="sig sig-object py" id="moabb.analysis.meta_analysis.combine_pvalues">
-<span class="sig-prename descclassname"><span class="pre">moabb.analysis.meta_analysis.</span></span><span class="sig-name descname"><span class="pre">combine_pvalues</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">p</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">nsubs</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/NeuroTechX/moabb/blob/develop/moabb/analysis/meta_analysis.py#L622-L647"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#moabb.analysis.meta_analysis.combine_pvalues" title="Link to this definition">#</a></dt>
+<span class="sig-prename descclassname"><span class="pre">moabb.analysis.meta_analysis.</span></span><span class="sig-name descname"><span class="pre">combine_pvalues</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">p</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">nsubs</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/NeuroTechX/moabb/blob/develop/moabb/analysis/meta_analysis.py#L628-L653"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#moabb.analysis.meta_analysis.combine_pvalues" title="Link to this definition">#</a></dt>
 <dd><p>Combine p-values for meta-analysis statistics.</p>
 <p>Function that takes pvals from each experiments and number of subjects to
 return meta-analysis significance using Stouffer’s method</p>

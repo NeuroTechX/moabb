@@ -95,7 +95,7 @@
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
     <link rel="next" title="moabb.set_log_level" href="moabb.set_log_level.html" />
-    <link rel="prev" title="moabb.analysis.meta_analysis.collapse_session_scores" href="moabb.analysis.meta_analysis.collapse_session_scores.html" />
+    <link rel="prev" title="moabb.analysis.meta_analysis.compute_confusion_matrix" href="moabb.analysis.meta_analysis.compute_confusion_matrix.html" />
     
     <meta name="robots" content="noindex,follow">
     
@@ -583,6 +583,7 @@
 <li class="toctree-l1"><a class="reference internal" href="moabb.datasets.BNCI2022_001.html">moabb.datasets.BNCI2022_001</a></li>
 <li class="toctree-l1"><a class="reference internal" href="moabb.datasets.BNCI2025_001.html">moabb.datasets.BNCI2025_001</a></li>
 <li class="toctree-l1"><a class="reference internal" href="moabb.datasets.BNCI2025_002.html">moabb.datasets.BNCI2025_002</a></li>
+<li class="toctree-l1"><a class="reference internal" href="moabb.datasets.Bondi2025.html">moabb.datasets.Bondi2025</a></li>
 <li class="toctree-l1"><a class="reference internal" href="moabb.datasets.Cho2017.html">moabb.datasets.Cho2017</a></li>
 <li class="toctree-l1"><a class="reference internal" href="moabb.datasets.Kaneshiro2015.html">moabb.datasets.Kaneshiro2015</a></li>
 <li class="toctree-l1"><a class="reference internal" href="moabb.datasets.Dreyer2023.html">moabb.datasets.Dreyer2023</a></li>
@@ -901,6 +902,7 @@
 <li class="toctree-l1"><a class="reference internal" href="moabb.analysis.plotting.summary_plot.html">moabb.analysis.plotting.summary_plot</a></li>
 <li class="toctree-l1"><a class="reference internal" href="moabb.analysis.plotting.meta_analysis_plot.html">moabb.analysis.plotting.meta_analysis_plot</a></li>
 <li class="toctree-l1"><a class="reference internal" href="moabb.analysis.plotting.dataset_bubble_plot.html">moabb.analysis.plotting.dataset_bubble_plot</a></li>
+<li class="toctree-l1"><a class="reference internal" href="moabb.analysis.plotting.confusion_matrix_plot.html">moabb.analysis.plotting.confusion_matrix_plot</a></li>
 </ul>
 <ul class="current nav bd-sidenav">
 <li class="toctree-l1"><a class="reference internal" href="moabb.analysis.meta_analysis.find_significant_differences.html">moabb.analysis.meta_analysis.find_significant_differences</a></li>
@@ -909,6 +911,7 @@
 <li class="toctree-l1"><a class="reference internal" href="moabb.analysis.meta_analysis.combine_effects.html">moabb.analysis.meta_analysis.combine_effects</a></li>
 <li class="toctree-l1"><a class="reference internal" href="moabb.analysis.meta_analysis.combine_pvalues.html">moabb.analysis.meta_analysis.combine_pvalues</a></li>
 <li class="toctree-l1"><a class="reference internal" href="moabb.analysis.meta_analysis.collapse_session_scores.html">moabb.analysis.meta_analysis.collapse_session_scores</a></li>
+<li class="toctree-l1"><a class="reference internal" href="moabb.analysis.meta_analysis.compute_confusion_matrix.html">moabb.analysis.meta_analysis.compute_confusion_matrix</a></li>
 <li class="toctree-l1 current active"><a aria-current="page" class="current reference internal" href="#">moabb.analysis.meta_analysis.compute_lowest_subject_scores</a></li>
 </ul>
 <ul class="nav bd-sidenav">
@@ -983,7 +986,7 @@
 <h1>moabb.analysis.meta_analysis.compute_lowest_subject_scores<a class="headerlink" href="#moabb-analysis-meta-analysis-compute-lowest-subject-scores" title="Link to this heading">#</a></h1>
 <dl class="py function">
 <dt class="sig sig-object py" id="moabb.analysis.meta_analysis.compute_lowest_subject_scores">
-<span class="sig-prename descclassname"><span class="pre">moabb.analysis.meta_analysis.</span></span><span class="sig-name descname"><span class="pre">compute_lowest_subject_scores</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">df</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">reference_pipeline</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">percentile</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">20</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/NeuroTechX/moabb/blob/develop/moabb/analysis/meta_analysis.py#L51-L141"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#moabb.analysis.meta_analysis.compute_lowest_subject_scores" title="Link to this definition">#</a></dt>
+<span class="sig-prename descclassname"><span class="pre">moabb.analysis.meta_analysis.</span></span><span class="sig-name descname"><span class="pre">compute_lowest_subject_scores</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">df</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">reference_pipeline</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">percentile</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">20</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/NeuroTechX/moabb/blob/develop/moabb/analysis/meta_analysis.py#L57-L147"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#moabb.analysis.meta_analysis.compute_lowest_subject_scores" title="Link to this definition">#</a></dt>
 <dd><p>Score pipelines on subjects selected from a reference pipeline.</p>
 <p>For every dataset, rank subjects by the score of <code class="docutils literal notranslate"><span class="pre">reference_pipeline</span></code>
 and keep only the <code class="docutils literal notranslate"><span class="pre">percentile</span></code> percent that score lowest <a class="reference internal" href="#rf3649ff9461f-1" id="id1">[1]</a>. Every
@@ -1037,12 +1040,12 @@ Sleep Staging.
                   
 <div class="prev-next-area">
     <a class="left-prev"
-       href="moabb.analysis.meta_analysis.collapse_session_scores.html"
+       href="moabb.analysis.meta_analysis.compute_confusion_matrix.html"
        title="previous page">
       <i class="fa-solid fa-angle-left"></i>
       <div class="prev-next-info">
         <p class="prev-next-subtitle">previous</p>
-        <p class="prev-next-title">moabb.analysis.meta_analysis.collapse_session_scores</p>
+        <p class="prev-next-title">moabb.analysis.meta_analysis.compute_confusion_matrix</p>
       </div>
     </a>
     <a class="right-next"
