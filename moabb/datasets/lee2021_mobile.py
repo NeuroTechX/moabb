@@ -208,9 +208,12 @@ class Lee2021Mobile(BaseDataset):
             isi_ms=2000.0,
         ),
         data_structure=DataStructureMetadata(
-            n_trials=60,
-            n_trials_per_class={"5.45": 20, "8.57": 20, "12.0": 20},
-            trials_context="60 trials per session (20 per target frequency)",
+            n_trials="180 or 240 per subject (3-4 sessions x 60 trials)",
+            trials_context=(
+                "60 trials per session (20 per target frequency); 4 sessions "
+                "(240 trials) for subjects 1-18 except sub-10, 3 sessions "
+                "(180 trials) for sub-10 and subjects 19-23"
+            ),
         ),
         preprocessing=PreprocessingMetadata(
             data_state="raw",
@@ -661,9 +664,12 @@ class Lee2021Mobile_ERP(Lee2021Mobile):
             detected_paradigm="p300", n_targets=2, soa_ms=1000.0, isi_ms=500.0
         ),
         data_structure=DataStructureMetadata(
-            n_trials=300,
-            n_trials_per_class={"Target": 60, "NonTarget": 240},
-            trials_context="300 trials per session (60 Target 'OOO', 240 NonTarget 'XXX')",
+            n_trials="1200 or 1500 per subject (4-5 sessions x 300 trials)",
+            trials_context=(
+                "300 trials per session (60 Target 'OOO', 240 NonTarget 'XXX'); "
+                "5 sessions (1,500 trials) for subjects 1-19, 4 sessions "
+                "(1,200 trials) for subjects 20-24"
+            ),
         ),
         preprocessing=PreprocessingMetadata(
             data_state="raw",

@@ -98,7 +98,9 @@ def test_subject_and_session_counts():
     assert HefmiIch2025()._nemar_subject(1) == "01"
     assert meta.participants.n_subjects == 37
     assert meta.sessions_per_subject == 3
-    assert meta.data_structure.n_trials == 98 * 30
+    assert isinstance(meta.data_structure.n_trials, str)
+    assert "30, 60 or 90" in meta.data_structure.n_trials
+    assert "2,940" in meta.data_structure.trials_context
 
 
 @pytest.fixture

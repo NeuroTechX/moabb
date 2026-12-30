@@ -286,12 +286,19 @@ class DataStructureMetadata:
     ----------
     n_trials : int | Dict[str, int] | str, optional
         Total number of trials **per subject**, summed over sessions and runs
-        for the default loader configuration. Count the events available for
-        epoching. For variable counts, describe the variation or identify the
+        for the default loader configuration (i.e. what ``get_data()`` yields
+        for one subject). Count the events available for epoching. When
+        ``n_trials_per_class`` is given, ``n_trials ≈ sum(n_trials_per_class.values())``
+        (for balanced sessions, each per-subject class count equals the
+        per-session count multiplied by ``sessions_per_subject``). Dataset-wide
+        totals (summed across subjects) and per-run or per-block counts belong
+        in ``trials_context`` or ``n_blocks``, not ``n_trials``. For variable
+        counts across subjects, describe the variation or identify the
         statistic (e.g., mean or median) in ``trials_context``. Report protocol
         counts separately there when the released event counts are unknown.
     n_trials_per_class : Dict[str, int], optional
-        Number of trials per class.
+        Number of trials per class **per subject**, summed over sessions and
+        runs (note per-session or per-run breakdowns in ``trials_context``).
     n_blocks : int, optional
         Number of blocks/runs per session.
     block_duration_s : float, optional
@@ -794,6 +801,51 @@ def validate_metadata_against_dataset(dataset, metadata: DatasetMetadata) -> Lis
             f"Invalid country code: {metadata.documentation.country}. "
             "Must be a valid ISO 3166-1 alpha-2 code."
         )
+
+    # Validate DataStructureMetadata.n_trials per-subject semantics
+    ds_meta = metadata.data_structure
+    if ds_meta is not None:
+        tpc = ds_meta.n_trials_per_class or (
+            metadata.experiment.trials_per_class if metadata.experiment else None
+        )
+        neg_tpc = {}
+        if isinstance(tpc, dict) and tpc:
+            neg_tpc = {
+                k: v
+                for k, v in tpc.items()
+                if isinstance(v, (int, float)) and not isinstance(v, bool) and v < 0
+            }
+            if neg_tpc:
+                errors.append(f"n_trials_per_class contains negative counts: {neg_tpc}.")
+
+        if isinstance(ds_meta.n_trials, bool):
+            errors.append(
+                f"n_trials must be an integer, dict, or str, not bool ({ds_meta.n_trials!r})."
+            )
+        elif isinstance(ds_meta.n_trials, int):
+            n_trials = ds_meta.n_trials
+            n_sessions = (
+                getattr(dataset, "n_sessions", None) or metadata.sessions_per_subject or 1
+            )
+
+            if n_trials <= 0:
+                errors.append(f"n_trials must be positive, got {n_trials}.")
+
+            ctx_norm = (ds_meta.trials_context or "").strip().lower()
+            non_per_subject_sentinels = {
+                "per_run",
+                "per_block",
+                "per_class",
+                "per_class_per_day",
+            }
+            if ctx_norm in non_per_subject_sentinels or (
+                ctx_norm == "per_session" and n_sessions > 1
+            ):
+                errors.append(
+                    f"n_trials={n_trials} is marked {ds_meta.trials_context!r} in "
+                    "trials_context; n_trials must be total trials per subject "
+                    "across sessions and runs."
+                )
 
     return errors
 

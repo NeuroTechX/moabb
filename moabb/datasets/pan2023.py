@@ -246,9 +246,9 @@ class Pan2023(_PanDataverse):
         runs_per_session=1,
         data_structure=DataStructureMetadata(
             n_trials=240,
-            n_trials_per_class={"left_hand": 60, "right_hand": 60},
+            n_trials_per_class={"left_hand": 120, "right_hand": 120},
             n_blocks=4,
-            trials_context="120 trials per session (4 blocks x 30 trials), 2 sessions per subject (240 total per subject)",
+            trials_context="120 trials per session (4 blocks x 30 trials, 60 per class), 2 sessions per subject = 240 trials per subject (120 per class)",
         ),
         signal_processing=SignalProcessingMetadata(
             classifiers=["SVM", "sLDA", "TSLR", "MDRM", "KCS-FCNet"],

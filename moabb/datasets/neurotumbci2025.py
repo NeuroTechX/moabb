@@ -185,10 +185,10 @@ class NeuroTUMBCI2025(BaseDataset):
             imagery_duration_s=3.0,
         ),
         data_structure=DataStructureMetadata(
-            n_trials=910,
+            n_trials="190 for P1, 720 for P2",
             trials_context=(
                 "190 cued trials across 5 sessions for P1; 720 cued trials "
-                "across 3 sessions for P2 (910 total)"
+                "across 3 sessions for P2 (910 total across 2 subjects)"
             ),
         ),
         signal_processing=SignalProcessingMetadata(

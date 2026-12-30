@@ -1003,7 +1003,9 @@ class BNCI2020_002(BNCIBaseDataset):
             soa_ms=850.0,
         ),
         data_structure=DataStructureMetadata(
-            n_trials=24, n_blocks=7, trials_context="per_block"
+            n_trials=168,
+            n_blocks=7,
+            trials_context="7 blocks x 24 trials per block = 168 trials per subject (48 calibration + 120 online)",
         ),
         file_format="MAT",
         data_processed=False,

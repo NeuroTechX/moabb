@@ -25,10 +25,12 @@ from moabb.datasets.metadata import (
     DATASET_METADATA_CATALOG,
     AcquisitionMetadata,
     DatasetMetadata,
+    DataStructureMetadata,
     DocumentationMetadata,
     ExperimentMetadata,
     ParticipantMetadata,
     get_dataset_metadata,
+    validate_metadata_against_dataset,
 )
 from moabb.datasets.utils import _init_dataset, build_raw_from_epochs, dataset_dict
 from scripts.generate_macro_table import _format_cell
@@ -1176,3 +1178,61 @@ def test_bnci_counts_unequal_sessions_and_unknown_rest():
     grasp = datasets_module.BNCI2020_001.METADATA.data_structure
     assert "rest" not in grasp.n_trials_per_class
     assert isinstance(grasp.n_trials, str)
+
+
+@pytest.mark.parametrize(
+    ("n_sessions", "n_trials", "n_trials_per_class", "trials_context", "expected"),
+    [
+        (2, 240, {"left_hand": 120, "right_hand": 120}, None, None),
+        (2, "120-240 per subject", None, None, None),
+        (1, 60, None, "per_session", None),
+        (1, 0, None, None, "positive"),
+        (1, -5, None, None, "positive"),
+        (1, True, None, None, "bool"),
+        (1, False, None, None, "bool"),
+        (1, 100, {"left_hand": 120, "right_hand": -20}, None, "negative"),
+        (1, 60, None, "per_run", "per_run"),
+        (1, 60, None, "per_block", "per_block"),
+        (1, 60, None, "per_class", "per_class"),
+        (2, 60, None, "per_class_per_day", "per_class_per_day"),
+        (2, 60, None, "per_session", "per_session"),
+    ],
+)
+def test_validate_metadata_n_trials(
+    n_sessions, n_trials, n_trials_per_class, trials_context, expected
+):
+    """Validate strict per-subject n_trials checks (#1202)."""
+    ds = SimpleNamespace(n_sessions=n_sessions, subject_list=list(range(1, 11)))
+    meta = DatasetMetadata(
+        acquisition=AcquisitionMetadata(sampling_rate=250.0, channel_types={"eeg": 16}),
+        participants=ParticipantMetadata(n_subjects=10),
+        experiment=ExperimentMetadata(
+            paradigm="imagery", events={"left_hand": 1, "right_hand": 2}
+        ),
+        sessions_per_subject=n_sessions,
+        data_structure=DataStructureMetadata(
+            n_trials=n_trials,
+            n_trials_per_class=n_trials_per_class,
+            trials_context=trials_context,
+        ),
+    )
+    errors = validate_metadata_against_dataset(ds, meta)
+    if expected is None:
+        assert errors == []
+    else:
+        assert any(expected in err for err in errors)
+
+
+def test_all_catalog_datasets_pass_validate_metadata_against_dataset():
+    _init_dataset()
+    failures = {
+        name: errors
+        for name in sorted(DATASET_METADATA_CATALOG)
+        if (cls := dataset_dict.get(name)) is not None
+        and (
+            errors := validate_metadata_against_dataset(
+                cls(), DATASET_METADATA_CATALOG[name]
+            )
+        )
+    }
+    assert failures == {}

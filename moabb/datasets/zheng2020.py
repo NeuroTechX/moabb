@@ -179,11 +179,12 @@ class Zheng2020(BaseDataset):
             detected_paradigm="p300", soa_ms=100.0
         ),
         data_structure=DataStructureMetadata(
-            n_trials={"target": 168, "nontarget": 4032},
+            n_trials=8400,
+            n_trials_per_class={"Target": 336, "NonTarget": 8064},
             trials_context=(
-                "per session: 3 blocks x 14 trials x 100 images, 4 targets per "
-                "trial (168 target + 4032 non-target images); x2 sessions per "
-                "subject"
+                "2 sessions per subject x 3 blocks x 14 trials x 100 images "
+                "(4 targets/trial) = 4,200 images/session (168 target + 4,032 "
+                "non-target), 8,400 per subject"
             ),
         ),
         signal_processing=SignalProcessingMetadata(

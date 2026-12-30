@@ -194,7 +194,8 @@ class Forenzo2023(BaseDataset):
             imagery_duration_s=6.0,
         ),
         data_structure=DataStructureMetadata(
-            n_trials=75,
+            n_trials=150,
+            n_trials_per_class={"left_hand": 75, "right_hand": 75},
             trials_context="per_subject for 1D LR MI (2 sessions x 3 runs x 25 trials = 150 trials across both classes, 75 per class; 450 trials per subject across all 5 sessions including 2D runs)",
         ),
         signal_processing=SignalProcessingMetadata(

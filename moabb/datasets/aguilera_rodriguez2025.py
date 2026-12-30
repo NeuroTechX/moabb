@@ -296,12 +296,12 @@ class AguileraRodriguez2025(BaseDataset):
         data_structure=DataStructureMetadata(
             n_trials=240,
             n_trials_per_class={
-                "avanzar": 30,
-                "retroceder": 30,
-                "derecha": 30,
-                "izquierda": 30,
+                "avanzar": 60,
+                "retroceder": 60,
+                "derecha": 60,
+                "izquierda": 60,
             },
-            trials_context="per session (120 trials per session x 2 sessions = 240 per subject; 3600 total across 15 subjects)",
+            trials_context="2 sessions x 120 trials per session (30 per class per session) = 240 trials per subject (60 per class); 3,600 total across 15 subjects",
         ),
         data_processed=False,
         file_format="EDF",

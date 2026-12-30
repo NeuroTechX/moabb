@@ -234,8 +234,13 @@ class RomaniBF2025ERP(BaseDataset):
             soa_ms=100.0,
         ),
         data_structure=DataStructureMetadata(
-            n_trials=600,
-            trials_context="Per calibration session: 600 total stimulus events (60 target + 540 non-target from 10 unique targets). ~1 minute duration.",
+            n_trials=1200,
+            n_trials_per_class={"Target": 120, "NonTarget": 1080},
+            trials_context=(
+                "2 calibration sessions per subject x 600 stimulus events/session "
+                "(60 target + 540 non-target from 10 unique targets) = 1,200 "
+                "events per subject; ~1 minute per calibration session."
+            ),
             n_blocks=None,
             block_duration_s=None,
         ),

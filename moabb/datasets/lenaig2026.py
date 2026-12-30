@@ -233,8 +233,14 @@ class Gueho2026(BaseDataset):
         sessions_per_subject=1,
         runs_per_session=2,
         data_structure=DataStructureMetadata(
-            n_trials=100,
-            trials_context="per subject: 2 runs x 50 trials (10 repetitions per condition, 5 conditions)",
+            n_trials=40,
+            n_trials_per_class={"Sinus": 20, "Silence": 20},
+            trials_context=(
+                "default configuration (1 target stimulus vs Silence): 2 runs x "
+                "20 trials = 40 trials per subject (20 per class); full recording "
+                "contains 5 conditions x 10 repetitions x 2 runs = 100 trials "
+                "per subject"
+            ),
         ),
     )
 

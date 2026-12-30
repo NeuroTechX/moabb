@@ -159,10 +159,11 @@ class Iwama2023(OpenNeuroMirrorMixin, BaseBIDSDataset):
             spatial_filters=["Large Laplacian"],
         ),
         data_structure=DataStructureMetadata(
-            n_trials=20,
+            n_trials="up to 640 per subject (20 right_hand + 20 rest events per session, up to 16 sessions)",
             trials_context=(
-                "20 trials per session, up to 16 sessions per subject "
-                "(2 classes: right-hand motor imagery vs rest)."
+                "20 trials (20 right_hand + 20 rest = 40 events) per session, "
+                "up to 16 sessions per subject (fewer for some subjects, e.g., "
+                "8 for sub-020 and 9 for sub-030)."
             ),
         ),
         cross_validation=CrossValidationMetadata(

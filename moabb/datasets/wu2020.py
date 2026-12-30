@@ -151,8 +151,11 @@ class Wu2020(BaseDataset):
             detected_paradigm="motor_execution", imagery_tasks=["left_hand", "right_hand"]
         ),
         data_structure=DataStructureMetadata(
-            n_trials=1114,
-            trials_context=("S1: 240, S2: 160, S3: 160, S4: 80, S5: 234, S6: 240 = 1114"),
+            n_trials="80 to 240 per subject",
+            trials_context=(
+                "Per subject: S1: 240, S2: 160, S3: 160, S4: 80, S5: 234, "
+                "S6: 240 (1114 total across 6 subjects)"
+            ),
         ),
         signal_processing=SignalProcessingMetadata(
             classifiers=["EEGNet"],

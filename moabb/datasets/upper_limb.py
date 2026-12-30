@@ -360,17 +360,20 @@ class Ofner2017(BaseDataset):
             imagery_duration_s=3.0,
         ),
         data_structure=DataStructureMetadata(
-            n_trials=420,
+            n_trials=840,
             n_trials_per_class={
-                "elbow_flexion": 60,
-                "elbow_extension": 60,
-                "forearm_supination": 60,
-                "forearm_pronation": 60,
-                "hand_open": 60,
-                "hand_close": 60,
-                "rest": 60,
+                "elbow_flexion": 120,
+                "elbow_extension": 120,
+                "forearm_supination": 120,
+                "forearm_pronation": 120,
+                "hand_open": 120,
+                "hand_close": 120,
+                "rest": 120,
             },
-            trials_context="per_session",
+            trials_context=(
+                "2 sessions (movement execution + motor imagery) x 420 trials/session "
+                "(10 runs x 42 trials, 60 per class per session) = 840 trials per subject"
+            ),
         ),
         abstract="How neural correlates of movements are represented in the human brain is of ongoing interest and has been researched with invasive and non-invasive methods. In this study, we analyzed the encoding of single upper limb movements in the time-domain of low-frequency electroencephalography (EEG) signals. Fifteen healthy subjects executed and imagined six different sustained upper limb movements. We classified these six movements and a rest class and obtained significant average classification accuracies of 55% (movement vs movement) and 87% (movement vs rest) for executed movements, and 27% and 73%, respectively, for imagined movements. Furthermore, we analyzed the classifier patterns in the source space and located the brain areas conveying discriminative movement information. The classifier patterns indicate that mainly premotor areas, primary motor cortex, somatosensory cortex and posterior parietal cortex convey discriminative movement information. The decoding of single upper limb movements is specially interesting in the context of a more natural non-invasive control of e.g., a motor neuroprosthesis or a robotic arm in highly motor disabled persons.",
         methodology="Subjects performed 6 sustained upper limb movements (elbow flexion/extension, forearm supination/pronation, hand open/close) plus rest in two separate sessions (movement execution and motor imagery). EEG was recorded from 61 channels, filtered to 0.3-3 Hz, and classified using shrinkage LDA with discriminative spatial patterns. Source localization was performed using sLORETA. Classification employed both single time-point and time-window approaches with 10x10-fold cross-validation.",
