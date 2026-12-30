@@ -856,6 +856,8 @@ class BaseProcessing(metaclass=MoabbMetaClass):
                                         f"{len(met)} trials."
                                     )
                                 metadata[-1] = ext_metadata[0].copy()
+                                if include_trial and "trial" not in metadata[-1].columns:
+                                    metadata[-1]["trial"] = run_trials
 
                         if return_epochs:
                             x.metadata = (

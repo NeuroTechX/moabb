@@ -311,6 +311,7 @@ def test_raw_to_cropped_events_sklearn_contract_and_digest():
         ({"crop_length": -1.0}, "crop_length must be strictly positive"),
         ({"crop_length": np.nan}, "crop_length must be strictly positive"),
         ({"crop_length": True}, "crop_length must be strictly positive"),
+        ({"crop_length": np.complex128(1)}, "crop_length must be strictly positive"),
         (
             {"crop_length": 1.0, "crop_stride": 0.0},
             "crop_stride must be strictly positive",
@@ -327,6 +328,17 @@ def test_raw_to_cropped_events_sklearn_contract_and_digest():
             {"crop_length": 1.0, "crop_stride": False},
             "crop_stride must be strictly positive",
         ),
+        (
+            {"crop_length": 1.0, "crop_stride": np.complex128(1)},
+            "crop_stride must be strictly positive",
+        ),
+        ({"crop_length": 1.0, "tmin": True}, "tmin must be a finite real number"),
+        ({"crop_length": 1.0, "tmin": np.nan}, "tmin must be a finite real number"),
+        ({"crop_length": 1.0, "tmin": np.inf}, "tmin must be a finite real number"),
+        ({"crop_length": 1.0, "tmin": -np.inf}, "tmin must be a finite real number"),
+        ({"crop_length": 1.0, "tmax": False}, "tmax must be a finite real number"),
+        ({"crop_length": 1.0, "tmax": np.nan}, "tmax must be a finite real number"),
+        ({"crop_length": 1.0, "tmax": np.inf}, "tmax must be a finite real number"),
         ({"crop_length": 5.0}, "must not exceed trial duration"),
         (
             {"crop_length": 2.5, "tmin": 1.0, "tmax": 3.0},
@@ -400,8 +412,18 @@ def test_cropped_paradigm_invalid_params_raise():
     """CroppedParadigm validates crop params at init and against dataset interval."""
     with pytest.raises(ValueError, match="crop_length"):
         CroppedParadigm(crop_length=0.0)
+    with pytest.raises(ValueError, match="crop_length"):
+        CroppedParadigm(crop_length=np.complex128(1))
     with pytest.raises(ValueError, match="crop_stride"):
         CroppedParadigm(crop_length=1.0, crop_stride=-0.5)
+    with pytest.raises(ValueError, match="tmin must be a finite real number"):
+        CroppedParadigm(crop_length=1.0, tmin=True)
+    with pytest.raises(ValueError, match="tmin must be a finite real number"):
+        CroppedParadigm(crop_length=1.0, tmin=np.nan)
+    with pytest.raises(ValueError, match="tmax must be a finite real number"):
+        CroppedParadigm(crop_length=1.0, tmax=np.inf)
+    with pytest.raises(ValueError, match="tmax must be a finite real number"):
+        CroppedParadigm(crop_length=1.0, tmax=True)
     with pytest.raises(ValueError, match="must not exceed trial duration"):
         CroppedParadigm(crop_length=4.0, tmin=0.0, tmax=3.0)
     with pytest.raises(ValueError, match="events"):
@@ -627,3 +649,12 @@ def test_cropped_paradigm_is_valid_scoring_and_annotations_dataset():
     p_3class = CroppedParadigm(crop_length=1.0, crop_stride=1.0)
     p_3class.used_events(ds_ssvep)
     assert p_3class.scoring == "accuracy"
+
+
+def test_cropped_paradigm_datasets_accounts_for_tmin():
+    """When tmax is None, datasets property requires (interval[1] - interval[0]) - tmin >= crop_length."""
+    paradigm = CroppedParadigm(crop_length=2.0, tmin=2.0, paradigm="imagery")
+    datasets = paradigm.datasets
+    assert len(datasets) > 0
+    for d in datasets:
+        assert (d.interval[1] - d.interval[0]) - 2.0 >= 2.0

@@ -92,8 +92,7 @@ class CroppedParadigm(BaseParadigm):
     ):
         if events is not None and len(events) == 0:
             raise ValueError("events must be None or a non-empty list of event names")
-        trial_duration = (tmax - tmin) if tmax is not None else None
-        _validate_crop_params(crop_length, crop_stride, trial_duration=trial_duration)
+        _validate_crop_params(crop_length, crop_stride, tmin=tmin, tmax=tmax)
 
         resolved_filters = [[fmin, fmax]] if filters is None else filters
         super().__init__(
@@ -131,11 +130,11 @@ class CroppedParadigm(BaseParadigm):
 
     @property
     def datasets(self):
-        min_interval = (
-            max(self.crop_length, self.tmax - self.tmin)
-            if self.tmax is not None
-            else self.crop_length
-        )
+        if self.tmax is not None:
+            min_interval = max(self.crop_length, self.tmax - self.tmin)
+        else:
+            needed = self.tmin + self.crop_length
+            min_interval = needed if needed > 0 else None
         return utils.dataset_search(
             paradigm=self.paradigm,
             events=self.events,

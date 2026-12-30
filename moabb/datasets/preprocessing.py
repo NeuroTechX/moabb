@@ -910,24 +910,35 @@ class RawToEventsP300(RawToEvents):
         return events
 
 
-def _validate_crop_params(crop_length, crop_stride, trial_duration=None):
-    """Validate ``crop_length`` and ``crop_stride`` (in seconds) against ``trial_duration``."""
-    if (
-        isinstance(crop_length, bool)
-        or not isinstance(crop_length, (int, float, np.number))
-        or not np.isfinite(crop_length)
-        or crop_length <= 0
-    ):
+def _is_finite_real(value):
+    return (
+        not isinstance(value, (bool, np.bool_))
+        and isinstance(value, (int, float, np.integer, np.floating))
+        and bool(np.isfinite(value))
+    )
+
+
+def _validate_crop_params(crop_length, crop_stride, tmin=0.0, tmax=None, interval=None):
+    """Validate crop and trial window parameters (in seconds)."""
+    if not _is_finite_real(crop_length) or crop_length <= 0:
         raise ValueError(f"crop_length must be strictly positive, got {crop_length!r}")
-    if crop_stride is not None and (
-        isinstance(crop_stride, bool)
-        or not isinstance(crop_stride, (int, float, np.number))
-        or not np.isfinite(crop_stride)
-        or crop_stride <= 0
-    ):
+    if crop_stride is not None and (not _is_finite_real(crop_stride) or crop_stride <= 0):
         raise ValueError(f"crop_stride must be strictly positive, got {crop_stride!r}")
+    if not _is_finite_real(tmin):
+        raise ValueError(f"tmin must be a finite real number, got {tmin!r}")
+    if tmax is not None and not _is_finite_real(tmax):
+        raise ValueError(f"tmax must be a finite real number or None, got {tmax!r}")
+
+    trial_duration = None
+    if interval is not None:
+        trial_tmin = interval[0] + tmin
+        trial_tmax = interval[1] if tmax is None else interval[0] + tmax
+        trial_duration = trial_tmax - trial_tmin
+    elif tmax is not None:
+        trial_duration = tmax - tmin
+
     if trial_duration is not None:
-        if trial_duration <= 0:
+        if not _is_finite_real(trial_duration) or trial_duration <= 0:
             raise ValueError(
                 f"Trial duration (tmax - tmin) must be strictly positive, got {trial_duration!r}"
             )
@@ -970,6 +981,9 @@ class RawToCroppedEvents(RawToEvents):
     trial index within the recording in column 1. Always returns an
     ``(n_events, 3)`` integer array (empty ``(0, 3)`` when no valid crops are
     found, matching :class:`RawToEvents` and :class:`RawToFixedIntervalEvents`).
+    If overlapping parent trials produce cropped events at the exact same
+    sample onset, downstream :class:`RawToEpochs` deduplicates identical onsets
+    via ``mne.Epochs(..., event_repeated="drop")``.
 
     Parameters
     ----------
@@ -1003,10 +1017,8 @@ class RawToCroppedEvents(RawToEvents):
         self.crop_length = crop_length
         self.crop_stride = crop_stride
         self.tmax = tmax
-        trial_tmin = interval[0] + tmin
-        trial_tmax = interval[1] if tmax is None else interval[0] + tmax
         _validate_crop_params(
-            crop_length, crop_stride, trial_duration=trial_tmax - trial_tmin
+            crop_length, crop_stride, tmin=tmin, tmax=tmax, interval=interval
         )
 
     def __repr__(self):
