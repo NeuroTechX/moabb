@@ -230,10 +230,10 @@ class Nieto2022(OpenNeuroMirrorMixin, BaseDataset):
         DIRECTION_TRIGGERS = [31, 32, 33, 34]
         DIR_LABELS = {31: "up", 32: "down", 33: "right", 34: "left"}
 
-        # Iterate through the 3 session files
-        for session_idx in range(1, 4):
+        # Iterate through the 3 session files (fetch the subject mirror once)
+        file_paths = self.data_path(subject)
+        for session_idx, file_path in enumerate(file_paths, start=1):
             session_name = str(session_idx)
-            file_path = self.data_path(subject, session=session_idx)
 
             # Load the raw BioSemi BDF
             raw = mne.io.read_raw_bdf(file_path, preload=True, verbose=False)
@@ -307,17 +307,35 @@ class Nieto2022(OpenNeuroMirrorMixin, BaseDataset):
     ):
         if subject not in self.subject_list:
             raise ValueError("Invalid subject number")
+        if session is not None and (
+            isinstance(session, bool) or session not in (1, 2, 3)
+        ):
+            raise ValueError(
+                f"Invalid session number {session!r}; expected 1, 2, 3, or None."
+            )
 
         subj_str = f"sub-{subject:02d}"
-        ses_str = f"ses-{session:02d}"
-        filename = f"{subj_str}_{ses_str}_task-innerspeech_eeg.bdf"
-        rel_path = f"{subj_str}/{ses_str}/eeg/{filename}"
+        sessions = [1, 2, 3] if session is None else [session]
+        rel_paths = [
+            f"{subj_str}/ses-{s:02d}/eeg/{subj_str}_ses-{s:02d}_task-innerspeech_eeg.bdf"
+            for s in sessions
+        ]
         # The NEMAR raw mirror holds the same OpenNeuro BDF files.
         mirror_root = self._mirror_root(subject, path, force_update, update_path, verbose)
         if mirror_root is not None:
-            return str(Path(mirror_root) / rel_path)
-        url = f"{_OPENNEURO_URL}{rel_path}"
-        return dl.data_dl(url, "NIETO2022", path=path, force_update=force_update)
+            paths = [str(Path(mirror_root) / rel_path) for rel_path in rel_paths]
+        else:
+            paths = [
+                dl.data_dl(
+                    f"{_OPENNEURO_URL}{rel_path}",
+                    "NIETO2022",
+                    path=path,
+                    force_update=force_update,
+                    verbose=verbose,
+                )
+                for rel_path in rel_paths
+            ]
+        return paths if session is None else paths[0]
 
     def download(
         self,
@@ -330,12 +348,10 @@ class Nieto2022(OpenNeuroMirrorMixin, BaseDataset):
     ):
         """Fetch each subject's three session BDFs."""
         for subject in self.subject_list if subject_list is None else subject_list:
-            for session in range(1, 4):
-                self.data_path(
-                    subject,
-                    session=session,
-                    path=path,
-                    force_update=force_update,
-                    update_path=update_path,
-                    verbose=verbose,
-                )
+            self.data_path(
+                subject,
+                path=path,
+                force_update=force_update,
+                update_path=update_path,
+                verbose=verbose,
+            )

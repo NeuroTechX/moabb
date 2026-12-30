@@ -95,8 +95,11 @@ class Han2026(OpenNeuroMirrorMixin, BaseDataset):
     """
 
     # NEMAR's import of OpenNeuro ds007327 (raw BIDS, ``sub-001`` labels).
+    # Restrict to ``dribble`` so NEMAR skips ``ballpass`` and ``passing``
+    # (~1.3 GB/subject of multi-state tasks that this loader does not read).
     nemar_id = "on007327"
     nemar_subject_template = "{subject:03d}"
+    nemar_bids_filters = {"scope": "raw", "datatype": "eeg", "task": _TASK}
 
     METADATA = DatasetMetadata(
         acquisition=AcquisitionMetadata(
