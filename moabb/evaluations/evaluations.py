@@ -12,7 +12,12 @@ from sklearn.model_selection import (
 from sklearn.preprocessing import LabelEncoder
 from tqdm import tqdm
 
-from moabb.evaluations.base import RESULT_COLUMNS, BaseEvaluation
+from moabb.evaluations.base import (
+    RESULT_COLUMNS,
+    BaseEvaluation,
+    _resolve_inner_cv,
+    _resolve_inner_groups,
+)
 from moabb.evaluations.protocols import CrossSubjectMode, validate_transfer_protocol
 from moabb.evaluations.splitters import (
     _RESOLVED_CV_KEY,
@@ -83,10 +88,16 @@ class WithinSessionEvaluation(BaseEvaluation):
         Defaults to ``None``.
     cv_kwargs : dict or None
         Keyword arguments for cv_class. Defaults to ``None``.
+    inner_cv : int, cross-validation generator, or None
+        Inner cross-validation strategy for hyperparameter search when
+        ``param_grid`` is provided. Defaults to ``None`` (3-fold shuffled
+        ``StratifiedKFold``). Group-aware splitters receive ``groups`` from
+        ``self.groups`` if set, otherwise ``"run"``.
 
     """
 
     _eval_type = "WithinSession"
+    _default_inner_groups = "run"
     _aggregate_folds = True
 
     def _create_splitter(self):
@@ -142,9 +153,7 @@ class WithinSessionEvaluation(BaseEvaluation):
                 ix = metadata.session == session
 
                 for name, clf in run_pipes.items():
-                    inner_cv = StratifiedKFold(
-                        3, shuffle=True, random_state=self.random_state
-                    )
+                    inner_cv = _resolve_inner_cv(self.inner_cv, self.random_state)
 
                     # Implement Grid Search
                     grid_clf = clone(clf)
@@ -180,12 +189,20 @@ class WithinSessionEvaluation(BaseEvaluation):
                     task_name = None
                     for cv_ind, (train, test) in enumerate(self.cv.split(y_, meta_)):
                         cvclf = clone(grid_clf)
+                        inner_groups = (
+                            _resolve_inner_groups(
+                                inner_cv, self._inner_groups_spec(), meta_, train
+                            )
+                            if self.search
+                            else None
+                        )
 
                         duration, emissions, task_name = self._fit_cv(
                             cvclf,
                             X_[train],
                             y_[train],
                             tracker if _carbonfootprint else None,
+                            groups=inner_groups,
                         )
                         durations.append(duration)
                         self._maybe_save_model_cv(
@@ -301,6 +318,11 @@ class CrossSessionEvaluation(BaseEvaluation):
     cache_config : :class:`~moabb.datasets.base.CacheConfig` or None
         Configuration for caching of datasets. See :class:`moabb.datasets.base.CacheConfig` for details.
         Defaults to ``None``.
+    inner_cv : int, cross-validation generator, or None
+        Inner cross-validation strategy for hyperparameter search when
+        ``param_grid`` is provided. Defaults to ``None`` (3-fold shuffled
+        ``StratifiedKFold``). Group-aware splitters receive ``groups`` from
+        ``self.groups`` if set, otherwise ``"session"``.
 
     Notes
     -----
@@ -309,6 +331,7 @@ class CrossSessionEvaluation(BaseEvaluation):
     """
 
     _eval_type = "CrossSession"
+    _default_inner_groups = "session"
     _score_per_session = True
 
     def _create_splitter(self):
@@ -365,9 +388,7 @@ class CrossSessionEvaluation(BaseEvaluation):
             for name, clf in run_pipes.items():
                 # we want to store a results per session
                 self.cv = self._create_splitter()
-                inner_cv = StratifiedKFold(
-                    3, shuffle=True, random_state=self.random_state
-                )
+                inner_cv = _resolve_inner_cv(self.inner_cv, self.random_state)
 
                 # Implement Grid Search
                 grid_clf = clone(clf)
@@ -385,9 +406,20 @@ class CrossSessionEvaluation(BaseEvaluation):
 
                 for cv_ind, (train, test) in enumerate(self.cv.split(y, metadata)):
                     cvclf = clone(grid_clf)
+                    inner_groups = (
+                        _resolve_inner_groups(
+                            inner_cv, self._inner_groups_spec(), metadata, train
+                        )
+                        if self.search
+                        else None
+                    )
 
                     duration, emissions, task_name = self._fit_cv(
-                        cvclf, X[train], y[train], tracker if _carbonfootprint else None
+                        cvclf,
+                        X[train],
+                        y[train],
+                        tracker if _carbonfootprint else None,
+                        groups=inner_groups,
                     )
                     self._maybe_save_model_cv(
                         cvclf,
@@ -520,6 +552,11 @@ class CrossSubjectEvaluation(BaseEvaluation):
         ``CrossSubjectSplitter`` and cannot
         be combined with ``cv_class``, ``cv_kwargs``, ``n_splits``,
         ``groups``, or a non-default ``cs_mode``. Defaults to ``None``.
+    inner_cv : int, cross-validation generator, or None
+        Inner cross-validation strategy for hyperparameter search when
+        ``param_grid`` is provided. Defaults to ``None`` (3-fold shuffled
+        ``StratifiedKFold``). Group-aware splitters receive ``groups`` from
+        ``self.groups`` if set, otherwise ``"subject"``.
 
     Notes
     -----
@@ -528,6 +565,7 @@ class CrossSubjectEvaluation(BaseEvaluation):
     """
 
     _eval_type = "CrossSubject"
+    _default_inner_groups = "subject"
     _score_per_session = True
     _score_per_subject = True
     _needs_all_subjects = True
@@ -797,9 +835,15 @@ class WithinSubjectEvaluation(BaseEvaluation):
     cache_config : :class:`~moabb.datasets.base.CacheConfig` or None
         Configuration for caching of datasets. See :class:`moabb.datasets.base.CacheConfig`
         for details. Defaults to ``None``.
+    inner_cv : int, cross-validation generator, or None
+        Inner cross-validation strategy for hyperparameter search when
+        ``param_grid`` is provided. Defaults to ``None`` (3-fold shuffled
+        ``StratifiedKFold``). Group-aware splitters receive ``groups`` from
+        ``self.groups`` if set, otherwise ``("session", "run")``.
     """
 
     _eval_type = "WithinSubject"
+    _default_inner_groups = ("session", "run")
     _aggregate_folds = True
     _score_per_session = True
 
