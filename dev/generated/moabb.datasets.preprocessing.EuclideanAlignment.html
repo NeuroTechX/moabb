@@ -589,6 +589,7 @@
 <li class="toctree-l1"><a class="reference internal" href="moabb.datasets.Daly2020.html">moabb.datasets.Daly2020</a></li>
 <li class="toctree-l1"><a class="reference internal" href="moabb.datasets.Damm2026.html">moabb.datasets.Damm2026</a></li>
 <li class="toctree-l1"><a class="reference internal" href="moabb.datasets.Peterson2020.html">moabb.datasets.Peterson2020</a></li>
+<li class="toctree-l1"><a class="reference internal" href="moabb.datasets.Sun2026.html">moabb.datasets.Sun2026</a></li>
 <li class="toctree-l1"><a class="reference internal" href="moabb.datasets.Lee2019_MI.html">moabb.datasets.Lee2019_MI</a></li>
 <li class="toctree-l1"><a class="reference internal" href="moabb.datasets.GrosseWentrup2009.html">moabb.datasets.GrosseWentrup2009</a></li>
 <li class="toctree-l1"><a class="reference internal" href="moabb.datasets.MIND2026.html">moabb.datasets.MIND2026</a></li>
@@ -979,7 +980,7 @@
 <h1>moabb.datasets.preprocessing.EuclideanAlignment<a class="headerlink" href="#moabb-datasets-preprocessing-euclideanalignment" title="Link to this heading">#</a></h1>
 <dl class="py class">
 <dt class="sig sig-object py" id="moabb.datasets.preprocessing.EuclideanAlignment">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">moabb.datasets.preprocessing.</span></span><span class="sig-name descname"><span class="pre">EuclideanAlignment</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">estimator</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'lwf'</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/NeuroTechX/moabb/blob/develop/moabb/datasets/preprocessing.py#L1278-L1385"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#moabb.datasets.preprocessing.EuclideanAlignment" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">moabb.datasets.preprocessing.</span></span><span class="sig-name descname"><span class="pre">EuclideanAlignment</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">estimator</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'lwf'</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/NeuroTechX/moabb/blob/develop/moabb/datasets/preprocessing.py#L1278-L1474"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#moabb.datasets.preprocessing.EuclideanAlignment" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference external" href="https://scikit-learn.org/stable/modules/generated/sklearn.base.TransformerMixin.html#sklearn.base.TransformerMixin" title="(in scikit-learn v1.10)"><code class="xref py py-class docutils literal notranslate"><span class="pre">TransformerMixin</span></code></a>, <a class="reference external" href="https://scikit-learn.org/stable/modules/generated/sklearn.base.BaseEstimator.html#sklearn.base.BaseEstimator" title="(in scikit-learn v1.10)"><code class="xref py py-class docutils literal notranslate"><span class="pre">BaseEstimator</span></code></a></p>
 <p>Euclidean Alignment of trials (He &amp; Wu, 2020).</p>
 <p>Euclidean Alignment (EA) removes the per-domain (subject / session /
@@ -998,13 +999,33 @@ covariance,</p>
 <span class="math notranslate nohighlight">\(\bar{C}\)</span> is their <strong>arithmetic (Euclidean) mean</strong>. After alignment
 the trials share an identity-like average covariance, so the domain shift
 that lived in the second-order statistics is gone.</p>
-<p>The transformer is <strong>inductive</strong> by default: <code class="xref py py-meth docutils literal notranslate"><span class="pre">fit()</span></code> learns
+<p>The transformer is <strong>inductive</strong> by default: <a class="reference internal" href="#moabb.datasets.preprocessing.EuclideanAlignment.fit" title="moabb.datasets.preprocessing.EuclideanAlignment.fit"><code class="xref py py-meth docutils literal notranslate"><span class="pre">fit()</span></code></a> learns
 <span class="math notranslate nohighlight">\(\bar{C}^{-1/2}\)</span> from the <em>training</em> trials and <code class="xref py py-meth docutils literal notranslate"><span class="pre">transform()</span></code>
 re-applies that same whitener to unseen trials, so no test information leaks
 into the alignment (the leakage that the transductive, fit-on-everything
 form silently introduces). Calling <a class="reference internal" href="#moabb.datasets.preprocessing.EuclideanAlignment.fit_transform" title="moabb.datasets.preprocessing.EuclideanAlignment.fit_transform"><code class="xref py py-meth docutils literal notranslate"><span class="pre">fit_transform()</span></code></a> on a single
 recording recovers the usual transductive, per-recording EA people
 hand-roll — same object, no second class.</p>
+<p>For leave-one-subject-out evaluation, request the training subject IDs
+and, optionally, unlabeled target calibration trials. Put EA first in
+the pipeline because <a class="reference internal" href="moabb.evaluations.CrossSubjectEvaluation.html#moabb.evaluations.CrossSubjectEvaluation" title="moabb.evaluations.CrossSubjectEvaluation"><code class="xref py py-class docutils literal notranslate"><span class="pre">CrossSubjectEvaluation</span></code></a>
+routes the raw calibration trials:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">sklearn</span><span class="w"> </span><span class="kn">import</span> <span class="n">config_context</span>
+
+<span class="k">with</span> <span class="n">config_context</span><span class="p">(</span><span class="n">enable_metadata_routing</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
+    <span class="n">ea</span> <span class="o">=</span> <span class="n">EuclideanAlignment</span><span class="p">()</span><span class="o">.</span><span class="n">set_fit_request</span><span class="p">(</span>
+        <span class="n">subjects</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">X_target_unlabeled</span><span class="o">=</span><span class="kc">True</span>
+    <span class="p">)</span>
+</pre></div>
+</div>
+<p>During pipeline fitting, <a class="reference internal" href="#moabb.datasets.preprocessing.EuclideanAlignment.fit_transform" title="moabb.datasets.preprocessing.EuclideanAlignment.fit_transform"><code class="xref py py-meth docutils literal notranslate"><span class="pre">fit_transform()</span></code></a> whitens each training
+subject separately. Subsequent calls to <code class="xref py py-meth docutils literal notranslate"><span class="pre">transform()</span></code> use a single
+reference estimated from the target calibration trials (for example,
+with <code class="docutils literal notranslate"><span class="pre">cv_kwargs={&quot;calibration_size&quot;:</span> <span class="pre">0.2}</span></code>). Without calibration, the
+reference for unseen trials comes from the pooled training data. Full
+target calibration is transductive because the same trials are scored.
+Use a distinct pipeline step name when comparing against pooled EA
+so the two configurations have separate results cache entries.</p>
 <p>Unlike <code class="xref py py-class docutils literal notranslate"><span class="pre">pyriemann.transfer.TLCenter</span></code> (with <code class="docutils literal notranslate"><span class="pre">metric=&quot;euclid&quot;</span></code>),
 which recenters covariance <em>matrices</em> for a Riemannian classifier, this
 operates directly on the <code class="docutils literal notranslate"><span class="pre">(n_trials,</span> <span class="pre">n_channels,</span> <span class="pre">n_times)</span></code> trials, so it
@@ -1023,7 +1044,7 @@ short or noisy trials, where the plain sample covariance (<code class="docutils 
 <dt class="sig sig-object py" id="moabb.datasets.preprocessing.EuclideanAlignment.inv_sqrt_ref_">
 <span class="sig-name descname"><span class="pre">inv_sqrt_ref_</span></span><a class="headerlink" href="#moabb.datasets.preprocessing.EuclideanAlignment.inv_sqrt_ref_" title="Link to this definition">#</a></dt>
 <dd><p>Inverse square root <span class="math notranslate nohighlight">\(\bar{C}^{-1/2}\)</span> of the reference mean
-covariance learned in <code class="xref py py-meth docutils literal notranslate"><span class="pre">fit()</span></code>; the whitening matrix applied in
+covariance learned in <a class="reference internal" href="#moabb.datasets.preprocessing.EuclideanAlignment.fit" title="moabb.datasets.preprocessing.EuclideanAlignment.fit"><code class="xref py py-meth docutils literal notranslate"><span class="pre">fit()</span></code></a>; the whitening matrix applied in
 <code class="xref py py-meth docutils literal notranslate"><span class="pre">transform()</span></code>.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Type<span class="colon">:</span></dt>
@@ -1060,31 +1081,40 @@ with deep learning for EEG decoding. <em>Journal of Neural Engineering</em>,
 </div>
 <dl class="py method">
 <dt class="sig sig-object py" id="moabb.datasets.preprocessing.EuclideanAlignment.__init__">
-<span class="sig-name descname"><span class="pre">__init__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">estimator</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'lwf'</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/NeuroTechX/moabb/blob/develop/moabb/datasets/preprocessing.py#L1355-L1356"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#moabb.datasets.preprocessing.EuclideanAlignment.__init__" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">__init__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">estimator</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'lwf'</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/NeuroTechX/moabb/blob/develop/moabb/datasets/preprocessing.py#L1379-L1380"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#moabb.datasets.preprocessing.EuclideanAlignment.__init__" title="Link to this definition">#</a></dt>
 <dd></dd></dl>
 
 <dl class="py method">
-<dt class="sig sig-object py" id="moabb.datasets.preprocessing.EuclideanAlignment.fit_transform">
-<span class="sig-name descname"><span class="pre">fit_transform</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">X</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">y</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">fit_params</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#moabb.datasets.preprocessing.EuclideanAlignment.fit_transform" title="Link to this definition">#</a></dt>
-<dd><p>Fit to data, then transform it.</p>
-<p>Fits transformer to <cite>X</cite> and <cite>y</cite> with optional parameters <cite>fit_params</cite>
-and returns a transformed version of <cite>X</cite>.</p>
+<dt class="sig sig-object py" id="moabb.datasets.preprocessing.EuclideanAlignment.fit">
+<span class="sig-name descname"><span class="pre">fit</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">X</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">y</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">subjects</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">X_target_unlabeled</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/NeuroTechX/moabb/blob/develop/moabb/datasets/preprocessing.py#L1395-L1417"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#moabb.datasets.preprocessing.EuclideanAlignment.fit" title="Link to this definition">#</a></dt>
+<dd><p>Learn the reference for unseen trials.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>X</strong> (<em>array-like</em><em> of </em><em>shape</em><em> (</em><em>n_samples</em><em>, </em><em>n_features</em><em>)</em>) – Input samples.</p></li>
-<li><p><strong>y</strong> (<em>array-like</em><em> of </em><em>shape</em><em> (</em><em>n_samples</em><em>,</em><em>) or </em><em>(</em><em>n_samples</em><em>, </em><em>n_outputs</em><em>)</em><em>,                 </em><em>default=None</em>) – Target values (None for unsupervised transformations).</p></li>
-<li><p><strong>**fit_params</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><em>dict</em></a>) – Additional fit parameters.
-Pass only if the estimator accepts additional params in its <cite>fit</cite> method.</p></li>
+<li><p><strong>X</strong> (<em>ndarray</em><em> or </em><em>Epochs</em><em>, </em><em>shape</em><em> (</em><em>n_trials</em><em>, </em><em>n_channels</em><em>, </em><em>n_times</em><em>)</em>) – Training trials.</p></li>
+<li><p><strong>y</strong> (<em>ignored</em>) – Unused.</p></li>
+<li><p><strong>subjects</strong> (<em>array-like</em><em> of </em><em>shape</em><em> (</em><em>n_trials</em><em>,</em><em>)</em><em>, </em><em>optional</em>) – Training subject IDs. Grouping only affects the training output
+of <cite>fit_transform</cite>.</p></li>
+<li><p><strong>X_target_unlabeled</strong> (<em>ndarray</em><em> or </em><em>Epochs</em><em>, </em><em>optional</em>) – Calibration trials from one target subject, with the same channels
+in the same order as X. If omitted, use all training trials.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p><strong>X_new</strong> – Transformed array.</p>
+<dd class="field-even"><p><strong>self</strong> – Fitted transformer.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p>ndarray array of shape (n_samples, n_features_new)</p>
+<dd class="field-odd"><p><a class="reference internal" href="#moabb.datasets.preprocessing.EuclideanAlignment" title="moabb.datasets.preprocessing.EuclideanAlignment">EuclideanAlignment</a></p>
 </dd>
 </dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="moabb.datasets.preprocessing.EuclideanAlignment.fit_transform">
+<span class="sig-name descname"><span class="pre">fit_transform</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">X</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">y</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">subjects</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">X_target_unlabeled</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/NeuroTechX/moabb/blob/develop/moabb/datasets/preprocessing.py#L1419-L1426"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#moabb.datasets.preprocessing.EuclideanAlignment.fit_transform" title="Link to this definition">#</a></dt>
+<dd><p>Fit as in <a class="reference internal" href="#moabb.datasets.preprocessing.EuclideanAlignment.fit" title="moabb.datasets.preprocessing.EuclideanAlignment.fit"><code class="xref py py-meth docutils literal notranslate"><span class="pre">fit()</span></code></a> and return aligned training trials.</p>
+<p>Each subject gets its own training reference when <code class="docutils literal notranslate"><span class="pre">subjects</span></code> is
+supplied. Otherwise all training trials share one reference. Target
+calibration trials never contribute to the training output.</p>
 </dd></dl>
 
 <dl class="py method">
@@ -1118,6 +1148,44 @@ contained subobjects that are estimators.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)">dict</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="moabb.datasets.preprocessing.EuclideanAlignment.set_fit_request">
+<span class="sig-name descname"><span class="pre">set_fit_request</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">X_target_unlabeled</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">'$UNCHANGED$'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">subjects</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">'$UNCHANGED$'</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="#moabb.datasets.preprocessing.EuclideanAlignment" title="moabb.datasets.preprocessing.EuclideanAlignment"><span class="pre">EuclideanAlignment</span></a></span></span><a class="headerlink" href="#moabb.datasets.preprocessing.EuclideanAlignment.set_fit_request" title="Link to this definition">#</a></dt>
+<dd><p>Configure whether metadata should be requested to be passed to the <code class="docutils literal notranslate"><span class="pre">fit</span></code> method.</p>
+<p>Note that this method is only relevant when this estimator is used as a
+sub-estimator within a <a class="reference external" href="https://scikit-learn.org/stable/glossary.html#term-meta-estimator" title="(in scikit-learn v1.10)"><span class="xref std std-term">meta-estimator</span></a> and metadata routing is enabled
+with <code class="docutils literal notranslate"><span class="pre">enable_metadata_routing=True</span></code> (see <a class="reference external" href="https://scikit-learn.org/stable/modules/generated/sklearn.set_config.html#sklearn.set_config" title="(in scikit-learn v1.10)"><code class="xref py py-func docutils literal notranslate"><span class="pre">sklearn.set_config()</span></code></a>).
+Please check the <a class="reference external" href="https://scikit-learn.org/stable/metadata_routing.html#metadata-routing" title="(in scikit-learn v1.10)"><span class="xref std std-ref">User Guide</span></a> on how the routing
+mechanism works.</p>
+<p>The options for each parameter are:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">True</span></code>: metadata is requested, and passed to <code class="docutils literal notranslate"><span class="pre">fit</span></code> if provided. The request is ignored if metadata is not provided.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">False</span></code>: metadata is not requested and the meta-estimator will not pass it to <code class="docutils literal notranslate"><span class="pre">fit</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">None</span></code>: metadata is not requested, and the meta-estimator will raise an error if the user provides it.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">str</span></code>: metadata should be passed to the meta-estimator with this given alias instead of the original name.</p></li>
+</ul>
+<p>The default (<code class="docutils literal notranslate"><span class="pre">sklearn.utils.metadata_routing.UNCHANGED</span></code>) retains the
+existing request. This allows you to change the request for some
+parameters and not others.</p>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 1.3.</span></p>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>X_target_unlabeled</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>True</em><em>, </em><em>False</em><em>, or </em><em>None</em><em>,                     </em><em>default=sklearn.utils.metadata_routing.UNCHANGED</em>) – Metadata routing for <code class="docutils literal notranslate"><span class="pre">X_target_unlabeled</span></code> parameter in <code class="docutils literal notranslate"><span class="pre">fit</span></code>.</p></li>
+<li><p><strong>subjects</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>True</em><em>, </em><em>False</em><em>, or </em><em>None</em><em>,                     </em><em>default=sklearn.utils.metadata_routing.UNCHANGED</em>) – Metadata routing for <code class="docutils literal notranslate"><span class="pre">subjects</span></code> parameter in <code class="docutils literal notranslate"><span class="pre">fit</span></code>.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><strong>self</strong> – The updated object.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)">object</a></p>
 </dd>
 </dl>
 </dd></dl>

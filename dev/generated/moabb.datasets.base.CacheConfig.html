@@ -588,6 +588,7 @@
 <li class="toctree-l1"><a class="reference internal" href="moabb.datasets.Daly2020.html">moabb.datasets.Daly2020</a></li>
 <li class="toctree-l1"><a class="reference internal" href="moabb.datasets.Damm2026.html">moabb.datasets.Damm2026</a></li>
 <li class="toctree-l1"><a class="reference internal" href="moabb.datasets.Peterson2020.html">moabb.datasets.Peterson2020</a></li>
+<li class="toctree-l1"><a class="reference internal" href="moabb.datasets.Sun2026.html">moabb.datasets.Sun2026</a></li>
 <li class="toctree-l1"><a class="reference internal" href="moabb.datasets.Lee2019_MI.html">moabb.datasets.Lee2019_MI</a></li>
 <li class="toctree-l1"><a class="reference internal" href="moabb.datasets.GrosseWentrup2009.html">moabb.datasets.GrosseWentrup2009</a></li>
 <li class="toctree-l1"><a class="reference internal" href="moabb.datasets.MIND2026.html">moabb.datasets.MIND2026</a></li>
@@ -987,8 +988,8 @@
 <li><p><strong>save_*</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a>) – This flag specifies whether to save the output of the corresponding
 step to disk.</p></li>
 <li><p><strong>use</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a>) – This flag specifies whether to use the disk cache in case it exists.
-If True, the Raw or Epochs objects returned will not be preloaded
-(this saves some time). Otherwise, they will be preloaded.
+Cached Raw or Epochs objects can be read without preloading.
+On a cache miss, preloading depends on the dataset reader.
 The save_* and overwrite_* keys apply regardless of this flag.</p></li>
 <li><p><strong>overwrite_*</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a>) – This flag specifies whether to erase the corresponding disk cache in
 case it exists, before re-processing the data.</p></li>

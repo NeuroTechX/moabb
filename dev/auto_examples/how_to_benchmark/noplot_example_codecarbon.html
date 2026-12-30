@@ -11,10 +11,10 @@
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://moabb.neurotechx.com/docs/auto_examples/how_to_benchmark/noplot_example_codecarbon.html" />
 <meta property="og:site_name" content="MOABB - Mother of all BCI Benchmarks" />
-<meta property="og:description" content="This example shows how to use MOABB to track the CO2 footprint using CodeCarbon library. For this example, we will use only one dataset to keep the computation time low, but this benchmark is desig..." />
+<meta property="og:description" content="Compare four pipelines for left- versus right-hand motor imagery using CodeCarbon to track their emissions. Install the optional dependency with pip install &quot;moabb[carbonemission]&quot; before..." />
 <meta property="og:image" content="https://moabb.neurotechx.com/docs/_static/moabb_og_card.png" />
 <meta property="og:image:alt" content="MOABB – reproducible EEG and BCI benchmarking in Python" />
-<meta name="description" content="This example shows how to use MOABB to track the CO2 footprint using CodeCarbon library. For this example, we will use only one dataset to keep the computation time low, but this benchmark is desig..." />
+<meta name="description" content="Compare four pipelines for left- versus right-hand motor imagery using CodeCarbon to track their emissions. Install the optional dependency with pip install &quot;moabb[carbonemission]&quot; before..." />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:site" content="@NeuroTechX" />
 
@@ -691,22 +691,20 @@ to download the full example code.</p>
 </div>
 <section class="sphx-glr-example-title" id="benchmarking-with-moabb-showing-the-co2-footprint">
 <span id="sphx-glr-auto-examples-how-to-benchmark-noplot-example-codecarbon-py"></span><h1>Benchmarking with MOABB showing the CO2 footprint<a class="headerlink" href="#benchmarking-with-moabb-showing-the-co2-footprint" title="Link to this heading">#</a></h1>
-<p>This example shows how to use MOABB to track the CO2 footprint
-using <a class="reference external" href="https://codecarbon.io/">CodeCarbon library</a>.
-For this example, we will use only one
-dataset to keep the computation time low, but this benchmark is designed
-to easily scale to many datasets. Due to limitation of online documentation
-generation, the results are computed on a local cluster but could be easily
-replicated on your infrastructure.</p>
+<p>Compare four pipelines for left- versus right-hand motor imagery using
+<a class="reference external" href="https://codecarbon.io/">CodeCarbon</a> to track their emissions. Install
+the optional dependency with <code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">&quot;moabb[carbonemission]&quot;</span></code> before
+running the example.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="c1"># Authors: Igor Carrara &lt;igor.carrara&#64;inria.fr&gt;</span><span class="w">
 </span><span class="c1">#          Bruno Aristimunha &lt;b.aristimunha&#64;gmail.com&gt;</span><span class="w">
 </span><span class="c1">#          Ethan Davis &lt;davise5&#64;uw.edu&gt;</span><span class="w">
 </span><span class="c1">#</span><span class="w">
 </span><span class="c1"># License: BSD (3-clause)</span><span class="w">
 </span></pre></div></div>
-<div class="highlight-Python notranslate"><div class="highlight"><pre><span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib</span><span class="nn">.</span><span class="nn">pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span><span class="w">
+<div class="highlight-Python notranslate"><div class="highlight"><pre><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <a class="sphx-glr-backref-module-pathlib sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="pathlib.Path"><span class="n">Path</span></a><span class="w">
+</span><span class="w">
+</span><span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib</span><span class="nn">.</span><span class="nn">pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span><span class="w">
 </span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span><span class="w">
-</span><span class="kn">from</span><span class="w"> </span><span class="nn">scipy</span><span class="nn">.</span><span class="nn">spatial</span><span class="w"> </span><span class="kn">import</span> <a class="sphx-glr-backref-module-scipy-spatial sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.scipy.org/doc/scipy/reference/generated/scipy.spatial.ConvexHull.html#scipy.spatial.ConvexHull" title="scipy.spatial.ConvexHull"><span class="n">ConvexHull</span></a><span class="w">
 </span><span class="w">
 </span><span class="kn">from</span><span class="w"> </span><span class="nn">moabb</span><span class="w"> </span><span class="kn">import</span> <a class="sphx-glr-backref-module-moabb sphx-glr-backref-type-py-function reference internal" href="../../generated/moabb.benchmark.html#moabb.benchmark" title="moabb.benchmark"><span class="n">benchmark</span></a><span class="p">,</span> <a class="sphx-glr-backref-module-moabb sphx-glr-backref-type-py-function reference internal" href="../../generated/moabb.set_log_level.html#moabb.set_log_level" title="moabb.set_log_level"><span class="n">set_log_level</span></a><span class="w">
 </span><span class="kn">from</span><span class="w"> </span><span class="nn">moabb</span><span class="nn">.</span><span class="nn">analysis</span><span class="nn">.</span><span class="nn">plotting</span><span class="w"> </span><span class="kn">import</span> <span class="n">codecarbon_plot</span><span class="p">,</span> <span class="n">emissions_summary</span><span class="w">
@@ -718,9 +716,13 @@ replicated on your infrastructure.</p>
 </span></pre></div></div>
 <section id="loading-the-pipelines">
 <h2>Loading the pipelines<a class="headerlink" href="#loading-the-pipelines" title="Link to this heading">#</a></h2>
-<p>To run this example we use several pipelines, ML and DL (Keras) and also
-pipelines that need an optimization of the hyperparameter.
-All this different pipelines are stored in <code class="docutils literal notranslate"><span class="pre">pipelines_codecarbon</span></code></p>
+<p>The four configurations in <code class="docutils literal notranslate"><span class="pre">pipelines_codecarbon</span></code> use either common spatial
+patterns (CSP) or tangent space features. Two include a grid search:
+<code class="docutils literal notranslate"><span class="pre">CSP</span> <span class="pre">+</span> <span class="pre">LDA</span> <span class="pre">Grid</span></code> tunes the number of spatial filters and <code class="docutils literal notranslate"><span class="pre">EN</span> <span class="pre">Grid</span></code> tunes
+the elastic net mixing parameter. All four use ROC AUC as the score for
+<code class="docutils literal notranslate"><span class="pre">LeftRightImagery</span></code>.</p>
+<div class="highlight-Python notranslate"><div class="highlight"><pre><span class="n">pipeline_dir</span> <span class="o">=</span> <a class="sphx-glr-backref-module-pathlib sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="pathlib.Path"><span class="n">Path</span></a><span class="p">(</span><span class="vm">__file__</span><span class="p">)</span><span class="o">.</span><span class="n">with_name</span><span class="p">(</span><span class="s2">&quot;</span><span class="s2">pipelines_codecarbon</span><span class="s2">&quot;</span><span class="p">)</span><span class="w">
+</span></pre></div></div>
 </section>
 <section id="selecting-the-datasets-optional">
 <h2>Selecting the datasets (optional)<a class="headerlink" href="#selecting-the-datasets-optional" title="Link to this heading">#</a></h2>
@@ -733,8 +735,8 @@ command:</p>
 </span><span class="k">for</span> <span class="n">d</span> <span class="ow">in</span> <span class="n">paradigm</span><span class="o">.</span><span class="n">datasets</span><span class="p">:</span><span class="w">
 </span>    <span class="nb">print</span><span class="p">(</span><span class="n">d</span><span class="o">.</span><span class="n">code</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
-<p>In this example, we will use only the last dataset, ‘Zhou 2016’, considering
-only the first subject.</p>
+<p>To limit computation, select the first subject in each of two datasets,
+Zhou2016 and BNCI2014_001.</p>
 </section>
 <section id="running-the-benchmark">
 <h2>Running the benchmark<a class="headerlink" href="#running-the-benchmark" title="Link to this heading">#</a></h2>
@@ -758,57 +760,19 @@ folder.</p>
 </section>
 <section id="configuring-codecarbon-tracking">
 <h2>Configuring CodeCarbon Tracking<a class="headerlink" href="#configuring-codecarbon-tracking" title="Link to this heading">#</a></h2>
-<p>The <code class="docutils literal notranslate"><span class="pre">benchmark</span></code> function supports CodeCarbon configuration through the
-<code class="docutils literal notranslate"><span class="pre">codecarbon_config</span></code> parameter. This allows fine-grained control over how
-emissions are tracked and reported.</p>
-<p>CodeCarbon provides many configuration options:</p>
-<dl class="simple">
-<dt><strong>Output Options:</strong></dt><dd><ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">output_methods</span></code> (list): Output methods, e.g. [‘csv’] to save results to a CSV file</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">log_level</span></code> (str): Logging verbosity (default: ‘error’)</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">output_dir</span></code> (str): Directory for output files (default: ‘.’)</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">output_file</span></code> (str): CSV filename (default: ‘emissions.csv’)</p></li>
-</ul>
-</dd>
-<dt><strong>Tracking Options:</strong></dt><dd><ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">tracking_mode</span></code> (str): ‘machine’ for system-wide, ‘process’ for isolated</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">measure_power_secs</span></code> (int): Power measurement interval in seconds</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">experiment_name</span></code> (str): Label for the experiment</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">project_name</span></code> (str): Project identifier</p></li>
-</ul>
-</dd>
-<dt><strong>Hardware Options:</strong></dt><dd><ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">gpu_ids</span></code> (str): Comma-separated GPU IDs to track</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">force_cpu_power</span></code> (float): Manual CPU power in watts</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">force_ram_power</span></code> (float): Manual RAM power in watts</p></li>
-</ul>
-</dd>
-<dt><strong>API &amp; Output Backends:</strong></dt><dd><ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">output_methods</span></code> can also include ‘api’ to send data to the CodeCarbon API</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">api_endpoint</span></code> (str): Custom API endpoint</p></li>
-<li><p>‘prometheus’ in <code class="docutils literal notranslate"><span class="pre">output_methods</span></code> pushes to Prometheus</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">prometheus_url</span></code> (str): Prometheus server address</p></li>
-</ul>
-</dd>
-<dt><strong>Location &amp; Electricity:</strong></dt><dd><ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">country_2letter_iso_code</span></code> (str): Country code for carbon intensity</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">electricitymaps_api_token</span></code> (str): API token for real-time data</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">pue</span></code> (float): Power Usage Effectiveness of data center</p></li>
-</ul>
-</dd>
-</dl>
-<p>Example 1: Basic configuration with CSV output and verbose logging
-Note: Using ‘process’ tracking mode requires fewer system permissions than ‘machine’ mode</p>
+<p>Pass <code class="docutils literal notranslate"><span class="pre">codecarbon_config</span></code> to <code class="docutils literal notranslate"><span class="pre">benchmark</span></code> to track this process and save a CSV.
+See the <a class="reference external" href="https://mlco2.github.io/codecarbon/latest/how-to/configuration/">CodeCarbon configuration guide</a>
+for other output methods and hardware settings.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="n">codecarbon_config</span> <span class="o">=</span> <span class="p">{</span><span class="w">
 </span>    <span class="s2">&quot;</span><span class="s2">output_methods</span><span class="s2">&quot;</span><span class="p">:</span> <span class="p">[</span><span class="s2">&quot;</span><span class="s2">csv</span><span class="s2">&quot;</span><span class="p">]</span><span class="p">,</span><span class="w">
 </span>    <span class="s2">&quot;</span><span class="s2">log_level</span><span class="s2">&quot;</span><span class="p">:</span> <span class="s2">&quot;</span><span class="s2">error</span><span class="s2">&quot;</span><span class="p">,</span><span class="w">
 </span>    <span class="s2">&quot;</span><span class="s2">output_file</span><span class="s2">&quot;</span><span class="p">:</span> <span class="s2">&quot;</span><span class="s2">emissions_results.csv</span><span class="s2">&quot;</span><span class="p">,</span><span class="w">
-</span>    <span class="s2">&quot;</span><span class="s2">experiment_name</span><span class="s2">&quot;</span><span class="p">:</span> <span class="s2">&quot;</span><span class="s2">MOABB_Benchmark_Zhou2016</span><span class="s2">&quot;</span><span class="p">,</span><span class="w">
+</span>    <span class="s2">&quot;</span><span class="s2">experiment_name</span><span class="s2">&quot;</span><span class="p">:</span> <span class="s2">&quot;</span><span class="s2">MOABB_Benchmark_LeftRightImagery</span><span class="s2">&quot;</span><span class="p">,</span><span class="w">
 </span>    <span class="s2">&quot;</span><span class="s2">tracking_mode</span><span class="s2">&quot;</span><span class="p">:</span> <span class="s2">&quot;</span><span class="s2">process</span><span class="s2">&quot;</span><span class="p">,</span>  <span class="c1"># Use process-level tracking to reduce permission requirements</span><span class="w">
 </span><span class="p">}</span><span class="w">
 </span><span class="w">
 </span><span class="n">results</span> <span class="o">=</span> <a class="sphx-glr-backref-module-moabb sphx-glr-backref-type-py-function reference internal" href="../../generated/moabb.benchmark.html#moabb.benchmark" title="moabb.benchmark"><span class="n">benchmark</span></a><span class="p">(</span><span class="w">
-</span>    <span class="n">pipelines</span><span class="o">=</span><span class="s2">&quot;</span><span class="s2">./pipelines_codecarbon/</span><span class="s2">&quot;</span><span class="p">,</span><span class="w">
+</span>    <span class="n">pipelines</span><span class="o">=</span><span class="nb">str</span><span class="p">(</span><span class="n">pipeline_dir</span><span class="p">)</span><span class="p">,</span><span class="w">
 </span>    <span class="n">evaluations</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;</span><span class="s2">WithinSession</span><span class="s2">&quot;</span><span class="p">]</span><span class="p">,</span><span class="w">
 </span>    <span class="n">paradigms</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;</span><span class="s2">LeftRightImagery</span><span class="s2">&quot;</span><span class="p">]</span><span class="p">,</span><span class="w">
 </span>    <span class="n">include_datasets</span><span class="o">=</span><span class="n">datasets</span><span class="p">,</span><span class="w">
@@ -821,8 +785,10 @@ Note: Using ‘process’ tracking mode requires fewer system permissions than �
 </span></pre></div></div>
 <p>Benchmark prints a summary of the results. Detailed results are saved in a
 pandas dataframe, and can be used to generate figures. The analysis &amp; figures
-are saved in the <code class="docutils literal notranslate"><span class="pre">benchmark</span></code> folder.</p>
-<div class="highlight-Python notranslate"><div class="highlight"><pre><span class="n">results</span><span class="o">.</span><span class="n">head</span><span class="p">(</span><span class="p">)</span><span class="w">
+are saved in the <code class="docutils literal notranslate"><span class="pre">benchmark</span></code> folder.
+MOABB records emissions in grams. The plots below use kilograms.</p>
+<div class="highlight-Python notranslate"><div class="highlight"><pre><span class="n">results</span><span class="p">[</span><span class="s2">&quot;</span><span class="s2">carbon_emission</span><span class="s2">&quot;</span><span class="p">]</span> <span class="o">/</span><span class="o">=</span> <span class="mi">1000</span><span class="w">
+</span><span class="n">results</span><span class="o">.</span><span class="n">head</span><span class="p">(</span><span class="p">)</span><span class="w">
 </span><span class="w">
 </span><span class="n">order_list</span> <span class="o">=</span> <span class="p">[</span><span class="s2">&quot;</span><span class="s2">CSP + SVM</span><span class="s2">&quot;</span><span class="p">,</span> <span class="s2">&quot;</span><span class="s2">Tangent Space LR</span><span class="s2">&quot;</span><span class="p">,</span> <span class="s2">&quot;</span><span class="s2">EN Grid</span><span class="s2">&quot;</span><span class="p">,</span> <span class="s2">&quot;</span><span class="s2">CSP + LDA Grid</span><span class="s2">&quot;</span><span class="p">]</span><span class="w">
 </span></pre></div></div>
@@ -846,111 +812,25 @@ emissions.</p>
 </dd>
 </dl>
 <p><strong>Best for:</strong> Understanding overall emissions impact</p>
-<div class="highlight-Python notranslate"><div class="highlight"><pre><span class="n">fig1</span> <span class="o">=</span> <span class="n">codecarbon_plot</span><span class="p">(</span><span class="n">results</span><span class="p">,</span> <span class="n">order_list</span><span class="p">,</span> <span class="n">country</span><span class="o">=</span><span class="s2">&quot;</span><span class="s2">(France)</span><span class="s2">&quot;</span><span class="p">)</span><span class="w">
+<div class="highlight-Python notranslate"><div class="highlight"><pre><span class="n">fig1</span> <span class="o">=</span> <span class="n">codecarbon_plot</span><span class="p">(</span><span class="n">results</span><span class="p">,</span> <span class="n">order_list</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
 </section>
 <section id="visualization-mode-2-energy-efficiency-analysis">
 <h3>Visualization Mode 2: Energy Efficiency Analysis<a class="headerlink" href="#visualization-mode-2-energy-efficiency-analysis" title="Link to this heading">#</a></h3>
-<p>This mode adds a subplot showing energy efficiency, calculated as:
-<strong>Efficiency = Accuracy Score / CO2 Emissions (kg)</strong></p>
-<p>Higher efficiency means the pipeline achieves better accuracy with less
-carbon cost. This is the key metric for sustainable machine learning.</p>
-<dl class="simple">
-<dt><strong>What it shows:</strong></dt><dd><ul class="simple">
-<li><p>Bar chart: Pipelines ranked by energy efficiency</p></li>
-<li><p>Values: Efficiency score (higher is better)</p></li>
-<li><p>Colors: Pipeline identification</p></li>
-</ul>
-</dd>
-</dl>
-<p><strong>Best for:</strong> Identifying which pipelines are most sustainable
-<strong>Use case:</strong> When you care about accuracy-to-emissions ratio</p>
-<div class="highlight-Python notranslate"><div class="highlight"><pre><span class="n">fig2</span> <span class="o">=</span> <span class="n">codecarbon_plot</span><span class="p">(</span><span class="n">results</span><span class="p">,</span> <span class="n">order_list</span><span class="p">,</span> <span class="n">country</span><span class="o">=</span><span class="s2">&quot;</span><span class="s2">(France)</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">include_efficiency</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span><span class="w">
+<p>This mode ranks the pipelines by mean ROC AUC divided by mean CO2
+emissions in kilograms.</p>
+<div class="highlight-Python notranslate"><div class="highlight"><pre><span class="n">fig2</span> <span class="o">=</span> <span class="n">codecarbon_plot</span><span class="p">(</span><span class="n">results</span><span class="p">,</span> <span class="n">order_list</span><span class="p">,</span> <span class="n">include_efficiency</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
 </section>
-<section id="visualization-mode-3-complete-analysis-with-pareto-frontier">
-<h3>Visualization Mode 3: Complete Analysis with Pareto Frontier<a class="headerlink" href="#visualization-mode-3-complete-analysis-with-pareto-frontier" title="Link to this heading">#</a></h3>
-<dl class="simple">
-<dt>This comprehensive mode shows ALL three visualizations:</dt><dd><ol class="arabic simple">
-<li><p>CO2 emissions per dataset (shows raw environmental impact)</p></li>
-<li><p>Energy efficiency ranking (shows best accuracy/emissions ratio)</p></li>
-<li><p>Accuracy vs emissions scatter (shows performance-sustainability trade-off)</p></li>
-</ol>
-</dd>
-</dl>
-<p>The third plot shows the <strong>Pareto frontier</strong>: pipelines in the upper-right
-are Pareto-optimal (you cannot improve accuracy without increasing emissions
-or vice versa).</p>
-<dl class="simple">
-<dt><strong>What each plot shows:</strong></dt><dd><ul class="simple">
-<li><p>Plot 1: Raw emissions across datasets and pipelines</p></li>
-<li><p>Plot 2: Which pipelines are most efficient (sorted ranking)</p></li>
-<li><p>Plot 3: Accuracy vs emissions scatter (find the best balance)</p></li>
-</ul>
-</dd>
-</dl>
-<p><strong>Best for:</strong> Complete sustainability analysis and informed decision-making
-<strong>Use case:</strong> Selecting the best pipeline considering both performance and environmental impact</p>
+<section id="visualization-mode-3-comparing-performance-and-emissions">
+<h3>Visualization Mode 3: Comparing performance and emissions<a class="headerlink" href="#visualization-mode-3-comparing-performance-and-emissions" title="Link to this heading">#</a></h3>
+<p>The third panel shows mean score versus mean emissions. The final section
+below identifies the Pareto frontier of these points.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="n">fig3</span> <span class="o">=</span> <span class="n">codecarbon_plot</span><span class="p">(</span><span class="w">
-</span>    <span class="n">results</span><span class="p">,</span><span class="w">
-</span>    <span class="n">order_list</span><span class="p">,</span><span class="w">
-</span>    <span class="n">country</span><span class="o">=</span><span class="s2">&quot;</span><span class="s2">(France)</span><span class="s2">&quot;</span><span class="p">,</span><span class="w">
-</span>    <span class="n">include_efficiency</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span><span class="w">
-</span>    <span class="n">include_power_vs_score</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span><span class="w">
+</span>    <span class="n">results</span><span class="p">,</span> <span class="n">order_list</span><span class="p">,</span> <span class="n">include_efficiency</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">include_power_vs_score</span><span class="o">=</span><span class="kc">True</span><span class="w">
 </span><span class="p">)</span><span class="w">
-</span><span class="nb">print</span><span class="p">(</span><span class="s2">&quot;</span><span class="s2">Mode 3 created: Complete analysis with Pareto frontier visualization</span><span class="s2">&quot;</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
 </section>
-</section>
-<section id="codecarbon-configuration-examples">
-<h2>CodeCarbon Configuration Examples<a class="headerlink" href="#codecarbon-configuration-examples" title="Link to this heading">#</a></h2>
-<p>Below are additional configuration examples for different use cases:</p>
-<p><strong>Example 2: Process-level tracking with custom tracking interval</strong></p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span class="n">codecarbon_config</span> <span class="o">=</span> <span class="p">{</span><span class="w">
-</span>    <span class="s1">'</span><span class="s1">tracking_mode</span><span class="s1">'</span><span class="p">:</span> <span class="s1">'</span><span class="s1">process</span><span class="s1">'</span><span class="p">,</span><span class="w">
-</span>    <span class="s1">'</span><span class="s1">measure_power_secs</span><span class="s1">'</span><span class="p">:</span> <span class="mi">30</span><span class="p">,</span><span class="w">
-</span>    <span class="s1">'</span><span class="s1">output_methods</span><span class="s1">'</span><span class="p">:</span> <span class="p">[</span><span class="s1">'</span><span class="s1">csv</span><span class="s1">'</span><span class="p">]</span><span class="p">,</span><span class="w">
-</span>    <span class="s1">'</span><span class="s1">log_level</span><span class="s1">'</span><span class="p">:</span> <span class="s1">'</span><span class="s1">debug</span><span class="s1">'</span><span class="w">
-</span><span class="p">}</span><span class="w">
-</span></pre></div></div>
-<p><strong>Example 3: GPU tracking with specific IDs</strong></p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span class="n">codecarbon_config</span> <span class="o">=</span> <span class="p">{</span><span class="w">
-</span>    <span class="s1">'</span><span class="s1">gpu_ids</span><span class="s1">'</span><span class="p">:</span> <span class="s1">'</span><span class="s1">0,1,2</span><span class="s1">'</span><span class="p">,</span>  <span class="c1"># Track GPUs 0, 1, 2</span><span class="w">
-</span>    <span class="s1">'</span><span class="s1">output_methods</span><span class="s1">'</span><span class="p">:</span> <span class="p">[</span><span class="s1">'</span><span class="s1">csv</span><span class="s1">'</span><span class="p">]</span><span class="p">,</span><span class="w">
-</span>    <span class="s1">'</span><span class="s1">experiment_name</span><span class="s1">'</span><span class="p">:</span> <span class="s1">'</span><span class="s1">multi_gpu_benchmark</span><span class="s1">'</span><span class="w">
-</span><span class="p">}</span><span class="w">
-</span></pre></div></div>
-<p><strong>Example 4: Real-time carbon intensity data with Electricity Maps API</strong></p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span class="n">codecarbon_config</span> <span class="o">=</span> <span class="p">{</span><span class="w">
-</span>    <span class="s1">'</span><span class="s1">electricitymaps_api_token</span><span class="s1">'</span><span class="p">:</span> <span class="s1">'</span><span class="s1">your-token-here</span><span class="s1">'</span><span class="p">,</span><span class="w">
-</span>    <span class="s1">'</span><span class="s1">country_2letter_iso_code</span><span class="s1">'</span><span class="p">:</span> <span class="s1">'</span><span class="s1">FR</span><span class="s1">'</span><span class="p">,</span><span class="w">
-</span>    <span class="s1">'</span><span class="s1">output_methods</span><span class="s1">'</span><span class="p">:</span> <span class="p">[</span><span class="s1">'</span><span class="s1">csv</span><span class="s1">'</span><span class="p">]</span><span class="p">,</span><span class="w">
-</span>    <span class="s1">'</span><span class="s1">output_file</span><span class="s1">'</span><span class="p">:</span> <span class="s1">'</span><span class="s1">emissions_real_time.csv</span><span class="s1">'</span><span class="w">
-</span><span class="p">}</span><span class="w">
-</span></pre></div></div>
-<p><strong>Example 5: API-based tracking and reporting</strong></p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span class="n">codecarbon_config</span> <span class="o">=</span> <span class="p">{</span><span class="w">
-</span>    <span class="s1">'</span><span class="s1">output_methods</span><span class="s1">'</span><span class="p">:</span> <span class="p">[</span><span class="s1">'</span><span class="s1">api</span><span class="s1">'</span><span class="p">]</span><span class="p">,</span><span class="w">
-</span>    <span class="s1">'</span><span class="s1">api_endpoint</span><span class="s1">'</span><span class="p">:</span> <span class="s1">'</span><span class="s1">https://api.codecarbon.io</span><span class="s1">'</span><span class="p">,</span><span class="w">
-</span>    <span class="s1">'</span><span class="s1">api_key</span><span class="s1">'</span><span class="p">:</span> <span class="s1">'</span><span class="s1">your-api-key</span><span class="s1">'</span><span class="p">,</span><span class="w">
-</span>    <span class="s1">'</span><span class="s1">project_name</span><span class="s1">'</span><span class="p">:</span> <span class="s1">'</span><span class="s1">MOABB_Project</span><span class="s1">'</span><span class="w">
-</span><span class="p">}</span><span class="w">
-</span></pre></div></div>
-<p><strong>Example 6: Prometheus metrics export</strong></p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span class="n">codecarbon_config</span> <span class="o">=</span> <span class="p">{</span><span class="w">
-</span>    <span class="s1">'</span><span class="s1">output_methods</span><span class="s1">'</span><span class="p">:</span> <span class="p">[</span><span class="s1">'</span><span class="s1">prometheus</span><span class="s1">'</span><span class="p">]</span><span class="p">,</span><span class="w">
-</span>    <span class="s1">'</span><span class="s1">prometheus_url</span><span class="s1">'</span><span class="p">:</span> <span class="s1">'</span><span class="s1">http://localhost:9091</span><span class="s1">'</span><span class="p">,</span><span class="w">
-</span>    <span class="s1">'</span><span class="s1">experiment_name</span><span class="s1">'</span><span class="p">:</span> <span class="s1">'</span><span class="s1">moabb_metrics</span><span class="s1">'</span><span class="w">
-</span><span class="p">}</span><span class="w">
-</span></pre></div></div>
-<p><strong>Example 7: Custom data center with manual power specifications</strong></p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span class="n">codecarbon_config</span> <span class="o">=</span> <span class="p">{</span><span class="w">
-</span>    <span class="s1">'</span><span class="s1">force_cpu_power</span><span class="s1">'</span><span class="p">:</span> <span class="mf">150.0</span><span class="p">,</span>  <span class="c1"># Watts</span><span class="w">
-</span>    <span class="s1">'</span><span class="s1">force_ram_power</span><span class="s1">'</span><span class="p">:</span> <span class="mf">20.0</span><span class="p">,</span>   <span class="c1"># Watts</span><span class="w">
-</span>    <span class="s1">'</span><span class="s1">pue</span><span class="s1">'</span><span class="p">:</span> <span class="mf">1.2</span><span class="p">,</span>                <span class="c1"># Data center PUE</span><span class="w">
-</span>    <span class="s1">'</span><span class="s1">output_methods</span><span class="s1">'</span><span class="p">:</span> <span class="p">[</span><span class="s1">'</span><span class="s1">csv</span><span class="s1">'</span><span class="p">]</span><span class="w">
-</span><span class="p">}</span><span class="w">
-</span></pre></div></div>
 <section id="emissions-summary-report-and-analysis">
 <h3>Emissions Summary Report and Analysis<a class="headerlink" href="#emissions-summary-report-and-analysis" title="Link to this heading">#</a></h3>
 <p>Beyond visualizations, you can generate a detailed summary report using
@@ -962,10 +842,10 @@ for data-driven decision making.</p>
 <section id="creating-summary-visualizations">
 <h3>Creating Summary Visualizations<a class="headerlink" href="#creating-summary-visualizations" title="Link to this heading">#</a></h3>
 <p>Instead of text summaries, we create comprehensive visualizations that
-show the relationships between accuracy, efficiency, and emissions.</p>
+show the relationships between ROC AUC, efficiency, and emissions.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="n">fig_summary</span><span class="p">,</span> <span class="n">axes</span> <span class="o">=</span> <a class="sphx-glr-backref-module-matplotlib-pyplot sphx-glr-backref-type-py-function reference external" href="https://matplotlib.org/stable/api/_as_gen/matplotlib.pyplot.subplots.html#matplotlib.pyplot.subplots" title="matplotlib.pyplot.subplots"><span class="n">plt</span><span class="o">.</span><span class="n">subplots</span></a><span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">14</span><span class="p">,</span> <span class="mi">10</span><span class="p">)</span><span class="p">)</span><span class="w">
 </span><span class="n">fig_summary</span><span class="o">.</span><span class="n">suptitle</span><span class="p">(</span><span class="w">
-</span>    <span class="s2">&quot;</span><span class="s2">Emissions Summary: Accuracy, Efficiency, and Environmental Impact</span><span class="s2">&quot;</span><span class="p">,</span><span class="w">
+</span>    <span class="s2">&quot;</span><span class="s2">Emissions Summary: ROC AUC, Efficiency, and Environmental Impact</span><span class="s2">&quot;</span><span class="p">,</span><span class="w">
 </span>    <span class="n">fontsize</span><span class="o">=</span><span class="mi">16</span><span class="p">,</span><span class="w">
 </span>    <span class="n">fontweight</span><span class="o">=</span><span class="s2">&quot;</span><span class="s2">bold</span><span class="s2">&quot;</span><span class="p">,</span><span class="w">
 </span><span class="p">)</span><span class="w">
@@ -980,7 +860,7 @@ show the relationships between accuracy, efficiency, and emissions.</p>
 </span><span class="n">ax1</span><span class="o">.</span><span class="n">barh</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">summary_sorted</span><span class="p">)</span><span class="p">)</span><span class="p">,</span> <span class="n">summary_sorted</span><span class="p">[</span><span class="s2">&quot;</span><span class="s2">efficiency</span><span class="s2">&quot;</span><span class="p">]</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="n">colors</span><span class="p">)</span><span class="w">
 </span><span class="n">ax1</span><span class="o">.</span><span class="n">set_yticks</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">summary_sorted</span><span class="p">)</span><span class="p">)</span><span class="p">)</span><span class="w">
 </span><span class="n">ax1</span><span class="o">.</span><span class="n">set_yticklabels</span><span class="p">(</span><span class="n">summary_sorted</span><span class="o">.</span><span class="n">index</span><span class="p">)</span><span class="w">
-</span><span class="n">ax1</span><span class="o">.</span><span class="n">set_xlabel</span><span class="p">(</span><span class="s2">&quot;</span><span class="s2">Efficiency (Accuracy / kg CO2)</span><span class="s2">&quot;</span><span class="p">)</span><span class="w">
+</span><span class="n">ax1</span><span class="o">.</span><span class="n">set_xlabel</span><span class="p">(</span><span class="s2">&quot;</span><span class="s2">Efficiency (ROC AUC / kg CO2)</span><span class="s2">&quot;</span><span class="p">)</span><span class="w">
 </span><span class="n">ax1</span><span class="o">.</span><span class="n">set_title</span><span class="p">(</span><span class="s2">&quot;</span><span class="s2">Pipeline Efficiency Ranking</span><span class="se">\n</span><span class="s2">(Higher is Better)</span><span class="s2">&quot;</span><span class="p">)</span><span class="w">
 </span><span class="n">ax1</span><span class="o">.</span><span class="n">grid</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="s2">&quot;</span><span class="s2">x</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">alpha</span><span class="o">=</span><span class="mf">0.3</span><span class="p">)</span><span class="w">
 </span><span class="w">
@@ -999,7 +879,7 @@ show the relationships between accuracy, efficiency, and emissions.</p>
 </span><span class="n">ax2</span><span class="o">.</span><span class="n">set_title</span><span class="p">(</span><span class="s2">&quot;</span><span class="s2">Carbon Footprint per Pipeline</span><span class="se">\n</span><span class="s2">(Lower is Better)</span><span class="s2">&quot;</span><span class="p">)</span><span class="w">
 </span><span class="n">ax2</span><span class="o">.</span><span class="n">grid</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="s2">&quot;</span><span class="s2">y</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">alpha</span><span class="o">=</span><span class="mf">0.3</span><span class="p">)</span><span class="w">
 </span><span class="w">
-</span><span class="c1"># Plot 3: Accuracy Distribution with Standard Deviation</span><span class="w">
+</span><span class="c1"># Plot 3: ROC AUC Distribution with Standard Deviation</span><span class="w">
 </span><span class="n">ax3</span> <span class="o">=</span> <span class="n">axes</span><span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">]</span><span class="w">
 </span><span class="n">summary_sorted_score</span> <span class="o">=</span> <span class="n">summary</span><span class="o">.</span><span class="n">sort_values</span><span class="p">(</span><span class="s2">&quot;</span><span class="s2">avg_score</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">ascending</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span><span class="w">
 </span><span class="n">x_pos</span> <span class="o">=</span> <a class="sphx-glr-backref-module-numpy sphx-glr-backref-type-py-function reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.arange.html#numpy.arange" title="numpy.arange"><span class="n">np</span><span class="o">.</span><span class="n">arange</span></a><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">summary_sorted_score</span><span class="p">)</span><span class="p">)</span><span class="w">
@@ -1013,8 +893,8 @@ show the relationships between accuracy, efficiency, and emissions.</p>
 </span><span class="p">)</span><span class="w">
 </span><span class="n">ax3</span><span class="o">.</span><span class="n">set_xticks</span><span class="p">(</span><span class="n">x_pos</span><span class="p">)</span><span class="w">
 </span><span class="n">ax3</span><span class="o">.</span><span class="n">set_xticklabels</span><span class="p">(</span><span class="n">summary_sorted_score</span><span class="o">.</span><span class="n">index</span><span class="p">,</span> <span class="n">rotation</span><span class="o">=</span><span class="mi">45</span><span class="p">,</span> <span class="n">ha</span><span class="o">=</span><span class="s2">&quot;</span><span class="s2">right</span><span class="s2">&quot;</span><span class="p">)</span><span class="w">
-</span><span class="n">ax3</span><span class="o">.</span><span class="n">set_ylabel</span><span class="p">(</span><span class="s2">&quot;</span><span class="s2">Average Score</span><span class="s2">&quot;</span><span class="p">)</span><span class="w">
-</span><span class="n">ax3</span><span class="o">.</span><span class="n">set_title</span><span class="p">(</span><span class="s2">&quot;</span><span class="s2">Accuracy Performance with Variability</span><span class="se">\n</span><span class="s2">(Higher is Better)</span><span class="s2">&quot;</span><span class="p">)</span><span class="w">
+</span><span class="n">ax3</span><span class="o">.</span><span class="n">set_ylabel</span><span class="p">(</span><span class="s2">&quot;</span><span class="s2">Mean ROC AUC</span><span class="s2">&quot;</span><span class="p">)</span><span class="w">
+</span><span class="n">ax3</span><span class="o">.</span><span class="n">set_title</span><span class="p">(</span><span class="s2">&quot;</span><span class="s2">ROC AUC with Variability</span><span class="se">\n</span><span class="s2">(Higher is Better)</span><span class="s2">&quot;</span><span class="p">)</span><span class="w">
 </span><span class="n">ax3</span><span class="o">.</span><span class="n">set_ylim</span><span class="p">(</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">]</span><span class="p">)</span><span class="w">
 </span><span class="n">ax3</span><span class="o">.</span><span class="n">grid</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="s2">&quot;</span><span class="s2">y</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">alpha</span><span class="o">=</span><span class="mf">0.3</span><span class="p">)</span><span class="w">
 </span><span class="w">
@@ -1038,70 +918,47 @@ show the relationships between accuracy, efficiency, and emissions.</p>
 </section>
 <section id="pareto-frontier-for-decision-making">
 <h3>Pareto Frontier for Decision Making<a class="headerlink" href="#pareto-frontier-for-decision-making" title="Link to this heading">#</a></h3>
-<p>The Pareto frontier visualization helps identify the best trade-off
-between accuracy and environmental impact. Points on the frontier are
-Pareto-optimal: you cannot improve accuracy without increasing emissions
-or vice versa.</p>
+<p>A pipeline is on the frontier if no other pipeline achieves a higher ROC AUC
+with the same or lower emissions, or the same ROC AUC with lower emissions.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="n">fig_pareto</span><span class="p">,</span> <span class="n">ax</span> <span class="o">=</span> <a class="sphx-glr-backref-module-matplotlib-pyplot sphx-glr-backref-type-py-function reference external" href="https://matplotlib.org/stable/api/_as_gen/matplotlib.pyplot.subplots.html#matplotlib.pyplot.subplots" title="matplotlib.pyplot.subplots"><span class="n">plt</span><span class="o">.</span><span class="n">subplots</span></a><span class="p">(</span><span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">10</span><span class="p">,</span> <span class="mi">8</span><span class="p">)</span><span class="p">)</span><span class="w">
 </span><span class="w">
-</span><span class="c1"># Calculate Pareto frontier</span><span class="w">
-</span><span class="n">points</span> <span class="o">=</span> <span class="n">summary</span><span class="p">[</span><span class="p">[</span><span class="s2">&quot;</span><span class="s2">avg_score</span><span class="s2">&quot;</span><span class="p">,</span> <span class="s2">&quot;</span><span class="s2">avg_emissions</span><span class="s2">&quot;</span><span class="p">]</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="w">
-</span><span class="n">hull</span> <span class="o">=</span> <a class="sphx-glr-backref-module-scipy-spatial sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.scipy.org/doc/scipy/reference/generated/scipy.spatial.ConvexHull.html#scipy.spatial.ConvexHull" title="scipy.spatial.ConvexHull"><span class="n">ConvexHull</span></a><span class="p">(</span><span class="n">points</span><span class="p">)</span><span class="w">
-</span><span class="n">frontier_indices</span> <span class="o">=</span> <span class="n">hull</span><span class="o">.</span><span class="n">vertices</span><span class="w">
+</span><span class="c1"># At each emissions level, keep the best score only if it improves on all</span><span class="w">
+</span><span class="c1"># scores at lower emissions. Grouping sorts the emissions in ascending order.</span><span class="w">
+</span><span class="n">best_scores</span> <span class="o">=</span> <span class="n">summary</span><span class="o">.</span><span class="n">groupby</span><span class="p">(</span><span class="s2">&quot;</span><span class="s2">avg_emissions</span><span class="s2">&quot;</span><span class="p">)</span><span class="p">[</span><span class="s2">&quot;</span><span class="s2">avg_score</span><span class="s2">&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="p">)</span><span class="o">.</span><span class="n">dropna</span><span class="p">(</span><span class="p">)</span><span class="w">
+</span><span class="n">previous_best</span> <span class="o">=</span> <span class="n">best_scores</span><span class="o">.</span><span class="n">cummax</span><span class="p">(</span><span class="p">)</span><span class="o">.</span><span class="n">shift</span><span class="p">(</span><span class="n">fill_value</span><span class="o">=</span><span class="o">-</span><a class="sphx-glr-backref-module-numpy sphx-glr-backref-type-py-data reference external" href="https://numpy.org/doc/stable/reference/constants.html#numpy.inf" title="numpy.inf"><span class="n">np</span><span class="o">.</span><span class="n">inf</span></a><span class="p">)</span><span class="w">
+</span><span class="n">frontier</span> <span class="o">=</span> <span class="n">best_scores</span><span class="p">[</span><span class="n">best_scores</span> <span class="o">&gt;</span> <span class="n">previous_best</span><span class="p">]</span><span class="w">
 </span><span class="w">
-</span><span class="c1"># Plot all pipelines</span><span class="w">
-</span><span class="k">for</span> <span class="n">idx</span><span class="p">,</span> <span class="n">pipeline</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">summary</span><span class="o">.</span><span class="n">index</span><span class="p">)</span><span class="p">:</span><span class="w">
-</span>    <span class="k">if</span> <span class="n">idx</span> <span class="ow">in</span> <span class="n">frontier_indices</span><span class="p">:</span><span class="w">
-</span>        <span class="n">ax</span><span class="o">.</span><span class="n">scatter</span><span class="p">(</span><span class="w">
-</span>            <span class="n">summary</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">pipeline</span><span class="p">,</span> <span class="s2">&quot;</span><span class="s2">avg_emissions</span><span class="s2">&quot;</span><span class="p">]</span><span class="p">,</span><span class="w">
-</span>            <span class="n">summary</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">pipeline</span><span class="p">,</span> <span class="s2">&quot;</span><span class="s2">avg_score</span><span class="s2">&quot;</span><span class="p">]</span><span class="p">,</span><span class="w">
-</span>            <span class="n">s</span><span class="o">=</span><span class="mi">300</span><span class="p">,</span><span class="w">
-</span>            <span class="n">alpha</span><span class="o">=</span><span class="mf">0.8</span><span class="p">,</span><span class="w">
-</span>            <span class="n">edgecolors</span><span class="o">=</span><span class="s2">&quot;</span><span class="s2">darkgreen</span><span class="s2">&quot;</span><span class="p">,</span><span class="w">
-</span>            <span class="n">linewidth</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span><span class="w">
-</span>            <span class="n">label</span><span class="o">=</span><span class="n">pipeline</span> <span class="k">if</span> <span class="n">idx</span> <span class="o">&lt;</span> <span class="mi">3</span> <span class="k">else</span> <span class="s2">&quot;</span><span class="s2">&quot;</span><span class="p">,</span><span class="w">
-</span>        <span class="p">)</span><span class="w">
-</span>    <span class="k">else</span><span class="p">:</span><span class="w">
-</span>        <span class="n">ax</span><span class="o">.</span><span class="n">scatter</span><span class="p">(</span><span class="w">
-</span>            <span class="n">summary</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">pipeline</span><span class="p">,</span> <span class="s2">&quot;</span><span class="s2">avg_emissions</span><span class="s2">&quot;</span><span class="p">]</span><span class="p">,</span><span class="w">
-</span>            <span class="n">summary</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">pipeline</span><span class="p">,</span> <span class="s2">&quot;</span><span class="s2">avg_score</span><span class="s2">&quot;</span><span class="p">]</span><span class="p">,</span><span class="w">
-</span>            <span class="n">s</span><span class="o">=</span><span class="mi">200</span><span class="p">,</span><span class="w">
-</span>            <span class="n">alpha</span><span class="o">=</span><span class="mf">0.5</span><span class="p">,</span><span class="w">
-</span>            <span class="n">color</span><span class="o">=</span><span class="s2">&quot;</span><span class="s2">gray</span><span class="s2">&quot;</span><span class="p">,</span><span class="w">
-</span>        <span class="p">)</span><span class="w">
+</span><span class="k">for</span> <span class="n">pipeline</span><span class="p">,</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">summary</span><span class="o">.</span><span class="n">iterrows</span><span class="p">(</span><span class="p">)</span><span class="p">:</span><span class="w">
+</span>    <span class="n">emissions</span><span class="p">,</span> <span class="n">score</span> <span class="o">=</span> <span class="n">row</span><span class="p">[</span><span class="s2">&quot;</span><span class="s2">avg_emissions</span><span class="s2">&quot;</span><span class="p">]</span><span class="p">,</span> <span class="n">row</span><span class="p">[</span><span class="s2">&quot;</span><span class="s2">avg_score</span><span class="s2">&quot;</span><span class="p">]</span><span class="w">
+</span>    <span class="n">on_frontier</span> <span class="o">=</span> <span class="n">frontier</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">emissions</span><span class="p">)</span> <span class="o">==</span> <span class="n">score</span><span class="w">
+</span>    <span class="n">ax</span><span class="o">.</span><span class="n">scatter</span><span class="p">(</span><span class="w">
+</span>        <span class="n">emissions</span><span class="p">,</span><span class="w">
+</span>        <span class="n">score</span><span class="p">,</span><span class="w">
+</span>        <span class="n">s</span><span class="o">=</span><span class="mi">300</span> <span class="k">if</span> <span class="n">on_frontier</span> <span class="k">else</span> <span class="mi">200</span><span class="p">,</span><span class="w">
+</span>        <span class="n">color</span><span class="o">=</span><span class="s2">&quot;</span><span class="s2">darkgreen</span><span class="s2">&quot;</span> <span class="k">if</span> <span class="n">on_frontier</span> <span class="k">else</span> <span class="s2">&quot;</span><span class="s2">gray</span><span class="s2">&quot;</span><span class="p">,</span><span class="w">
+</span>        <span class="n">alpha</span><span class="o">=</span><span class="mf">0.8</span><span class="p">,</span><span class="w">
+</span>    <span class="p">)</span><span class="w">
 </span>    <span class="n">ax</span><span class="o">.</span><span class="n">annotate</span><span class="p">(</span><span class="w">
 </span>        <span class="n">pipeline</span><span class="p">,</span><span class="w">
-</span>        <span class="p">(</span><span class="n">summary</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">pipeline</span><span class="p">,</span> <span class="s2">&quot;</span><span class="s2">avg_emissions</span><span class="s2">&quot;</span><span class="p">]</span><span class="p">,</span> <span class="n">summary</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">pipeline</span><span class="p">,</span> <span class="s2">&quot;</span><span class="s2">avg_score</span><span class="s2">&quot;</span><span class="p">]</span><span class="p">)</span><span class="p">,</span><span class="w">
+</span>        <span class="p">(</span><span class="n">emissions</span><span class="p">,</span> <span class="n">score</span><span class="p">)</span><span class="p">,</span><span class="w">
 </span>        <span class="n">xytext</span><span class="o">=</span><span class="p">(</span><span class="mi">5</span><span class="p">,</span> <span class="mi">5</span><span class="p">)</span><span class="p">,</span><span class="w">
 </span>        <span class="n">textcoords</span><span class="o">=</span><span class="s2">&quot;</span><span class="s2">offset points</span><span class="s2">&quot;</span><span class="p">,</span><span class="w">
 </span>        <span class="n">fontsize</span><span class="o">=</span><span class="mi">9</span><span class="p">,</span><span class="w">
 </span>    <span class="p">)</span><span class="w">
 </span><span class="w">
-</span><span class="c1"># Highlight Pareto frontier</span><span class="w">
-</span><span class="n">frontier_points</span> <span class="o">=</span> <span class="n">points</span><span class="p">[</span><span class="n">frontier_indices</span><span class="p">]</span><span class="w">
-</span><span class="n">frontier_points</span> <span class="o">=</span> <span class="n">frontier_points</span><span class="p">[</span><a class="sphx-glr-backref-module-numpy sphx-glr-backref-type-py-function reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.argsort.html#numpy.argsort" title="numpy.argsort"><span class="n">np</span><span class="o">.</span><span class="n">argsort</span></a><span class="p">(</span><span class="n">frontier_points</span><span class="p">[</span><span class="p">:</span><span class="p">,</span> <span class="mi">0</span><span class="p">]</span><span class="p">)</span><span class="p">]</span><span class="w">
-</span><span class="n">ax</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="w">
-</span>    <span class="n">frontier_points</span><span class="p">[</span><span class="p">:</span><span class="p">,</span> <span class="mi">0</span><span class="p">]</span><span class="p">,</span><span class="w">
-</span>    <span class="n">frontier_points</span><span class="p">[</span><span class="p">:</span><span class="p">,</span> <span class="mi">1</span><span class="p">]</span><span class="p">,</span><span class="w">
-</span>    <span class="s2">&quot;</span><span class="s2">g--</span><span class="s2">&quot;</span><span class="p">,</span><span class="w">
-</span>    <span class="n">linewidth</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span><span class="w">
-</span>    <span class="n">label</span><span class="o">=</span><span class="s2">&quot;</span><span class="s2">Pareto Frontier</span><span class="s2">&quot;</span><span class="p">,</span><span class="w">
-</span><span class="p">)</span><span class="w">
-</span><span class="w">
+</span><span class="n">ax</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">frontier</span><span class="o">.</span><span class="n">index</span><span class="p">,</span> <span class="n">frontier</span><span class="o">.</span><span class="n">values</span><span class="p">,</span> <span class="s2">&quot;</span><span class="s2">g--</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">linewidth</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s2">&quot;</span><span class="s2">Pareto Frontier</span><span class="s2">&quot;</span><span class="p">)</span><span class="w">
 </span><span class="n">ax</span><span class="o">.</span><span class="n">set_xlabel</span><span class="p">(</span><span class="s2">&quot;</span><span class="s2">Average CO2 Emissions (kg/eval)</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">fontsize</span><span class="o">=</span><span class="mi">12</span><span class="p">)</span><span class="w">
-</span><span class="n">ax</span><span class="o">.</span><span class="n">set_ylabel</span><span class="p">(</span><span class="s2">&quot;</span><span class="s2">Average Accuracy Score</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">fontsize</span><span class="o">=</span><span class="mi">12</span><span class="p">)</span><span class="w">
-</span><span class="n">ax</span><span class="o">.</span><span class="n">set_title</span><span class="p">(</span><span class="w">
-</span>    <span class="s2">&quot;</span><span class="s2">Pareto Frontier: Accuracy vs Emissions Trade-off</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">fontsize</span><span class="o">=</span><span class="mi">14</span><span class="p">,</span> <span class="n">fontweight</span><span class="o">=</span><span class="s2">&quot;</span><span class="s2">bold</span><span class="s2">&quot;</span><span class="w">
-</span><span class="p">)</span><span class="w">
+</span><span class="n">ax</span><span class="o">.</span><span class="n">set_ylabel</span><span class="p">(</span><span class="s2">&quot;</span><span class="s2">Mean ROC AUC</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">fontsize</span><span class="o">=</span><span class="mi">12</span><span class="p">)</span><span class="w">
+</span><span class="n">ax</span><span class="o">.</span><span class="n">set_title</span><span class="p">(</span><span class="s2">&quot;</span><span class="s2">Pareto Frontier: ROC AUC vs Emissions</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">fontsize</span><span class="o">=</span><span class="mi">14</span><span class="p">,</span> <span class="n">fontweight</span><span class="o">=</span><span class="s2">&quot;</span><span class="s2">bold</span><span class="s2">&quot;</span><span class="p">)</span><span class="w">
 </span><span class="n">ax</span><span class="o">.</span><span class="n">grid</span><span class="p">(</span><span class="kc">True</span><span class="p">,</span> <span class="n">alpha</span><span class="o">=</span><span class="mf">0.3</span><span class="p">)</span><span class="w">
 </span><span class="n">ax</span><span class="o">.</span><span class="n">legend</span><span class="p">(</span><span class="n">loc</span><span class="o">=</span><span class="s2">&quot;</span><span class="s2">best</span><span class="s2">&quot;</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
-<dl>
-<dt>The result expected will be the following image, but varying depending on the</dt><dd><p>machine and the country used to run the example.</p>
-<img alt="carbon_example" class="align-center" src="../../_images/example_codecarbon.png" />
-</dd>
-</dl>
-<hr class="docutils" />
+<p>This reference run adds Braindecode’s EEGNet to the four pipelines above.
+We trained EEGNet for 10 epochs per fold with Adam (learning rate 0.000625,
+batch size 32). Each bar shows the mean across sessions of the emissions
+from five folds. CodeCarbon estimated CPU and RAM energy use on an Apple
+M4 Pro and applied the French electricity mix.</p>
+<img alt="EEGNet averaged 638 µg CO₂e per session on BNCI2014-001 and 530 µg on Zhou2016, more than the four classical pipelines." class="align-center" src="../../_images/example_codecarbon.png" />
 <div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-auto-examples-how-to-benchmark-noplot-example-codecarbon-py">
 <div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
 <p><a class="reference download internal" download="" href="../../_downloads/7e3275e56234e80f0d709a351bcde49d/noplot_example_codecarbon.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">noplot_example_codecarbon.ipynb</span></code></a></p>
@@ -1172,10 +1029,7 @@ or vice versa.</p>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#comprehensive-codecarbon-visualization-analysis">Comprehensive CodeCarbon Visualization Analysis</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#visualization-mode-1-basic-co2-emissions-default">Visualization Mode 1: Basic CO2 Emissions (Default)</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#visualization-mode-2-energy-efficiency-analysis">Visualization Mode 2: Energy Efficiency Analysis</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#visualization-mode-3-complete-analysis-with-pareto-frontier">Visualization Mode 3: Complete Analysis with Pareto Frontier</a></li>
-</ul>
-</li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#codecarbon-configuration-examples">CodeCarbon Configuration Examples</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#visualization-mode-3-comparing-performance-and-emissions">Visualization Mode 3: Comparing performance and emissions</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#emissions-summary-report-and-analysis">Emissions Summary Report and Analysis</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#creating-summary-visualizations">Creating Summary Visualizations</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pareto-frontier-for-decision-making">Pareto Frontier for Decision Making</a></li>
