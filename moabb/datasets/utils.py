@@ -409,6 +409,19 @@ def add_stim_channel_epoch(
     return raw
 
 
+def name_channels(data, ch_names):
+    """Rename the channels of every run in ``{session: {run: Raw}}`` in place.
+
+    For recordings released without labels, whose NEMAR copy keeps the generic
+    names it was written with. ``ch_names`` gives the names in file order.
+    """
+    for runs in data.values():
+        for raw in runs.values():
+            raw.rename_channels(dict(zip(raw.ch_names, ch_names)))
+            raw.set_montage("colin27_1005", on_missing="ignore", verbose=False)
+    return data
+
+
 def stim_channels_with_selected_ids(
     raw: mne.io.BaseRaw, desired_event_id: dict, stim_channel_name="STIM"
 ):

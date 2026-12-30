@@ -23,7 +23,7 @@ from .metadata.schema import (
     SignalProcessingMetadata,
     Tags,
 )
-from .utils import safe_extract_zip
+from .utils import name_channels, safe_extract_zip
 
 
 log = logging.getLogger(__name__)
@@ -32,8 +32,10 @@ log = logging.getLogger(__name__)
 # ("study-2022-data-anonymized.zip").
 _FIGSHARE_ZIP_URL = "https://ndownloader.figshare.com/files/36438960"
 
-# The g.Nautilus RESEARCH records 16 dry (g.SAHARA) EEG channels.
-_N_EEG = 16
+# The g.Nautilus RESEARCH records 16 dry (g.SAHARA) EEG channels. Nine of them are
+# identified by the Laplacian filter stored in the headers: see the class Notes.
+_CHANNELS = "EEG1 EEG2 F3 EEG4 F4 T7 C3 Cz C4 T8 P3 EEG12 P4 EEG14 EEG15 EEG16".split()
+_N_EEG = len(_CHANNELS)
 
 # BCI2000 ``TargetCode`` state (constant within a trial) -> event name, following
 # the He-lab convention of the identical LR task in Stieger2021.
@@ -76,10 +78,15 @@ class Shin2022(BaseDataset):
 
     Notes
     -----
-    The BCI2000 headers store no electrode labels, so the channels are named
-    ``EEG1``..``EEG16`` and no montage is applied; the online classifier uses
-    ``EEG7`` / ``EEG9`` as the C3 / C4 control pair. Signals are converted from
-    microvolts to volts.
+    The BCI2000 headers store no electrode labels, but nine channels can be
+    identified. In the ten subjects' headers checked (run ``BW60``), the spatial
+    filter subtracts channels 3, 6, 8 and 11 from 7, and 5, 8, 10 and 13 from 9.
+    The paper gives this Laplacian as C3 (F3, T7, Cz, P3) and C4 (F4, T8, Cz, P4).
+    Of the 36 ways to assign the outer sites, this one best explains the similarity
+    between channels. The other seven keep the names ``EEG1``, ``EEG2``, ``EEG4``,
+    ``EEG12`` and ``EEG14`` to ``EEG16`` and have no position. The signals fit Fp1,
+    Fp2, Fz, Pz, PO7, PO8 and Oz, but fit O1 and O2 as well as PO7 and PO8.
+    Signals are converted from microvolts to volts.
 
     Neither the paper nor the figshare README states the reference or ground
     electrode, and the BCI2000 parameter ``RefChList`` in the ``.dat`` files is
@@ -236,8 +243,8 @@ class Shin2022(BaseDataset):
         n_eeg = min(_N_EEG, reader.signals.shape[0])
         data = reader.signals[:n_eeg].astype(np.float64) * _UV_TO_V  # uV -> V
 
-        ch_names = [f"EEG{i}" for i in range(1, n_eeg + 1)]
-        info = mne.create_info(ch_names=ch_names, sfreq=sfreq, ch_types="eeg")
+        info = mne.create_info(_CHANNELS[:n_eeg], sfreq=sfreq, ch_types="eeg")
+        info.set_montage("colin27_1005", on_missing="ignore", verbose=False)
         raw = mne.io.RawArray(data, info, verbose=False)
 
         # One event per ``Feedback`` block (zero-padded, so a block still open
@@ -256,6 +263,10 @@ class Shin2022(BaseDataset):
             mne.Annotations(onset_s, duration_s, description), verbose=False
         )
         return raw
+
+    def _get_single_subject_data_from_nemar(self, subject, path=None):
+        data = super()._get_single_subject_data_from_nemar(subject, path=path)
+        return name_channels(data, _CHANNELS)
 
     def _get_single_subject_data(self, subject):
         """Return ``{session: {run: Raw}}`` for one subject (LIVE runs only)."""
