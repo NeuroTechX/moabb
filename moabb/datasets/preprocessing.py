@@ -3,7 +3,7 @@ import os
 from collections import OrderedDict
 from enum import Enum
 from operator import methodcaller
-from typing import Dict, List, Tuple, Union
+from typing import Dict, List, Optional, Tuple, Union
 
 import mne
 import numpy as np
@@ -908,6 +908,183 @@ class RawToEventsP300(RawToEvents):
         events = events[keep]
         events[:, 2] = target[keep]
         return events
+
+
+def _validate_crop_params(crop_length, crop_stride, trial_duration=None):
+    """Validate ``crop_length`` and ``crop_stride`` (in seconds) against ``trial_duration``."""
+    if (
+        isinstance(crop_length, bool)
+        or not isinstance(crop_length, (int, float, np.number))
+        or not np.isfinite(crop_length)
+        or crop_length <= 0
+    ):
+        raise ValueError(f"crop_length must be strictly positive, got {crop_length!r}")
+    if crop_stride is not None and (
+        isinstance(crop_stride, bool)
+        or not isinstance(crop_stride, (int, float, np.number))
+        or not np.isfinite(crop_stride)
+        or crop_stride <= 0
+    ):
+        raise ValueError(f"crop_stride must be strictly positive, got {crop_stride!r}")
+    if trial_duration is not None:
+        if trial_duration <= 0:
+            raise ValueError(
+                f"Trial duration (tmax - tmin) must be strictly positive, got {trial_duration!r}"
+            )
+        if crop_length > trial_duration + 1e-12:
+            raise ValueError(
+                f"crop_length ({crop_length}) must not exceed trial duration ({trial_duration})"
+            )
+
+
+class RawToCroppedEvents(RawToEvents):
+    """Expand labeled trial events into fixed-length cropped sub-window events.
+
+    Given labeled events in ``raw`` (discovered via stimulus channel or
+    annotations, identically to :class:`RawToEvents`), expands each parent
+    trial window ``[event_onset + trial_tmin, event_onset + trial_tmax]`` into
+    cropped sub-window events of length ``crop_length`` advancing by
+    ``crop_stride`` seconds, where:
+
+    - ``trial_tmin = interval[0] + tmin``
+    - ``trial_tmax = interval[1]`` if ``tmax is None`` else ``interval[0] + tmax``
+
+    In integer samples at sampling rate ``sfreq`` (using ``int(round(...))`` to
+    match :class:`mne.Epochs`):
+
+    .. code-block:: text
+
+        trial_span = round(trial_tmax * sfreq) - round(trial_tmin * sfreq)
+        crop_len   = round(crop_length * sfreq)
+        stride     = round(crop_stride * sfreq)
+        offsets    = np.arange(0, trial_span - crop_len + 1, stride)
+
+    The endpoint ``offset + crop_len == trial_span`` is included, any trailing
+    remainder shorter than ``crop_length`` is dropped without overflowing
+    ``trial_end``, and crops falling outside
+    ``[raw.first_samp, raw.first_samp + raw.n_times - 1 - crop_len]`` are
+    omitted so no out-of-bounds event is emitted.
+
+    Each emitted row ``[onset, parent_trial_idx, event_code]`` preserves the
+    parent trial's integer event code in column 2 and stores the 0-based parent
+    trial index within the recording in column 1. Always returns an
+    ``(n_events, 3)`` integer array (empty ``(0, 3)`` when no valid crops are
+    found, matching :class:`RawToEvents` and :class:`RawToFixedIntervalEvents`).
+
+    Parameters
+    ----------
+    event_id : dict
+        Mapping of event names to an integer code or list of codes.
+    interval : tuple of (float, float)
+        Dataset trial interval ``(interval_start, interval_end)`` in seconds.
+    crop_length : float
+        Duration of each cropped window in seconds (strictly positive and
+        ``<= trial_tmax - trial_tmin``).
+    crop_stride : float or None, default None
+        Step between consecutive crop starts in seconds (strictly positive).
+        If ``None``, defaults to ``crop_length`` (non-overlapping crops).
+    tmin : float, default 0.0
+        Start of each parent trial relative to ``interval[0]`` in seconds.
+    tmax : float or None, default None
+        End of each parent trial relative to ``interval[0]`` in seconds.
+        If ``None``, uses ``interval[1]``.
+    """
+
+    def __init__(
+        self,
+        event_id: dict[str, Union[int, List[int]]],
+        interval: Tuple[float, float],
+        crop_length: float,
+        crop_stride: Optional[float] = None,
+        tmin: float = 0.0,
+        tmax: Optional[float] = None,
+    ):
+        super().__init__(event_id=event_id, interval=interval, tmin=tmin)
+        self.crop_length = crop_length
+        self.crop_stride = crop_stride
+        self.tmax = tmax
+        trial_tmin = interval[0] + tmin
+        trial_tmax = interval[1] if tmax is None else interval[0] + tmax
+        _validate_crop_params(
+            crop_length, crop_stride, trial_duration=trial_tmax - trial_tmin
+        )
+
+    def __repr__(self):
+        stride = self.crop_length if self.crop_stride is None else self.crop_stride
+        return (
+            f"RawToCroppedEvents({list(self.interval)}, "
+            f"crop_length={self.crop_length}, crop_stride={stride}, "
+            f"tmin={self.tmin}, tmax={self.tmax})"
+        )
+
+    def _get_visual_details(self):
+        events = _format_event_names(self.event_id)
+        stride = self.crop_length if self.crop_stride is None else self.crop_stride
+        return f"[{events}] | crop={self.crop_length}s | stride={stride}s"
+
+    def transform(self, raw: mne.io.BaseRaw, y=None):
+        if not isinstance(raw, mne.io.BaseRaw):
+            raise ValueError("raw must be an mne.io.BaseRaw")
+        events = self._find_events(raw)
+        include = _get_event_id_values(self.event_id)
+        events = _unsafe_pick_events(events, include)
+        if len(events) == 0:
+            return np.zeros((0, 3), dtype="int32")
+
+        sfreq = float(raw.info["sfreq"])
+        trial_tmin = self.interval[0] + self.tmin
+        trial_tmax = (
+            self.interval[1] if self.tmax is None else self.interval[0] + self.tmax
+        )
+        tmin_samples = int(round(trial_tmin * sfreq))
+        tmax_samples = int(round(trial_tmax * sfreq))
+        trial_span_samples = tmax_samples - tmin_samples
+        crop_length_samples = int(round(self.crop_length * sfreq))
+        stride_sec = self.crop_length if self.crop_stride is None else self.crop_stride
+        crop_stride_samples = int(round(stride_sec * sfreq))
+
+        if crop_length_samples <= 0:
+            raise ValueError(
+                f"crop_length ({self.crop_length}s) rounds to {crop_length_samples} "
+                f"samples at sfreq={sfreq} Hz; must be at least 1 sample."
+            )
+        if crop_stride_samples <= 0:
+            raise ValueError(
+                f"crop_stride ({stride_sec}s) rounds to {crop_stride_samples} "
+                f"samples at sfreq={sfreq} Hz; must be at least 1 sample."
+            )
+        if trial_span_samples < crop_length_samples:
+            return np.zeros((0, 3), dtype="int32")
+
+        offsets = np.arange(
+            0,
+            trial_span_samples - crop_length_samples + 1,
+            crop_stride_samples,
+            dtype=np.int64,
+        )
+        min_onset = int(raw.first_samp)
+        max_onset = int(raw.first_samp + raw.n_times - 1 - crop_length_samples)
+        if max_onset < min_onset:
+            return np.zeros((0, 3), dtype="int32")
+
+        trial_starts = events[:, 0].astype(np.int64) + tmin_samples
+        candidate_starts = trial_starts[:, None] + offsets[None, :]
+        valid = (candidate_starts >= min_onset) & (candidate_starts <= max_onset)
+        if not np.any(valid):
+            return np.zeros((0, 3), dtype="int32")
+
+        trial_indices, _ = np.nonzero(valid)
+        cropped_onsets = candidate_starts[valid]
+        cropped_codes = events[trial_indices, 2]
+
+        out = np.empty((len(cropped_onsets), 3), dtype="int32")
+        out[:, 0] = cropped_onsets
+        out[:, 1] = trial_indices
+        out[:, 2] = cropped_codes
+
+        if len(out) > 1 and np.any(out[1:, 0] < out[:-1, 0]):
+            out = out[np.argsort(out[:, 0], kind="mergesort")]
+        return out
 
 
 class RawToFixedIntervalEvents(FixedTransformer):
