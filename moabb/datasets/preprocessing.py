@@ -1307,6 +1307,27 @@ class EuclideanAlignment(TransformerMixin, BaseEstimator):
     recording recovers the usual transductive, per-recording EA people
     hand-roll — same object, no second class.
 
+    For leave-one-subject-out evaluation, request the training subject IDs
+    and, optionally, unlabeled target calibration trials. Put EA first in
+    the pipeline because :class:`~moabb.evaluations.CrossSubjectEvaluation`
+    routes the raw calibration trials::
+
+        from sklearn import config_context
+
+        with config_context(enable_metadata_routing=True):
+            ea = EuclideanAlignment().set_fit_request(
+                subjects=True, X_target_unlabeled=True
+            )
+
+    During pipeline fitting, :meth:`fit_transform` whitens each training
+    subject separately. Subsequent calls to :meth:`transform` use a single
+    reference estimated from the target calibration trials (for example,
+    with ``cv_kwargs={"calibration_size": 0.2}``). Without calibration, the
+    reference for unseen trials comes from the pooled training data. Full
+    target calibration is transductive because the same trials are scored.
+    Use a distinct pipeline step name when comparing against pooled EA
+    so the two configurations have separate results cache entries.
+
     Unlike :class:`pyriemann.transfer.TLCenter` (with ``metric="euclid"``),
     which recenters covariance *matrices* for a Riemannian classifier, this
     operates directly on the ``(n_trials, n_channels, n_times)`` trials, so it
@@ -1352,6 +1373,9 @@ class EuclideanAlignment(TransformerMixin, BaseEstimator):
        21(3), 036038. https://doi.org/10.1088/1741-2552/ad4f18
     """
 
+    # Other pipeline steps can request transfer metadata without opting EA in.
+    __metadata_request__fit = {"subjects": False, "X_target_unlabeled": False}
+
     def __init__(self, estimator="lwf"):
         self.estimator = estimator
 
@@ -1368,16 +1392,81 @@ class EuclideanAlignment(TransformerMixin, BaseEstimator):
             )
         return X
 
-    def fit(self, X, y=None):
-        # Lazy import so only EuclideanAlignment users pay the import cost. The
-        # Euclidean mean is the arithmetic mean of the per-trial covariances, so
-        # no mean_covariance() call is needed.
+    def fit(self, X, y=None, *, subjects=None, X_target_unlabeled=None):
+        """Learn the reference for unseen trials.
+
+        Parameters
+        ----------
+        X : ndarray or Epochs, shape (n_trials, n_channels, n_times)
+            Training trials.
+        y : ignored
+            Unused.
+        subjects : array-like of shape (n_trials,), optional
+            Training subject IDs. Grouping only affects the training output
+            of `fit_transform`.
+        X_target_unlabeled : ndarray or Epochs, optional
+            Calibration trials from one target subject, with the same channels
+            in the same order as X. If omitted, use all training trials.
+
+        Returns
+        -------
+        self : EuclideanAlignment
+            Fitted transformer.
+        """
+        self._fit(X, subjects, X_target_unlabeled, return_train=False)
+        return self
+
+    def fit_transform(self, X, y=None, *, subjects=None, X_target_unlabeled=None):
+        """Fit as in :meth:`fit` and return aligned training trials.
+
+        Each subject gets its own training reference when ``subjects`` is
+        supplied. Otherwise all training trials share one reference. Target
+        calibration trials never contribute to the training output.
+        """
+        return self._fit(X, subjects, X_target_unlabeled, return_train=True)
+
+    def _fit(self, X, subjects, X_target_unlabeled, *, return_train):
         from pyriemann.geometry.base import invsqrtm
         from pyriemann.geometry.covariance import covariances
 
-        covs = covariances(self._array(X), estimator=self.estimator)
-        self.inv_sqrt_ref_ = invsqrtm(covs.mean(axis=0))
-        return self
+        X = self._array(X)
+        if subjects is not None:
+            import pandas as pd
+
+            subjects = np.asarray(subjects, dtype=object)
+            if subjects.shape != (len(X),) or pd.isna(subjects).any():
+                raise ValueError("subjects must contain one subject ID per trial.")
+
+        target = X
+        if X_target_unlabeled is not None:
+            target = self._array(X_target_unlabeled)
+            if not len(target) or target.shape[1] != X.shape[1]:
+                raise ValueError(
+                    "X_target_unlabeled must be non-empty and have the same "
+                    "number of channels as X."
+                )
+
+        ref = covariances(target, estimator=self.estimator)
+        self.inv_sqrt_ref_ = invsqrtm(ref.mean(axis=0))
+        if not return_train:
+            return
+        if subjects is None and X_target_unlabeled is None:
+            return self.transform(X)
+
+        # Reuse the training covariances if we already computed the pooled mean.
+        covs = (
+            ref
+            if X_target_unlabeled is None
+            else covariances(X, estimator=self.estimator)
+        )
+        if subjects is None:
+            return invsqrtm(covs.mean(axis=0)) @ X
+
+        aligned = np.empty_like(X)
+        for subject in pd.unique(subjects):
+            mask = subjects == subject
+            aligned[mask] = invsqrtm(covs[mask].mean(axis=0)) @ X[mask]
+        return aligned
 
     def transform(self, X):
         check_is_fitted(self, "inv_sqrt_ref_")

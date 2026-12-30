@@ -26,6 +26,7 @@ Enhancements
 - Add :class:`~moabb.pipelines.classification.SSVEP_MsetCCA_R` to learn multiset SSVEP templates using stimulus harmonics.
 - Measure first commands and unwanted selections during :ref:`continuous SSVEP replay <sphx_glr_auto_examples_advanced_examples_noplot_continuous_ssvep.py>`.
 - Collect held-out labels or scores with trial metadata using :func:`moabb.evaluations.trial_predictions`.
+- Allow :class:`~moabb.datasets.preprocessing.EuclideanAlignment` to whiten training trials separately by subject and use unlabeled target calibration trials for prediction in leave-one-subject-out evaluation (:gh:`1469` by `KrysT4L75`_).
 - Add ``error_score`` to :func:`moabb.benchmark`: with a number such as ``numpy.nan``, a pipeline that fails in ``fit`` no longer stops the benchmark. :func:`moabb.analysis.meta_analysis.compute_dataset_statistics` leaves missing scores out, with a warning, instead of raising an error. See :ref:`the example <sphx_glr_auto_examples_how_to_benchmark_plot_failing_pipeline.py>` (:gh:`1465` by `Bruno Aristimunha`_).
 - Add :class:`~moabb.pipelines.classification.SSVEP_MSI` for SSVEP frequency recognition using the multivariate synchronization index.
 - Compare EEG and eye signals and measure the effect of :ref:`a damaged electrode <sphx_glr_auto_examples_advanced_examples_noplot_sensor_robustness.py>`.
@@ -1493,3 +1494,4 @@ API changes
 .. _Atomic00725: https://github.com/Atomic00725
 .. _Cemil Aydın: https://github.com/aydincemil35-cell
 .. _Junye Fang: https://github.com/fjy1009
+.. _KrysT4L75: https://github.com/KrysT4L75
