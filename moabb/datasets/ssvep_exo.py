@@ -21,7 +21,7 @@ from . import download as dl
 from .base import BaseDataset
 
 
-SSVEPEXO_URL = "https://zenodo.org/record/2392979/files/"
+SSVEPEXO_URL = "https://zenodo.org/records/25754646/files/"
 
 
 class Kalunga2016(BaseDataset):
@@ -59,10 +59,13 @@ class Kalunga2016(BaseDataset):
     The events notation 17Hz and 21Hz were swapped after an investigation conducted
     by ponpopon at Github.
 
-    Subjects 3 and 7 share identical EEG and triggers in their first run on
-    Zenodo and NEMAR. Ownership is unknown, so both copies are excluded to
-    prevent leakage across subjects. Original run IDs are preserved. All 12
-    subjects remain, with 32 to 160 trials each.
+    Zenodo version 2.0.0 (``10.5281/zenodo.25754646``) removed the duplicate
+    recordings present in version 1 (attributing ``subject03_run1_raw.fif`` to
+    subject 3 based on the 11 July 2012 recording date and removing
+    ``subject07_run1_raw.fif``, leaving subject 7 with runs 2 and 3) and
+    rescaled all EEG amplitudes by ``0.001`` to volts (5 to 13 uV SD). All 12
+    subjects remain, with 64 to 160 trials each. Original run IDs are preserved
+    (subject 7 exposes runs ``"1"`` and ``"2"``).
 
     .. versionadded:: 1.2.0
 
@@ -77,7 +80,20 @@ class Kalunga2016(BaseDataset):
     nemar_id = "nm000123"
     nemar_use_bids = True
     _nemar_dataset_code = "Kalunga2016"
-    _shared_run_subjects = (3, 7)
+    _RUNS = {
+        1: (1, 2),
+        2: (1, 2),
+        3: (1, 2),
+        4: (1, 2),
+        5: (1, 2),
+        6: (1, 2),
+        7: (2, 3),
+        8: (1, 2),
+        9: (1, 2),
+        10: (1, 2, 3, 4),
+        11: (1, 2),
+        12: (1, 2, 3, 4, 5),
+    }
     METADATA = DatasetMetadata(
         acquisition=AcquisitionMetadata(
             sampling_rate=256.0,
@@ -119,7 +135,7 @@ class Kalunga2016(BaseDataset):
         documentation=DocumentationMetadata(
             doi="10.1016/j.neucom.2016.01.007",
             repository="Zenodo",
-            data_url="https://zenodo.org/record/2392979",
+            data_url="https://doi.org/10.5281/zenodo.25754646",
             publication_year=2016,
             investigators=[
                 "Emmanuel K. Kalunga",
@@ -163,7 +179,7 @@ class Kalunga2016(BaseDataset):
             stimulus_frequencies_hz=[13.0, 17.0, 21.0],
         ),
         data_structure=DataStructureMetadata(
-            n_trials="32 to 160 per subject (32 per run, 8 per class)",
+            n_trials="64 to 160 per subject (32 per run, 8 per class)",
             trials_context="per subject",
         ),
         sessions_per_subject=1,
@@ -190,36 +206,20 @@ class Kalunga2016(BaseDataset):
 
         out = {}
         paths = self.data_path(subject, update_path=True, verbose=False)
-        for ii, path in enumerate(paths):
-            if ii == 0 and subject in self._shared_run_subjects:
-                continue
+        for run, path in zip(self._RUNS[subject], paths, strict=True):
             raw = Raw(path, preload=True, verbose="ERROR")
-            out[str(ii)] = raw
+            out[str(run - 1)] = raw
         return {"0": out}
-
-    def _get_single_subject_data_from_nemar(self, subject, path=None):
-        data = super()._get_single_subject_data_from_nemar(subject, path)
-        if subject in self._shared_run_subjects:
-            if "0" not in data or "0" not in data["0"]:
-                raise ValueError(
-                    f"Expected shared run '0' in session '0' for subject {subject}"
-                )
-            del data["0"]["0"]
-        return data
 
     def data_path(
         self, subject, path=None, force_update=False, update_path=None, verbose=None
     ):
-        runs = {s + 1: n for s, n in enumerate([2] * 6 + [3] + [2] * 2 + [4, 2, 5])}
-
         if subject not in self.subject_list:
             raise (ValueError("Invalid subject number"))
 
         paths = []
-        for run in range(runs[subject]):
-            url = "{:s}subject{:02d}_run{:d}_raw.fif".format(
-                SSVEPEXO_URL, subject, run + 1
-            )
+        for run in self._RUNS[subject]:
+            url = "{:s}subject{:02d}_run{:d}_raw.fif".format(SSVEPEXO_URL, subject, run)
             p = dl.data_dl(url, "SSVEPEXO", path, force_update, verbose)
             paths.append(p)
         return paths

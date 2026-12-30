@@ -2786,6 +2786,15 @@
         "title": "EEG Alpha Waves dataset",
         "year": 2018
     },
+    "10.5281/zenodo.25754646": {
+        "authors": [
+            "Sylvain Chevallier",
+            "Emmanuel Kalunga"
+        ],
+        "doi": "10.5281/zenodo.25754646",
+        "title": "SSVEP-exoskeleton",
+        "year": 2026
+    },
     "10.5281/zenodo.2605204": {
         "authors": [
             "Gr\u00e9goire Cattan",
@@ -3439,6 +3448,6 @@
         "title": "Multi-channel EEG recording during motor imagery of different joints from the same limb (dataset)"
     },
     "_metadata": {
-        "total": 285
+        "total": 286
     }
 }

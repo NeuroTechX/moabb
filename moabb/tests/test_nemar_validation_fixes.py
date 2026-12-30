@@ -387,27 +387,49 @@ def test_thielen2021_montage_fpz_and_legacy_fz_fallback(tmp_path):
 def test_kalunga_independent_runs(monkeypatch, provider):
     from moabb.datasets import ssvep_exo
 
-    def raw(*args, **kwargs):
-        return mne.io.RawArray(np.zeros((1, 256)), mne.create_info(1, 256, "eeg"))
+    def make_raw(scale=1e-5):
+        rng = np.random.default_rng(0)
+        return mne.io.RawArray(
+            rng.standard_normal((1, 256)) * scale, mne.create_info(1, 256, "eeg")
+        )
 
-    def paths(subject, **kwargs):
-        return range(3 if subject == 7 else 2)
+    seen_urls = []
+
+    def fake_dl(url, *args, **kwargs):
+        seen_urls.append(url)
+        return url
 
     monkeypatch.setenv("MOABB_DOWNLOAD_PROVIDER", provider)
     ds = ssvep_exo.Kalunga2016()
     monkeypatch.setattr(ds, "_seed_loader_cache", lambda subject: None)
-    monkeypatch.setattr(ds, "data_path", paths)
-    monkeypatch.setattr(ssvep_exo, "Raw", raw)
+    monkeypatch.setattr(ssvep_exo.dl, "data_dl", fake_dl)
+    monkeypatch.setattr(ssvep_exo, "Raw", lambda *a, **kw: make_raw(1e-5))
     monkeypatch.setattr(
         ssvep_exo.BaseDataset,
         "_get_single_subject_data_from_nemar",
-        lambda self, subject, path=None: {"0": {str(i): raw() for i in paths(subject)}},
+        lambda self, subject, path=None: {
+            "0": {
+                str(r - 1): make_raw(1e-5) for r in ssvep_exo.Kalunga2016._RUNS[subject]
+            }
+        },
     )
     data = ds.get_data([1, 3, 7], cache_config={"use": False})
     assert {s: list(v["0"]) for s, v in data.items()} == {
         1: ["0", "1"],
-        3: ["1"],
+        3: ["0", "1"],
         7: ["1", "2"],
     }
+    # Both providers must yield volt-scale EEG (~1e-5 SD), not v1's 1000x amplitudes.
+    for subj_runs in data.values():
+        for raw in subj_runs["0"].values():
+            assert np.std(raw.get_data(picks="eeg")) < 1e-4
+    if provider == "upstream":
+        assert all(
+            u.startswith("https://zenodo.org/records/25754646/files/") for u in seen_urls
+        )
+        assert any("subject03_run1_raw.fif" in u for u in seen_urls)
+        assert not any("subject07_run1_raw.fif" in u for u in seen_urls)
+        assert any("subject07_run2_raw.fif" in u for u in seen_urls)
+        assert any("subject07_run3_raw.fif" in u for u in seen_urls)
     assert ds.code == "Kalunga-clean2016"
     assert ds._nemar_dataset_code == "Kalunga2016"
