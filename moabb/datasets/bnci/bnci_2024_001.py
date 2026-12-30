@@ -504,7 +504,13 @@ class BNCI2024_001(BNCIBaseDataset):
             imagery_duration_s=4.0,
         ),
         data_structure=DataStructureMetadata(
-            n_trials=60, trials_context="per_class", n_blocks=15, block_duration_s=340
+            n_trials=600,
+            trials_context=(
+                "15 runs (7 in round 1 + 8 in round 2) x 40 trials per run = "
+                "600 trials per subject (60 per letter across 10 letters)"
+            ),
+            n_blocks=15,
+            block_duration_s=340,
         ),
         sessions_per_subject=1,
         runs_per_session=2,

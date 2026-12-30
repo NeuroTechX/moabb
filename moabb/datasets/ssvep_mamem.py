@@ -756,7 +756,7 @@ class MAMEM1(BaseMAMEM):
             n_repetitions=3,
         ),
         data_structure=DataStructureMetadata(
-            n_trials=1104,
+            n_trials="69, 92 or 115 per subject (3-5 runs x 23 trials)",
             trials_context="Total 1104 trials across all subjects. Each session includes 23 trials (8 adaptation + 15 main). S001: 3 sessions, S003 and S004: 4 sessions, others: 5 sessions. Some sessions excluded due to technical issues. The loader exposes each released session file (T0NN[a-e]) as one run of a single session; runs_per_session=5 is the maximum (3 runs for S001, S003 and S008, 4 for S004).",
         ),
         abstract="Brain-computer interfaces (BCIs) have been gaining momentum in making human-computer interaction more natural, especially for people with neuro-muscular disabilities. This report focuses on SSVEP-based BCIs and performs a comparative evaluation of the most promising algorithms. A dataset of 256-channel EEG signals from 11 subjects is provided, along with a processing toolbox for reproducing results and supporting further experimentation.",

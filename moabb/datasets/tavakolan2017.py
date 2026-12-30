@@ -189,8 +189,8 @@ class Tavakolan2017(BaseDataset):
         ),
         data_structure=DataStructureMetadata(
             n_trials=240,
-            trials_context="12 subjects x 4 sessions x 60 trials (20 per class)",
-            n_trials_per_class={"rest": 20, "right_hand": 20, "right_elbow_flexion": 20},
+            trials_context="4 sessions x 60 trials per session (20 per class per session) = 240 trials per subject (80 per class); 2,880 total across 12 subjects",
+            n_trials_per_class={"rest": 80, "right_hand": 80, "right_elbow_flexion": 80},
         ),
         signal_processing=SignalProcessingMetadata(
             classifiers=["SVM-RBF"],

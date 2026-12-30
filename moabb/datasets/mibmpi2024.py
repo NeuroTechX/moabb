@@ -235,12 +235,14 @@ class MIBMPI2024(BaseDataset):
             imagery_duration_s=2.5,
         ),
         data_structure=DataStructureMetadata(
-            n_trials=1688,
+            n_trials=211,
             n_blocks=1,
             trials_context=(
-                "Two sessions per subject, one run each; 96-120 trials per "
-                "session, roughly balanced between the two gesture classes. "
-                "Each epoch: 1 s baseline + 2.5 s imagery."
+                "1,688 trials across 8 subjects (mean 211 per subject; "
+                "n_trials is the mean per subject). Two sessions per subject, "
+                "one run each; 96-120 trials per session, roughly balanced "
+                "between the two gesture classes. Each epoch: 1 s baseline + "
+                "2.5 s imagery."
             ),
         ),
         file_format="EEGLAB (epoched)",

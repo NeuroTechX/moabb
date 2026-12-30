@@ -305,12 +305,13 @@ class Stieger2021(BaseDataset):
             imagery_duration_s=6.0,
         ),
         data_structure=DataStructureMetadata(
-            n_trials=450,
+            n_trials="3150-4950 per subject (7-11 sessions x 450 trials)",
             n_blocks=6,
             trials_context=(
                 "per session: 2 blocks of each task (LR, UD, 2D), each block "
-                "3 runs of 25 trials (18 runs, 450 trials); released as one "
-                "file per session, exposed as a single run"
+                "3 runs of 25 trials (18 runs, 450 trials); 7-11 sessions per "
+                "subject (598 sessions, >250,000 trials total); released as "
+                "one file per session, exposed as a single run"
             ),
         ),
         file_format="MAT",

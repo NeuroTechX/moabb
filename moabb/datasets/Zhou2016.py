@@ -214,9 +214,9 @@ class Zhou2016(OpenNeuroMirrorMixin, BaseBIDSDataset):
             imagery_duration_s=5.0,
         ),
         data_structure=DataStructureMetadata(
-            n_trials=75,
-            trials_context="per_run",
-            n_trials_per_class={"right_hand": 25, "left_hand": 25, "feet": 25},
+            n_trials=450,
+            trials_context="3 sessions x 2 runs x 75 trials (25 per class per run) = 450 trials per subject",
+            n_trials_per_class={"right_hand": 150, "left_hand": 150, "feet": 150},
         ),
         data_processed=False,
     )

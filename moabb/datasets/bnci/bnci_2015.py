@@ -704,9 +704,13 @@ class BNCI2015_001(MNEBNCI):
             imagery_duration_s=4.0,
         ),
         data_structure=DataStructureMetadata(
-            n_trials=200,
-            trials_context="per_session",
-            n_trials_per_class={"right_hand": 100, "feet": 100},
+            n_trials="400 for subjects 1-7 and 12 (2 sessions), 600 for subjects 8-11 (3 sessions)",
+            trials_context=(
+                "200 trials per session (100 per class); 2 sessions (400 trials, "
+                "200 per class) for subjects 1-7 and 12, 3 sessions (600 trials, "
+                "300 per class) for subjects 8-11 (5,600 total across 12 subjects)"
+            ),
+            n_trials_per_class={"right_hand": 200, "feet": 200},
         ),
         sessions_per_subject=3,
         runs_per_session=1,
@@ -1095,7 +1099,19 @@ class BNCI2015_004(MNEBNCI):
             cue_duration_s=1.25,
         ),
         data_structure=DataStructureMetadata(
-            n_trials=40, trials_context="per_class_per_day", n_blocks=8
+            n_trials=400,
+            n_trials_per_class={
+                "word_ass": 80,
+                "subtraction": 80,
+                "navigation": 80,
+                "right_hand": 80,
+                "feet": 80,
+            },
+            trials_context=(
+                "2 sessions x 5 classes x 40 trials per class per session "
+                "(8 runs/session) = 400 trials per subject (80 per class)"
+            ),
+            n_blocks=8,
         ),
         data_processed=True,
         file_format="MAT",

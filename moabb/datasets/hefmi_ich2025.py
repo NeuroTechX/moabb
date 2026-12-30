@@ -342,9 +342,11 @@ class HefmiIch2025(BaseDataset):
             imagery_duration_s=10.0,
         ),
         data_structure=DataStructureMetadata(
-            n_trials=2940,
+            n_trials="30, 60 or 90 depending on the number of sessions (1-3)",
             trials_context=(
-                "98 sessions (1-3 per subject) x 30 trials (15 per class) = 2940"
+                "30 trials per session (15 per class); 1-3 sessions per subject "
+                "(25 subjects with 3, 11 with 2, 1 with 1; 98 sessions = 2,940 "
+                "trials total across 37 subjects)"
             ),
         ),
         signal_processing=SignalProcessingMetadata(

@@ -1152,9 +1152,13 @@ class BNCI2014_008(MNEBNCI):
             soa_ms=250.0,
         ),
         data_structure=DataStructureMetadata(
-            n_trials=35,
+            n_trials=4200,
+            n_trials_per_class={"Target": 700, "NonTarget": 3500},
             n_blocks=7,
-            trials_context="per subject (7 words, 5 characters each)",
+            trials_context=(
+                "7 words x 5 characters (35 characters) x 10 repetitions x "
+                "12 flashes = 4,200 events per subject (700 Target, 3,500 NonTarget)"
+            ),
         ),
         file_format="MAT",
         data_processed=True,
@@ -1357,7 +1361,13 @@ class BNCI2014_009(MNEBNCI):
             soa_ms=250.0,
         ),
         data_structure=DataStructureMetadata(
-            n_trials=18, trials_context="6 trials × 3 runs per session", n_blocks=3
+            n_trials=1728,
+            n_trials_per_class={"Target": 288, "NonTarget": 1440},
+            trials_context=(
+                "3 released sessions x 6 characters x 8 sequences x 12 flashes "
+                "= 1,728 events per subject (288 Target, 1,440 NonTarget)"
+            ),
+            n_blocks=3,
         ),
         tags=Tags(pathology=["Healthy"], modality=["Visual"], type=["P300", "ERP"]),
         file_format="MAT",
