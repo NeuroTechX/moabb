@@ -2806,12 +2806,17 @@ def test_bids_montage_write_read_roundtrip(tmp_path, case):
 
     strip = {
         "missing_all_fids": lambda p: p["kind"] == FIFF.FIFFV_POINT_CARDINAL,
-        "nonstandard_names_missing_fids": lambda p: p["kind"]
-        == FIFF.FIFFV_POINT_CARDINAL,
-        "missing_nas_only": lambda p: p["kind"] == FIFF.FIFFV_POINT_CARDINAL
-        and p["ident"] == FIFF.FIFFV_POINT_NASION,
-        "missing_lpa_rpa": lambda p: p["kind"] == FIFF.FIFFV_POINT_CARDINAL
-        and p["ident"] != FIFF.FIFFV_POINT_NASION,
+        "nonstandard_names_missing_fids": lambda p: (
+            p["kind"] == FIFF.FIFFV_POINT_CARDINAL
+        ),
+        "missing_nas_only": lambda p: (
+            p["kind"] == FIFF.FIFFV_POINT_CARDINAL
+            and p["ident"] == FIFF.FIFFV_POINT_NASION
+        ),
+        "missing_lpa_rpa": lambda p: (
+            p["kind"] == FIFF.FIFFV_POINT_CARDINAL
+            and p["ident"] != FIFF.FIFFV_POINT_NASION
+        ),
     }.get(case)
     if strip is not None:
         with raw_in.info._unlock():
