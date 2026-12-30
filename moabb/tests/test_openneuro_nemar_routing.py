@@ -6,19 +6,20 @@ from unittest.mock import Mock
 import pytest
 
 from moabb.datasets import Chailloux2020, Nieto2022, TrianaGuzman2024
+from moabb.datasets._openneuro_mirror import OpenNeuroMirrorMixin
 
 
 CASES = [
-    (Nieto2022, "on003626", 1, "01"),
-    (TrianaGuzman2024, "on005342", 1, "001"),
-    (Chailloux2020, "on003190", 1, "01"),
-    (Chailloux2020, "on003190", 12, "012"),
+    (Nieto2022, "on003626", 1, "01", {}),
+    (TrianaGuzman2024, "on005342", 1, "001", {}),
+    (Chailloux2020, "on003190", 1, "01", {"task": "cnos"}),
+    (Chailloux2020, "on003190", 12, "012", {"task": "cnos"}),
 ]
 
 
-@pytest.mark.parametrize("cls,nemar_id,subject,label", CASES)
+@pytest.mark.parametrize("cls,nemar_id,subject,label,extra_filters", CASES)
 def test_download_goes_to_the_raw_mirror(
-    cls, nemar_id, subject, label, monkeypatch, tmp_path
+    cls, nemar_id, subject, label, extra_filters, monkeypatch, tmp_path
 ):
     monkeypatch.setenv("MOABB_DOWNLOAD_PROVIDER", "nemar")
     transport = Mock()
@@ -35,6 +36,7 @@ def test_download_goes_to_the_raw_mirror(
             "trust_existing": False,
             "scope": "raw",
             "datatype": "eeg",
+            **extra_filters,
         }
     # Raw mirror loaders never prefetch converted sourcedata.
     monkeypatch.setattr(ds, "sourcedata_path", Mock(side_effect=AssertionError))
@@ -92,3 +94,29 @@ def test_chailloux_reads_the_subject_from_the_mirror(monkeypatch, tmp_path):
     monkeypatch.setattr("requests.get", Mock(side_effect=AssertionError))
     path = Chailloux2020().data_path(12, path=tmp_path)
     assert Path(path) == tmp_path / "MNE-chailloux2020-data" / "on003190" / "sub-012"
+
+
+@pytest.mark.parametrize(
+    "task,expected_task_filter",
+    [("cnos", {"task": "cnos"}), ("ctos", {"task": "ctos"}), ("all", {})],
+)
+def test_chailloux_nemar_task_filter(task, expected_task_filter, monkeypatch, tmp_path):
+    monkeypatch.setenv("MOABB_DOWNLOAD_PROVIDER", "nemar")
+    transport = Mock()
+    monkeypatch.setattr("moabb.datasets.download.nemar.download", transport)
+
+    ds = Chailloux2020(task=task)
+    path = ds.data_path(10, path=tmp_path, force_update=True, verbose="ERROR")
+
+    root = tmp_path / "MNE-chailloux2020-data" / "on003190"
+    transport.assert_called_once_with(
+        dataset="on003190",
+        target_dir=root,
+        subject="010",
+        trust_existing=False,
+        scope="raw",
+        datatype="eeg",
+        **expected_task_filter,
+    )
+    assert Path(path) == root / "sub-010"
+    assert OpenNeuroMirrorMixin.nemar_bids_filters == {"scope": "raw", "datatype": "eeg"}

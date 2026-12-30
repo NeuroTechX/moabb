@@ -21,16 +21,24 @@ from moabb.datasets import Iwama2023, Lee2022, Lioi2020_XP1, Lioi2020_XP2
 
 
 CASES = [
-    (Iwama2023, "on004444", 30, "030"),
-    (Lee2022, "on004022", 1, "01"),
-    (Lioi2020_XP1, "on002336", 10, "xp110"),
-    (Lioi2020_XP2, "on002338", 17, "xp222"),
+    (Iwama2023, "on004444", 30, "030", {}),
+    (Lee2022, "on004022", 1, "01", {}),
+    (
+        Lioi2020_XP1,
+        "on002336",
+        10,
+        "xp110",
+        {"task": ["MIpre", "eegNF", "fmriNF", "eegfmriNF", "MIpost"]},
+    ),
+    (Lioi2020_XP2, "on002338", 17, "xp222", {}),
 ]
-MIXIN_CASE = CASES[0]
+MIXIN_CASE = CASES[0][:4]
 
 
-@pytest.mark.parametrize("cls,nemar_id,subject,label", CASES)
-def test_mirror_flags(cls, nemar_id, subject, label, monkeypatch, tmp_path):
+@pytest.mark.parametrize("cls,nemar_id,subject,label,extra_filters", CASES)
+def test_mirror_flags(
+    cls, nemar_id, subject, label, extra_filters, monkeypatch, tmp_path
+):
     monkeypatch.setenv("MOABB_DOWNLOAD_PROVIDER", "nemar")
     transport = Mock()
     monkeypatch.setattr("moabb.datasets.download.nemar.download", transport)
@@ -44,6 +52,7 @@ def test_mirror_flags(cls, nemar_id, subject, label, monkeypatch, tmp_path):
         trust_existing=False,
         scope="raw",
         datatype="eeg",
+        **extra_filters,
     )
     # Raw mirror loaders must never prefetch converted sourcedata.
     monkeypatch.setattr(ds, "sourcedata_path", Mock(side_effect=AssertionError))

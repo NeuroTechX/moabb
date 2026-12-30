@@ -77,6 +77,8 @@ class Lioi2020_XP1(OpenNeuroMirrorMixin, BaseDataset):
 
     nemar_id = "on002336"
     nemar_subject_template = "xp1{subject:02d}"
+    # Exclude task-motorloc (motor-execution localizer, ~2.8 GB across subjects).
+    nemar_bids_filters = {"scope": "raw", "datatype": "eeg", "task": list(_TASKS)}
     METADATA = DatasetMetadata(
         acquisition=AcquisitionMetadata(
             sampling_rate=5000.0,

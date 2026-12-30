@@ -155,6 +155,8 @@ class Chailloux2020(OpenNeuroMirrorMixin, BaseDataset):
         if task not in ("cnos", "ctos", "all"):
             raise ValueError(f"task must be 'cnos', 'ctos', or 'all', got {task!r}")
         self._task = task
+        if task != "all":
+            self.nemar_bids_filters = {**self.nemar_bids_filters, "task": task}
 
         super().__init__(
             subjects=list(range(1, 20)),
