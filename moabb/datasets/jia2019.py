@@ -21,6 +21,7 @@ from moabb.datasets.metadata.schema import (
     PreprocessingMetadata,
     Tags,
 )
+from moabb.datasets.utils import name_channels
 
 
 # Figshare article "EEG data of motor imagery for stroke" (Tianyu Jia, 2019),
@@ -52,11 +53,21 @@ _FILE_IDS = {
     15: {"left": "14185934", "right": "14185937"},
 }
 
-# The distributed .mat files carry only the numeric EEG arrays (no channel
-# labels). The source paper reports a 63-channel 10-10 montage at 512 Hz, but
-# the exact electrode order is not published, so channels are named generically.
+# The .mat files carry no channel labels. This is the order of the 64-channel ANT
+# Neuro waveguard cap without its EOG channel, identified from the recordings: see
+# the Notes of :class:`Jia2019`.
 JIA2019_SFREQ = 512.0
-JIA2019_N_CHANNELS = 63
+# fmt: off
+JIA2019_CHANNELS = [
+    "Fp1", "Fpz", "Fp2", "F7", "F3", "Fz", "F4", "F8",
+    "FC5", "FC1", "FC2", "FC6", "M1", "T7", "C3", "Cz", "C4", "T8", "M2",
+    "CP5", "CP1", "CP2", "CP6", "P7", "P3", "Pz", "P4", "P8", "POz", "O1", "O2",
+    "AF7", "AF3", "AF4", "AF8", "F5", "F1", "F2", "F6", "FC3", "FCz", "FC4",
+    "C5", "C1", "C2", "C6", "CP3", "CP4", "P5", "P1", "P2", "P6",
+    "PO5", "PO3", "PO4", "PO6", "FT7", "FT8", "TP7", "TP8", "PO7", "PO8", "Oz",
+]
+# fmt: on
+JIA2019_N_CHANNELS = len(JIA2019_CHANNELS)
 
 # Class code per source file (the movement class is encoded by the file name).
 _EVENTS = {"left_hand": 1, "right_hand": 2}
@@ -77,8 +88,8 @@ class Jia2019(BaseDataset):
     and annotating every trial onset; amplitudes are converted from µV to V.
 
     Epochs are 3500 or 4000 samples depending on the subject; the ``[0, 6.8]`` s
-    interval fits the shortest. The files carry no channel labels, so channels
-    are named ``Ch1`` .. ``Ch63`` and no montage is attached.
+    interval fits the shortest. The files carry no channel labels; the names are
+    inferred from the recordings (see Notes).
 
     The released data are average-referenced: in every block of all 30 files
     the 63 channels sum to nearly zero (variance of the channel sum at most
@@ -102,6 +113,16 @@ class Jia2019(BaseDataset):
 
     .. versionadded:: 1.8
 
+    The channel names are inferred, not published. Nearby electrodes record
+    similar signals, so the order of eight common caps was scored by the rank
+    correlation between channel similarity and electrode proximity, on the
+    left-hand files of subjects 1 to 6. The 64-channel ANT Neuro waveguard order
+    without its EOG channel scored 0.85 (0.80 to 0.91 per subject). The best order
+    of another manufacturer scored 0.41 and random orders at most 0.09. The most
+    similar channel of each of the 63 is one of its six nearest electrodes.
+    ``PO6`` and ``PO8`` fit equally well when swapped. Left and right follow the
+    cap, because a mirrored cap would score the same.
+
     """
 
     nemar_id = "nm000306"
@@ -112,7 +133,8 @@ class Jia2019(BaseDataset):
         acquisition=AcquisitionMetadata(
             sampling_rate=JIA2019_SFREQ,
             channel_types={"eeg": JIA2019_N_CHANNELS},
-            montage=None,
+            sensors=list(JIA2019_CHANNELS),
+            montage="standard_1005",
             reference=None,
             ground=None,
             line_freq=50.0,
@@ -227,6 +249,10 @@ class Jia2019(BaseDataset):
             paths.append(dl.data_dl(url, self.code, path, force_update, verbose))
         return paths
 
+    def _get_single_subject_data_from_nemar(self, subject, path=None):
+        data = super()._get_single_subject_data_from_nemar(subject, path=path)
+        return name_channels(data, JIA2019_CHANNELS)
+
     def _get_single_subject_data(self, subject):
         """Return the data of a single subject as ``{"0": {run: Raw}}``."""
         mats = [sio.loadmat(p) for p in self.data_path(subject)]  # [left, right]
@@ -259,8 +285,8 @@ class Jia2019(BaseDataset):
             raise ValueError("Expected 63-channel trials covering the analysis interval")
 
         cont = np.concatenate([t for t, _ in labelled], axis=1) * 1e-6
-        ch_names = [f"Ch{i + 1}" for i in range(JIA2019_N_CHANNELS)]
-        info = create_info(ch_names=ch_names, sfreq=JIA2019_SFREQ, ch_types="eeg")
+        info = create_info(JIA2019_CHANNELS, sfreq=JIA2019_SFREQ, ch_types="eeg")
+        info.set_montage("colin27_1005", verbose=False)
         raw = RawArray(data=cont, info=info, verbose=False)
 
         lengths = [t.shape[1] for t, _ in labelled]

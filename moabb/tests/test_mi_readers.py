@@ -27,6 +27,11 @@ def test_shin_feedback_edges_and_units(monkeypatch):
     raw = Shin2022()._read_bci2000_dat("synthetic.dat")
     module.BCI2kReader.assert_called_once_with("synthetic.dat")
     np.testing.assert_allclose(raw.get_data(), 25e-6)
+    # The .dat headers filter 7 with 3, 6, 8, 11 and 9 with 5, 8, 10, 13. The paper
+    # gives C3 with F3, T7, Cz, P3 and C4 with F4, T8, Cz, P4.
+    assert raw.ch_names == (
+        "EEG1 EEG2 F3 EEG4 F4 T7 C3 Cz C4 T8 P3 EEG12 P4 EEG14 EEG15 EEG16".split()
+    )
     np.testing.assert_allclose(raw.annotations.onset, [0, 0.4, 0.9])
     np.testing.assert_allclose(raw.annotations.duration, [0.2, 0.2, 0.3])
     assert raw.annotations.description.tolist() == [

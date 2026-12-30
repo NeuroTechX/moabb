@@ -11,6 +11,7 @@ from scipy.io import savemat
 
 from moabb.datasets import MIBMPI2024, Jia2019, Ortiz2023, Wang2025
 from moabb.datasets import download as dl
+from moabb.datasets.base import BaseDataset
 from moabb.datasets.preprocessing import SetRawAnnotations
 
 
@@ -57,6 +58,27 @@ def _check_epochs(dataset, raw, expected, amplitude):
     )
     assert epochs.events[:, 2].tolist() == expected
     np.testing.assert_allclose(epochs.get_data(), amplitude)
+
+
+def test_jia_names_channels_from_both_providers(monkeypatch):
+    """The files carry no labels: without names there is no montage or ROI."""
+    trial = np.random.default_rng(0).standard_normal((63, 3500))
+    direct = Jia2019._build_raw([trial], [trial])
+    # The NEMAR deposit was written with generic names.
+    generic = direct.copy().set_montage(None)
+    generic.rename_channels({n: f"Ch{i + 1}" for i, n in enumerate(direct.ch_names)})
+    monkeypatch.setattr(
+        BaseDataset,
+        "_get_single_subject_data_from_nemar",
+        lambda self, subject, path=None: {"0": {"0": generic}},
+    )
+    nemar = Jia2019()._get_single_subject_data_from_nemar(1)["0"]["0"]
+    for raw in (direct, nemar):
+        # Sites read off the recordings: 1 and 3 frontopolar, 16 vertex, 63 occipital.
+        assert [raw.ch_names[i - 1] for i in (1, 3, 15, 16, 17, 63)] == [
+            "Fp1", "Fp2", "C3", "Cz", "C4", "Oz",
+        ]  # fmt: skip
+        assert len(raw.get_montage().get_positions()["ch_pos"]) == 63
 
 
 def test_jia_first_last_and_units():
