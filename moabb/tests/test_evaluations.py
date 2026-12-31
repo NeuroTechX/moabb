@@ -337,7 +337,7 @@ except ImportError:
 
 def _expected_result_key_count(extra_columns=0):
     """Return expected number of result-dict keys for this environment."""
-    base_keys = 10  # includes n_samples_test and n_classes
+    base_keys = 11  # includes n_samples_test, n_classes, and classes
     carbon_keys = 2 if _carbonfootprint else 0
     return base_keys + carbon_keys + extra_columns
 

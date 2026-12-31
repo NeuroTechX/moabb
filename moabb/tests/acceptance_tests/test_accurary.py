@@ -101,7 +101,7 @@ def _assert_performance_stable(eval_class, dataset, reference_csv):
     )
     results = evaluation.process({"mdm": pipeline})
     results = results.drop(
-        columns=["time", "samples_test", "n_classes"]
+        columns=["time", "samples_test", "n_classes", "classes"]
         + [
             c
             for c in results.columns

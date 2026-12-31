@@ -189,6 +189,12 @@ def _pipeline_digests(pipelines, process_pipeline, names):
 _MAX_BUFFERED_SCORE_ROWS = 8192
 
 
+def _serialize_classes(value):
+    if value is None or (isinstance(value, (float, np.floating)) and np.isnan(value)):
+        return ""
+    return str(value)
+
+
 def _score_frames(blocks):
     """Assemble HDF5 score groups with matching columns into one DataFrame."""
     if len(blocks) < 2:
@@ -389,6 +395,7 @@ class Results:
                         dtype="f4",
                         maxshape=(None, n_cols + n_add_cols),
                     )
+                    dset.create_dataset("classes", (0,), dtype=dt, maxshape=(None,))
                     dset.attrs["channels"] = d1["n_channels"]
                     dset.attrs.create(
                         "columns", col_names + self.additional_columns, dtype=dt
@@ -408,11 +415,24 @@ class Results:
                 if has_cc_task:
                     cc_ds = dset["codecarbon_task_name"]
                     cc_ds.resize(new_len, 0)
+                has_classes = "classes" in dset
+                if not has_classes and any(
+                    _serialize_classes(d.get("classes")) for d in dlist
+                ):
+                    import h5py
+
+                    dt = h5py.special_dtype(vlen=str)
+                    dset.create_dataset("classes", (old_len,), dtype=dt, maxshape=(None,))
+                    has_classes = True
+                if has_classes:
+                    classes_ds = dset["classes"]
+                    classes_ds.resize(new_len, 0)
 
                 ids_batch = np.empty((n_new, 2), dtype=object)
                 total_cols = n_cols + n_add_cols
                 data_batch = np.empty((n_new, total_cols), dtype="f4")
                 cc_names_batch = np.empty(n_new, dtype=object) if has_cc_task else None
+                classes_batch = np.empty(n_new, dtype=object) if has_classes else None
 
                 for i, d in enumerate(dlist):
                     ids_batch[i, 0] = str(d["subject"])
@@ -422,6 +442,8 @@ class Results:
                     data_batch[i, 2] = d["n_samples"]
                     data_batch[i, 3] = d.get("n_samples_test", np.nan)
                     data_batch[i, 4] = d.get("n_classes", np.nan)
+                    if has_classes:
+                        classes_batch[i] = _serialize_classes(d.get("classes"))
                     col_offset = 5
                     if _carbonfootprint:
                         ce = d.get("carbon_emission", np.nan)
@@ -452,6 +474,8 @@ class Results:
                 data_ds[old_len:new_len, :] = rows
                 if has_cc_task:
                     cc_ds[old_len:new_len] = cc_names_batch
+                if has_classes:
+                    classes_ds[old_len:new_len] = classes_batch
 
     @staticmethod
     def _to_dataframe_from_file(f, digests=None, dataset_code=None, cached_ids=None):
@@ -496,6 +520,14 @@ class Results:
                         s.decode() if isinstance(s, bytes) else str(s)
                         for s in dset["codecarbon_task_name"][:]
                     ]
+                if "classes" in dset:
+                    data_dict["classes"] = [
+                        s if s else np.nan
+                        for s in (
+                            v.decode() if isinstance(v, bytes) else str(v)
+                            for v in dset["classes"][:]
+                        )
+                    ]
                 if frames:
                     frames.append(pd.DataFrame(data_dict))
                     continue
@@ -512,7 +544,7 @@ class Results:
         if not frames:
             return pd.DataFrame()
         result = frames[0] if len(frames) == 1 else pd.concat(frames, ignore_index=True)
-        for col in ("samples_test", "n_classes"):
+        for col in ("samples_test", "n_classes", "classes"):
             if col not in result.columns:
                 result[col] = np.nan
         return result
@@ -666,10 +698,12 @@ class Results:
 
 def _score_rows_match(group, id_shape):
     data_shape = getattr(group.get("data"), "shape", None) or ()
+    classes = group.get("classes")
     return (
         len(id_shape) == len(data_shape) == 2
         and id_shape[1] >= 2
         and data_shape[0] == id_shape[0]
+        and (classes is None or getattr(classes, "shape", None) == (id_shape[0],))
     )
 
 
