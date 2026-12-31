@@ -26,10 +26,7 @@ from sklearn.utils.metadata_routing import get_routing_for_object
 
 from moabb.analysis import Results
 from moabb.analysis.results import _RESULT_HOOKS, _EvaluationPipelines, get_string_rep
-from moabb.datasets.base import (  # noqa: F401 - CacheConfig used in type hints
-    BaseDataset,
-    CacheConfig,
-)
+from moabb.datasets.base import BaseDataset, CacheConfig
 from moabb.evaluations.splitters import (
     _cv_keyword_capability,
     _resolve_groups,

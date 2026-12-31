@@ -1115,3 +1115,99 @@ def test_same_channel_count_different_names_raises_across_fallback_paths(mode, t
         ValueError, match="Sensor metadata routing requires a consistent channel set"
     ):
         evaluation.process({"het": clf}, postprocess_pipeline=postprocess_pipeline)
+
+
+@pytest.mark.parametrize(
+    "eval_cls,direct_evaluate,with_ea",
+    [
+        (CrossSubjectEvaluation, False, True),
+        (CrossSessionEvaluation, True, False),
+        (WithinSessionEvaluation, True, False),
+    ],
+)
+def test_sensor_metadata_with_group_inner_cv_and_euclidean_alignment(
+    eval_cls, direct_evaluate, with_ea, tmp_path
+):
+    from sklearn.base import clone
+    from sklearn.model_selection import BaseCrossValidator, GroupKFold
+
+    from moabb.datasets.preprocessing import EuclideanAlignment
+
+    class _SpyGroupCV(BaseCrossValidator):
+        __metadata_request__split = {"groups": True}
+
+        def __init__(self, base_cv, records):
+            self.base_cv, self.records = base_cv, records
+
+        def __deepcopy__(self, memo):
+            return type(self)(clone(self.base_cv, safe=False), self.records)
+
+        def get_n_splits(self, X=None, y=None, groups=None):
+            return self.base_cv.get_n_splits(X, y, groups)
+
+        def split(self, X, y=None, groups=None):
+            assert groups is not None
+            g = np.asarray(groups)
+            for tr, va in self.base_cv.split(X, y, groups=g):
+                self.records.append((set(g[tr].tolist()), set(g[va].tolist())))
+                yield tr, va
+
+    n_subjects = 3 if eval_cls is CrossSubjectEvaluation else 1
+    n_sessions = 3 if eval_cls is CrossSessionEvaluation else 1
+    n_runs = 2
+    ds = _SignalOnChannelDataset(
+        target_channel="C3",
+        event_list=("left_hand", "right_hand"),
+        n_subjects=n_subjects,
+        n_sessions=n_sessions,
+        n_runs=n_runs,
+        n_events=16,
+        duration=40,
+        channels=("C3", "Cz", "C4"),
+        seed=71,
+    )
+    paradigm = FakeImageryParadigm()
+    with config_context(enable_metadata_routing=True):
+        clf = (
+            _GridFlipClassifier(target_channel="C3")
+            .set_fit_request(ch_names=True, ch_pos=True, info=True)
+            .set_predict_request(ch_names=True)
+            .set_decision_function_request(ch_names=True)
+        )
+        if with_ea:
+            ea = EuclideanAlignment().set_fit_request(
+                subjects=True, X_target_unlabeled=True
+            )
+            pipe = make_pipeline(ea, clf)
+            grid_key = "_gridflipclassifier__flip"
+        else:
+            pipe = clf
+            grid_key = "flip"
+
+    records = []
+    eval_kwargs = {
+        "paradigm": paradigm,
+        "datasets": [ds],
+        "inner_cv": _SpyGroupCV(GroupKFold(2), records),
+        "hdf5_path": str(tmp_path),
+        "overwrite": True,
+        "random_state": 71,
+    }
+    if with_ea:
+        eval_kwargs["cv_kwargs"] = {"calibration_size": 0.3}
+
+    evaluation = eval_cls(**eval_kwargs)
+    pipes = {"gs": pipe, "plain": clone(pipe)}
+    param_grid = {"gs": {grid_key: [-1.0, 1.0]}}
+    if direct_evaluate:
+        pp = paradigm.make_process_pipelines(ds)[0]
+        rows = list(
+            evaluation.evaluate(ds, pipes, param_grid=param_grid, process_pipeline=pp)
+        )
+        gs_scores = [r["score"] for r in rows if r["pipeline"] == "gs"]
+    else:
+        res = evaluation.process(pipes, param_grid=param_grid)
+        gs_scores = res.loc[res["pipeline"] == "gs", "score"].tolist()
+
+    assert records and all(tr.isdisjoint(va) for tr, va in records)
+    assert gs_scores and all(s > 0.9 for s in gs_scores)
