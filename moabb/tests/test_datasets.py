@@ -53,7 +53,7 @@ from moabb.datasets.metadata import (
 )
 from moabb.datasets.physionet_mi import PhysionetMI
 from moabb.datasets.upper_limb import Ofner2017
-from moabb.datasets.utils import bids_metainfo, block_rep, dataset_list
+from moabb.datasets.utils import _GENERIC_DATASETS, bids_metainfo, block_rep, dataset_list
 from moabb.paradigms import P300
 from moabb.utils import aliases_list
 
@@ -589,6 +589,8 @@ class Test_Datasets:
                 continue
             if not (inspect.isclass(ds) and issubclass(ds, BaseDataset)):
                 continue
+            if ds.__name__ in _GENERIC_DATASETS:
+                continue
             kwargs = {}
             if inspect.signature(ds).parameters.get("accept"):
                 kwargs["accept"] = True
@@ -813,7 +815,9 @@ class Test_Datasets:
             c
             for c in db.__dict__.values()
             if (
-                inspect.isclass(c) and issubclass(c, BaseDataset)
+                inspect.isclass(c)
+                and issubclass(c, BaseDataset)
+                and c.__name__ not in _GENERIC_DATASETS
                 # and c.__name__ not in depreciated_list
             )
         ]

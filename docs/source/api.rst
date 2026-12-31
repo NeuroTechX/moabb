@@ -358,6 +358,7 @@ Utilities
     base.BaseDataset
     base.BaseBIDSDataset
     base.LocalBIDSDataset
+    osf_bids.OsfDataset
     base.CacheConfig
     bnci.base.MNEBNCI
     bnci.base.BNCIBaseDataset
