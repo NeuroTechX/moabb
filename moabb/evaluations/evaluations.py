@@ -12,6 +12,7 @@ from sklearn.model_selection import (
 from sklearn.preprocessing import LabelEncoder
 from tqdm import tqdm
 
+from moabb.datasets.base import CacheConfig
 from moabb.evaluations.base import (
     RESULT_COLUMNS,
     BaseEvaluation,
@@ -23,6 +24,7 @@ from moabb.evaluations.splitters import (
     _RESOLVED_CV_KEY,
     CrossSessionSplitter,
     CrossSubjectSplitter,
+    PurgedEpochKFold,
     WithinSessionSplitter,
     WithinSubjectSplitter,
     _is_metadata_splitter,
@@ -37,11 +39,185 @@ from moabb.evaluations.utils import (
     _average_scores,
     _carbonfootprint,
     _create_scorer,
+    _pipeline_requires_epochs,
     _update_result_with_scores,
 )
+from moabb.utils import verbose
 
 
 log = logging.getLogger(__name__)
+
+_EPOCH_START_SAMPLE_COL = "_moabb_epoch_start_sample"
+_EPOCH_N_SAMPLES_COL = "_moabb_epoch_n_samples"
+
+
+def _is_purged_epoch_cv(cv_class) -> bool:
+    """Return whether ``cv_class`` is :class:`PurgedEpochKFold` or a subclass."""
+    return isinstance(cv_class, type) and issubclass(cv_class, PurgedEpochKFold)
+
+
+def _epoch_timing_groups(metadata):
+    """Build ``(recording_id, start_sample, epoch_n_samples)`` groups for PurgedEpochKFold."""
+    if (
+        _EPOCH_START_SAMPLE_COL not in metadata.columns
+        or _EPOCH_N_SAMPLES_COL not in metadata.columns
+    ):
+        raise ValueError(
+            "PurgedEpochKFold requires epoch timing metadata. Run through "
+            "WithinSessionEvaluation.process()/evaluate() or pass explicit "
+            "`groups` as an (n_epochs, 3) array of "
+            "(recording_id, start_sample, epoch_n_samples)."
+        )
+    n_epochs = len(metadata)
+    groups = np.empty((n_epochs, 3), dtype=object)
+    for idx, recording_id in enumerate(
+        zip(
+            metadata["subject"].tolist(),
+            metadata["session"].tolist(),
+            metadata["run"].tolist(),
+        )
+    ):
+        groups[idx, 0] = recording_id
+    groups[:, 1] = metadata[_EPOCH_START_SAMPLE_COL].to_numpy(dtype=np.int64).tolist()
+    groups[:, 2] = metadata[_EPOCH_N_SAMPLES_COL].to_numpy(dtype=np.int64).tolist()
+    return groups
+
+
+def _raw_epoch_window(paradigm, dataset):
+    """Return the raw extraction window ``(bmin, bmax)`` in seconds before cropping."""
+    offset = paradigm._interval_offset(dataset)
+    tmin = paradigm.tmin + offset
+    tmax = dataset.interval[1] if paradigm.tmax is None else paradigm.tmax + offset
+    baseline = paradigm.baseline
+    if baseline is not None:
+        b_start = baseline[0] + offset
+        b_stop = baseline[1] + offset
+        bmin = min(b_start, tmin)
+        bmax = max(b_stop, tmax)
+    else:
+        bmin = tmin
+        bmax = tmax
+    return bmin, bmax
+
+
+def _epochs_events_overflowed(epochs) -> bool:
+    """Return whether ``mne.concatenate_epochs`` replaced event samples with ``1..N``."""
+    return len(epochs) > 1 and np.array_equal(
+        epochs.events[:, 0], np.arange(1, len(epochs) + 1)
+    )
+
+
+def _is_default_process_pipeline(
+    paradigm,
+    dataset,
+    process_pipeline,
+    *,
+    return_epochs,
+    return_raws,
+    postprocess_pipeline,
+):
+    """Return whether ``process_pipeline`` matches the paradigm's default pipeline."""
+    from moabb.paradigms.base import BaseProcessing
+
+    if (
+        type(paradigm).make_process_pipelines is not BaseProcessing.make_process_pipelines
+        or type(paradigm)._get_array_pipeline is not BaseProcessing._get_array_pipeline
+    ):
+        return False
+    if process_pipeline is None:
+        return True
+    default_pipelines = paradigm.make_process_pipelines(
+        dataset,
+        return_epochs=return_epochs,
+        return_raws=return_raws,
+        postprocess_pipeline=postprocess_pipeline,
+    )
+    if len(default_pipelines) != 1:
+        return False
+    default_pipeline = default_pipelines[0]
+    if type(process_pipeline) is not type(default_pipeline) or len(
+        process_pipeline.steps
+    ) != len(default_pipeline.steps):
+        return False
+    from moabb.analysis.results import get_string_rep
+
+    return get_string_rep(process_pipeline) == get_string_rep(default_pipeline)
+
+
+def _epoch_timing_from_epochs(epochs, paradigm, dataset):
+    """Extract raw sample ``(starts, lengths)`` from non-resampled MNE Epochs."""
+    sfreq = float(epochs.info["sfreq"])
+    bmin, bmax = _raw_epoch_window(paradigm, dataset)
+    start_offset = int(round(bmin * sfreq))
+    epoch_n_samples = int(round(bmax * sfreq)) - start_offset + 1
+    starts = epochs.events[:, 0].astype(np.int64) + start_offset
+    lengths = np.full(len(epochs), epoch_n_samples, dtype=np.int64)
+    return starts, lengths
+
+
+def _epochs_to_timing(epochs):
+    """Extract raw sample ``(starts, lengths)`` from pre-crop/pre-resample Epochs."""
+    sfreq = float(epochs.info["sfreq"])
+    start_offset = int(round(epochs.tmin * sfreq))
+    starts = epochs.events[:, 0].astype(np.int64) + start_offset
+    lengths = np.full(len(epochs), len(epochs.times), dtype=np.int64)
+    return starts, lengths
+
+
+def _extract_epoch_timing_per_run(paradigm, dataset, subjects, n_jobs=1):
+    """Extract native raw ``(starts, lengths)`` per run in ``get_data`` order."""
+    from moabb.datasets.bids_interface import StepType
+    from moabb.datasets.preprocessing import (
+        FixedPipeline,
+        NamedFunctionTransformer,
+        SetRawAnnotations,
+    )
+
+    paradigm.prepare_process(dataset)
+    epochs_pipeline = paradigm._get_epochs_pipeline(
+        return_epochs=False, return_raws=False, dataset=dataset
+    )
+    timing_pipeline = FixedPipeline(
+        [
+            (
+                StepType.RAW,
+                SetRawAnnotations(dataset.event_id, interval=dataset.interval),
+            ),
+            (
+                StepType.EPOCHS,
+                FixedPipeline(
+                    [
+                        epochs_pipeline.steps[0],
+                        (
+                            "timing",
+                            NamedFunctionTransformer(
+                                _epochs_to_timing, display_name="Epoch Timing"
+                            ),
+                        ),
+                    ]
+                ),
+            ),
+        ]
+    )
+    timing_data = dataset.get_data(
+        subjects=subjects,
+        cache_config=None,
+        process_pipeline=timing_pipeline,
+        n_jobs=n_jobs,
+    )
+    starts_parts = []
+    lengths_parts = []
+    for _subject, sessions in timing_data.items():
+        for _session, runs in sessions.items():
+            for _run, timing in runs.items():
+                if timing is None:
+                    continue
+                starts, lengths = timing
+                starts_parts.append(starts)
+                lengths_parts.append(lengths)
+    if not starts_parts:
+        return np.empty(0, dtype=np.int64), np.empty(0, dtype=np.int64)
+    return np.concatenate(starts_parts), np.concatenate(lengths_parts)
 
 
 class WithinSessionEvaluation(BaseEvaluation):
@@ -52,6 +228,15 @@ class WithinSessionEvaluation(BaseEvaluation):
 
     For learning curve evaluation, use ``cv_class=LearningCurveSplitter`` with
     appropriate ``cv_kwargs`` containing ``data_size`` and ``n_perms`` parameters.
+
+    For ERP/P300 or other paradigms with temporally overlapping epochs, pass
+    ``cv_class=PurgedEpochKFold`` to use chronological within-run folds that
+    purge training epochs whose raw extraction windows overlap test epochs
+    (epoch timing coordinates are extracted automatically when ``groups=None``;
+    note that continuous-signal filtering applied before epoching can still
+    couple adjacent windows). Alternatively, when a session contains multiple
+    runs, pass ``cv_class=LeaveOneGroupOut, groups="run"`` or
+    ``cv_class=GroupKFold, groups="run"`` to split strictly on run boundaries.
 
     Parameters
     ----------
@@ -84,8 +269,10 @@ class WithinSessionEvaluation(BaseEvaluation):
         If returning MNE epoch, use original dataset label if True.
         Defaults to ``False``.
     cv_class : type or None
-        Optional cross-validation class (e.g., LearningCurveSplitter for learning curves).
-        Defaults to ``None``.
+        Optional cross-validation class (e.g., ``LearningCurveSplitter`` for
+        learning curves, ``PurgedEpochKFold`` for overlapping ERP epochs, or
+        ``LeaveOneGroupOut`` / ``GroupKFold`` with ``groups="run"`` for
+        run-boundary splits). Defaults to ``None``.
     cv_kwargs : dict or None
         Keyword arguments for cv_class. Defaults to ``None``.
     inner_cv : int, cross-validation generator, or None
@@ -99,6 +286,165 @@ class WithinSessionEvaluation(BaseEvaluation):
     _eval_type = "WithinSession"
     _default_inner_groups = "run"
     _aggregate_folds = True
+
+    @verbose
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.cv_class is None:
+            from moabb.paradigms.p300 import BaseP300
+
+            if isinstance(self.paradigm, BaseP300):
+                from moabb.paradigms.resting_state import RestingStateToP300Adapter
+
+                if not isinstance(self.paradigm, RestingStateToP300Adapter):
+                    log.warning(
+                        "WithinSessionEvaluation defaults to shuffled StratifiedKFold, "
+                        "which can leak overlapping ERP epochs across train and test "
+                        "folds. Pass cv_class=PurgedEpochKFold to purge overlapping "
+                        "raw epoch windows chronologically within each run (note: "
+                        "continuous-signal filtering before epoching can still couple "
+                        "adjacent epochs), or split along run boundaries with e.g. "
+                        "cv_class=LeaveOneGroupOut, groups='run'."
+                    )
+
+    def _uses_auto_purged_groups(self) -> bool:
+        """Return whether epoch timing groups should be extracted automatically."""
+        return _is_purged_epoch_cv(self.cv_class) and self.groups is None
+
+    def _load_data(
+        self, dataset, run_pipes, process_pipeline, postprocess_pipeline, subjects=None
+    ):
+        if not self._uses_auto_purged_groups():
+            return super()._load_data(
+                dataset,
+                run_pipes,
+                process_pipeline,
+                postprocess_pipeline,
+                subjects=subjects,
+            )
+
+        if self.return_raws:
+            raise ValueError(
+                "PurgedEpochKFold requires epoch timing and cannot automatically "
+                "extract it when return_raws=True; pass explicit `groups` or set "
+                "return_raws=False."
+            )
+
+        from mne import BaseEpochs
+
+        requires_epochs = any(
+            _pipeline_requires_epochs(clf) for clf in run_pipes.values()
+        )
+        caller_wants_epochs = True if requires_epochs else self.return_epochs
+        resolved_cache = CacheConfig.make(self.cache_config)
+        has_cache_ops = any(
+            (
+                resolved_cache.use,
+                resolved_cache.save_raw,
+                resolved_cache.save_epochs,
+                resolved_cache.save_array,
+                resolved_cache.overwrite_raw,
+                resolved_cache.overwrite_epochs,
+                resolved_cache.overwrite_array,
+            )
+        )
+
+        if caller_wants_epochs:
+            X, y, metadata = super()._load_data(
+                dataset,
+                run_pipes,
+                process_pipeline,
+                postprocess_pipeline,
+                subjects=subjects,
+            )
+            if (
+                self.paradigm.resample is None
+                and isinstance(X, BaseEpochs)
+                and not _epochs_events_overflowed(X)
+            ):
+                starts, lengths = _epoch_timing_from_epochs(X, self.paradigm, dataset)
+            else:
+                starts, lengths = _extract_epoch_timing_per_run(
+                    self.paradigm,
+                    dataset,
+                    subjects=subjects if subjects is not None else dataset.subject_list,
+                    n_jobs=self.n_jobs_data,
+                )
+        else:
+            single_pass = (
+                self.paradigm.resample is None
+                and len(self.paradigm.filters) == 1
+                and postprocess_pipeline is None
+                and not has_cache_ops
+                and _is_default_process_pipeline(
+                    self.paradigm,
+                    dataset,
+                    process_pipeline,
+                    return_epochs=False,
+                    return_raws=False,
+                    postprocess_pipeline=None,
+                )
+            )
+            X = y = metadata = starts = lengths = None
+            if single_pass:
+                try:
+                    kwargs = {
+                        "dataset": dataset,
+                        "return_epochs": True,
+                        "return_raws": False,
+                        "cache_config": self.cache_config,
+                        "postprocess_pipeline": None,
+                    }
+                    if subjects is not None:
+                        kwargs["subjects"] = subjects
+                    if self.n_jobs_data != 1:
+                        kwargs["n_jobs"] = self.n_jobs_data
+                    X_ep, y, metadata = self.paradigm.get_data(**kwargs)
+                    if not _epochs_events_overflowed(X_ep):
+                        starts, lengths = _epoch_timing_from_epochs(
+                            X_ep, self.paradigm, dataset
+                        )
+                    else:
+                        starts, lengths = _extract_epoch_timing_per_run(
+                            self.paradigm,
+                            dataset,
+                            subjects=(
+                                subjects if subjects is not None else dataset.subject_list
+                            ),
+                            n_jobs=self.n_jobs_data,
+                        )
+                    X = (
+                        X_ep.get_data() * dataset.unit_factor
+                        if dataset.unit_factor != 1
+                        else X_ep.get_data()
+                    )
+                except ValueError:
+                    single_pass = False
+
+            if not single_pass:
+                X, y, metadata = super()._load_data(
+                    dataset,
+                    run_pipes,
+                    process_pipeline,
+                    postprocess_pipeline,
+                    subjects=subjects,
+                )
+                starts, lengths = _extract_epoch_timing_per_run(
+                    self.paradigm,
+                    dataset,
+                    subjects=subjects if subjects is not None else dataset.subject_list,
+                    n_jobs=self.n_jobs_data,
+                )
+
+        if len(starts) != len(metadata):
+            raise ValueError(
+                f"Extracted epoch timing length ({len(starts)}) does not match "
+                f"metadata length ({len(metadata)})."
+            )
+        metadata = metadata.copy()
+        metadata[_EPOCH_START_SAMPLE_COL] = starts
+        metadata[_EPOCH_N_SAMPLES_COL] = lengths
+        return X, y, metadata
 
     def _create_splitter(self):
         """Create the WithinSessionSplitter for parallel evaluation."""
@@ -116,6 +462,8 @@ class WithinSessionEvaluation(BaseEvaluation):
             splitter_kwargs["random_state"] = None
         if self.groups is not None:
             splitter_kwargs["groups"] = self.groups
+        elif _is_purged_epoch_cv(cv_class):
+            splitter_kwargs["groups"] = _epoch_timing_groups
         return WithinSessionSplitter(cv_class=cv_class, **splitter_kwargs)
 
     # flake8: noqa: C901
