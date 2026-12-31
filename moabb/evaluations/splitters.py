@@ -1566,6 +1566,10 @@ class PurgedEpochKFold(GroupsConsumerMixin, BaseCrossValidator):
         """Exact half-open intersection in O((N+M) log M), linear memory."""
         if not len(train_start) or not len(test_start):
             return np.zeros(len(train_start), dtype=bool)
+        # A chronological test block has no training starts in its interior.
+        first, last = test_start.min(), test_start.max()
+        if not np.any((first < train_start) & (train_start < last)):
+            return (train_stop > first) & (train_start < test_stop.max())
         order = np.argsort(test_start, kind="stable")
         sorted_starts = test_start[order]
         max_stop = np.maximum.accumulate(test_stop[order])
@@ -1586,21 +1590,20 @@ class PurgedEpochKFold(GroupsConsumerMixin, BaseCrossValidator):
         stops = starts + lengths
         # Chronological blocks within each recording. No class-balanced DP:
         # fail closed if a contiguous fold cannot support every class.
-        run_blocks = []
-        for run in dict.fromkeys(runs.tolist()):
-            indices = np.flatnonzero(runs == run)
-            if len(indices) < self.n_splits:
-                raise ValueError("Each recording needs at least n_splits epochs.")
-            chronological = indices[np.argsort(starts[indices], kind="stable")]
-            run_blocks.append((run, np.array_split(chronological, self.n_splits)))
+        counts = np.bincount(runs)
+        if np.any(counts < self.n_splits):
+            raise ValueError("Each recording needs at least n_splits epochs.")
+        ordered = np.lexsort((starts, runs))
+        recordings = np.split(ordered, np.cumsum(counts)[:-1])
+        run_blocks = [np.array_split(indices, self.n_splits) for indices in recordings]
 
         n_required = len(np.unique(y)) if y is not None else 0
         for fold in range(self.n_splits):
-            test = np.sort(np.concatenate([blocks[fold] for _, blocks in run_blocks]))
+            test = np.sort(np.concatenate([blocks[fold] for blocks in run_blocks]))
             testing = np.zeros(n_samples, dtype=bool)
             testing[test] = True
             purged = np.zeros(n_samples, dtype=bool)
-            for _, blocks in run_blocks:
+            for blocks in run_blocks:
                 local_test = blocks[fold]
                 local_train = np.concatenate(
                     [blocks[b] for b in range(self.n_splits) if b != fold]

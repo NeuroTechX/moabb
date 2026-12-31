@@ -44,6 +44,14 @@ def test_half_open_touching_boundaries_are_not_purged():
     assert actual.tolist() == [False, True, False]
 
 
+def test_purge_uses_furthest_stop_even_when_last_window_is_short():
+    groups = _groups([30, 0, 10, 20], 10)
+    groups[1, 2] = 21
+    train, test = next(PurgedEpochKFold(2).split(np.zeros(4), groups=groups))
+    np.testing.assert_array_equal(test, [1, 2])
+    np.testing.assert_array_equal(train, [0])
+
+
 def test_independent_recordings_can_reuse_sample_coordinates():
     groups = _groups(list(np.arange(8) * 800) * 2, 500, ["A"] * 8 + ["B"] * 8)
     for train, test in PurgedEpochKFold(4).split(np.zeros(16), groups=groups):
