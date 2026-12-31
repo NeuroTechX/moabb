@@ -8,7 +8,7 @@ import logging
 import re
 import traceback
 import warnings
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from functools import cached_property, lru_cache
 from inspect import signature
@@ -33,7 +33,11 @@ from moabb.datasets.bids_interface import (
 )
 from moabb.datasets.download import (
     NemarDownloadError,
+    _is_nemar_selection_error,
+    _merge_bids_filter,
+    _normalize_bids_entity_values,
     active_sourcedata_store,
+    get_nemar_dataset_structure,
     nemar_dl,
     nemar_sourcedata_dl,
     nemar_sourcedata_is_local,
@@ -1578,18 +1582,21 @@ class BaseDataset(metaclass=MetaclassDataset):
         update_path=None,
         accept=False,
         verbose=None,
+        sessions=None,
+        runs=None,
     ):
         """Download all data from the dataset.
 
-        This function is only useful to download all the dataset at once.
+        This function is only useful to download all the dataset at once, or a
+        subset of subjects/sessions/runs when supported by NEMAR BIDS.
 
         When the dataset declares a :attr:`nemar_id` and the download provider
         is not ``"upstream"``, the files come from NEMAR's ``sourcedata/`` --
         the original pre-BIDS distribution, byte-identical to what the upstream
-        host serves. On any NEMAR failure this falls back to the dataset's own
-        downloader with a warning (unless the provider is pinned to
-        ``"nemar"``). See :meth:`sourcedata_path` and
-        :func:`moabb.set_download_provider`.
+        host serves (or NEMAR raw BIDS when ``nemar_use_bids=True``). On any
+        NEMAR failure this falls back to the dataset's own downloader with a
+        warning (unless the provider is pinned to ``"nemar"``). See
+        :meth:`sourcedata_path` and :func:`moabb.set_download_provider`.
 
         Parameters
         ----------
@@ -1618,6 +1625,14 @@ class BaseDataset(metaclass=MetaclassDataset):
         verbose : bool, str, int, or None
             If not None, override default verbose level
             (see :func:`mne.verbose`).
+        sessions : str | int | Iterable[str | int] | None
+            Optional BIDS session label(s) (with or without ``"ses-"`` prefix)
+            for lazy session-level downloads via NEMAR BIDS. Only supported for
+            NEMAR BIDS datasets when the download provider is not ``"upstream"``.
+        runs : str | int | Iterable[str | int] | None
+            Optional BIDS run label(s) (with or without ``"run-"`` prefix) for
+            lazy run-level downloads via NEMAR BIDS. Only supported for NEMAR
+            BIDS datasets when the download provider is not ``"upstream"``.
         """
         if subject_list is None:
             subject_list = self.subject_list
@@ -1629,6 +1644,32 @@ class BaseDataset(metaclass=MetaclassDataset):
                 "moabb.set_download_provider('auto') to allow the upstream "
                 "downloader for datasets NEMAR does not mirror."
             )
+        lazy_bids_requested = sessions is not None or runs is not None
+        if lazy_bids_requested:
+            if sessions is not None:
+                sessions = _normalize_bids_entity_values(sessions, "ses", name="sessions")
+            if runs is not None:
+                runs = _normalize_bids_entity_values(runs, "run", name="runs")
+            if provider == "upstream":
+                raise ValueError(
+                    "Session/run-level lazy download is not supported when "
+                    "download provider is 'upstream'."
+                )
+            if self.nemar_id is None:
+                raise ValueError(
+                    f"{self.code} declares no nemar_id; session/run-level lazy "
+                    "download requires a NEMAR BIDS dataset."
+                )
+            if not (self.nemar_use_bids or isinstance(self, BaseBIDSDataset)):
+                raise ValueError(
+                    f"{self.code} does not use NEMAR BIDS downloads "
+                    "(nemar_use_bids=False); session/run-level filtering is "
+                    "only supported for NEMAR BIDS datasets."
+                )
+
+        use_bids = self.nemar_use_bids or (
+            lazy_bids_requested and isinstance(self, BaseBIDSDataset)
+        )
         # Prefer NEMAR's `sourcedata/` -- the ORIGINAL pre-BIDS distribution,
         # byte-identical to what the upstream host serves and stored under the
         # same upstream filenames. Deliberately not the deposit's BIDS copy:
@@ -1641,12 +1682,18 @@ class BaseDataset(metaclass=MetaclassDataset):
             failed_subjects = []
             for subject in subject_list:
                 try:
-                    if self.nemar_use_bids:
+                    if use_bids:
+                        extra_kwargs = {}
+                        if sessions is not None:
+                            extra_kwargs["session"] = sessions
+                        if runs is not None:
+                            extra_kwargs["run"] = runs
                         self._download_nemar(
                             subject=subject,
                             path=path,
                             force_update=force_update,
                             verbose=verbose,
+                            **extra_kwargs,
                         )
                     else:
                         self.sourcedata_path(
@@ -1656,14 +1703,21 @@ class BaseDataset(metaclass=MetaclassDataset):
                             verbose=verbose,
                         )
                 except NemarDownloadError as exc:
-                    if provider == "nemar":
+                    if provider == "nemar" or (
+                        lazy_bids_requested and _is_nemar_selection_error(exc)
+                    ):
                         raise
                     failed_subjects.append(subject)
+                    filter_note = (
+                        " (session/run filters are not applied on upstream fallback)"
+                        if lazy_bids_requested
+                        else ""
+                    )
                     warnings.warn(
                         f"Could not download {self.code} subject {subject!r} "
-                        f"{'BIDS' if self.nemar_use_bids else 'sourcedata'} from "
+                        f"{'BIDS' if use_bids else 'sourcedata'} from "
                         f"NEMAR ({self.nemar_id}); falling back to the dataset "
-                        f"data_path downloader for it. Original error: {exc}",
+                        f"data_path downloader for it{filter_note}. Original error: {exc}",
                         RuntimeWarning,
                         stacklevel=2,
                     )
@@ -1736,13 +1790,22 @@ class BaseDataset(metaclass=MetaclassDataset):
             ) from exc
 
     def _download_nemar(
-        self, subject, path=None, force_update=False, update_path=None, verbose=None
+        self,
+        subject,
+        path=None,
+        force_update=False,
+        update_path=None,
+        verbose=None,
+        *,
+        session=None,
+        run=None,
     ):
         """Download one subject from NEMAR through :func:`moabb.datasets.download.nemar_dl`.
 
         Parameters mirror :meth:`data_path` for compatibility with
         :meth:`download`. ``update_path`` is accepted for API compatibility but
-        is not used by NEMAR.
+        is not used by NEMAR. Optional ``session`` and ``run`` filters are
+        merged with :attr:`nemar_bids_filters` without mutating it.
 
         Returns
         -------
@@ -1757,6 +1820,14 @@ class BaseDataset(metaclass=MetaclassDataset):
         filters = dict(self.nemar_bids_filters or {})
         if self.nemar_use_bids and "scope" not in filters:
             filters["scope"] = "raw"
+        if session is not None:
+            filters["session"] = _merge_bids_filter(
+                filters.get("session"), session, prefix="ses", name="sessions"
+            )
+        if run is not None:
+            filters["run"] = _merge_bids_filter(
+                filters.get("run"), run, prefix="run", name="runs"
+            )
         return nemar_dl(
             self.nemar_id,
             self._nemar_dataset_code,
@@ -2378,6 +2449,76 @@ class BaseDataset(metaclass=MetaclassDataset):
         """
 
         return None
+
+    def get_structure(
+        self, subjects=None, *, version: str | None = None
+    ) -> dict[str, Any]:
+        """Inspect this dataset's BIDS structure via NEMAR without downloading data.
+
+        Fetches only the NEMAR BIDS file manifest (no EEG files are downloaded)
+        and summarizes the subjects, sessions, tasks, runs, recording count,
+        file formats, and total byte size matching this dataset's
+        :attr:`nemar_bids_filters`.
+
+        Parameters
+        ----------
+        subjects : int | str | Iterable[int | str] | None
+            Optional MOABB subject identifier(s) to restrict the structure
+            summary to. Mapped through :meth:`_nemar_subject`. When ``None``,
+            all subjects matching :attr:`nemar_bids_filters` are summarized.
+        version : str | None
+            Optional NEMAR version tag (e.g. ``"v1.0.3"``). Defaults to the
+            latest published version.
+
+        Returns
+        -------
+        dict
+            Structured summary dictionary returned by
+            :func:`moabb.datasets.download.get_nemar_dataset_structure`.
+
+        Raises
+        ------
+        ValueError
+            If the dataset declares no :attr:`nemar_id` or ``subjects`` is empty.
+        """
+        if self.nemar_id is None:
+            raise ValueError(
+                f"{self.code} declares no nemar_id; cannot inspect dataset "
+                "structure from NEMAR."
+            )
+        filters = dict(self.nemar_bids_filters or {})
+        if subjects is not None:
+            if isinstance(subjects, (bool, bytes, bytearray)):
+                raise TypeError(
+                    f"subjects must be a subject id or iterable, "
+                    f"got {type(subjects).__name__}."
+                )
+            if isinstance(subjects, (str, int, np.integer)):
+                raw_subjects = [subjects]
+            elif isinstance(subjects, Iterable):
+                raw_subjects = list(subjects)
+            else:
+                raise TypeError(
+                    f"subjects must be a subject id or iterable, "
+                    f"got {type(subjects).__name__}."
+                )
+            if not raw_subjects:
+                raise ValueError("subjects must not be empty.")
+            mapped = []
+            for subj in raw_subjects:
+                if isinstance(subj, (bool, bytes, bytearray)):
+                    raise TypeError(
+                        f"subjects entries must be int or str, "
+                        f"got {type(subj).__name__}: {subj!r}."
+                    )
+                label = self._nemar_subject(subj)
+                mapped.append(str(subj) if label is None else label)
+            filters["subject"] = _merge_bids_filter(
+                filters.get("subject"), mapped, prefix="sub", name="subjects"
+            )
+        return get_nemar_dataset_structure(
+            self.nemar_id, filters=filters or None, version=version
+        )
 
     def get_summary_row(self, bids_root: str | Path | None = None) -> dict[str, Any]:
         """Generate a summary table row for this dataset from metadata and/or BIDS."""

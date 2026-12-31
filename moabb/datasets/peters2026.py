@@ -15,7 +15,7 @@ from mne.channels import get_builtin_montages, make_standard_montage
 
 from ._openneuro_mirror import OpenNeuroMirrorMixin
 from .base import BaseBIDSDataset
-from .download import data_dl, get_dataset_path, nemar_dl
+from .download import _merge_bids_filter, data_dl, get_dataset_path, nemar_dl
 from .metadata.schema import (
     AcquisitionMetadata,
     BCIApplicationMetadata,
@@ -484,9 +484,26 @@ class Peters2026(OpenNeuroMirrorMixin, BaseBIDSDataset):
     # -- download ---------------------------------------------------------
 
     def _download_nemar(
-        self, subject, path=None, force_update=False, update_path=None, verbose=None
+        self,
+        subject,
+        path=None,
+        force_update=False,
+        update_path=None,
+        verbose=None,
+        *,
+        session=None,
+        run=None,
     ):
         # Shared folder for all ``cap`` variants, whatever ``self.code`` is.
+        filters = dict(self.nemar_bids_filters or {})
+        if session is not None:
+            filters["session"] = _merge_bids_filter(
+                filters.get("session"), session, prefix="ses", name="sessions"
+            )
+        if run is not None:
+            filters["run"] = _merge_bids_filter(
+                filters.get("run"), run, prefix="run", name="runs"
+            )
         return nemar_dl(
             self.nemar_id,
             _SIGN,
@@ -494,8 +511,13 @@ class Peters2026(OpenNeuroMirrorMixin, BaseBIDSDataset):
             force_update=force_update,
             subject=self._nemar_subject(subject),
             verbose=verbose,
-            **self.nemar_bids_filters,
+            **filters,
         )
+
+    def _fallback_upstream_download(
+        self, subject, path, force_update, update_path, verbose
+    ):
+        self._download_subject(subject, path, force_update, update_path, verbose)
 
     def download(
         self,
@@ -505,8 +527,21 @@ class Peters2026(OpenNeuroMirrorMixin, BaseBIDSDataset):
         update_path=None,
         accept=False,
         verbose=None,
+        sessions=None,
+        runs=None,
     ):
         """Download the calibration files of the given subjects."""
+        if sessions is not None or runs is not None:
+            return super().download(
+                subject_list=subject_list,
+                path=path,
+                force_update=force_update,
+                update_path=update_path,
+                accept=accept,
+                verbose=verbose,
+                sessions=sessions,
+                runs=runs,
+            )
         for subject in self.subject_list if subject_list is None else subject_list:
             if subject not in self.subject_list:
                 raise ValueError("Invalid subject number")

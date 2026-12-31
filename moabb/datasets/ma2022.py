@@ -10,7 +10,10 @@ import numpy as np
 import pandas as pd
 from mne.channels import get_builtin_montages, make_standard_montage
 
+from moabb.utils import get_download_provider
+
 from .base import BaseBIDSDataset
+from .download import _normalize_bids_entity_values
 from .metadata.schema import (
     AcquisitionMetadata,
     BCIApplicationMetadata,
@@ -358,10 +361,35 @@ class Ma2022(BaseBIDSDataset):
         update_path=None,
         accept=False,
         verbose=None,
+        sessions=None,
+        runs=None,
     ):
         """Download BIDS EDFs, not the original sourcedata distribution."""
-        for subject in self.subject_list if subject_list is None else subject_list:
-            self.data_path(subject, path, force_update, update_path, verbose)
+        subjects = self.subject_list if subject_list is None else subject_list
+        if sessions is None and runs is None:
+            for subject in subjects:
+                self.data_path(subject, path, force_update, update_path, verbose)
+            return
+        if sessions is not None:
+            sessions = _normalize_bids_entity_values(sessions, "ses", name="sessions")
+        if runs is not None:
+            runs = _normalize_bids_entity_values(runs, "run", name="runs")
+        if get_download_provider() == "upstream":
+            raise ValueError(
+                "Session/run-level lazy download is not supported when "
+                "download provider is 'upstream'."
+            )
+        extra_kwargs = {}
+        if sessions is not None:
+            extra_kwargs["session"] = sessions
+        if runs is not None:
+            extra_kwargs["run"] = runs
+        for subject in subjects:
+            if subject not in self.subject_list:
+                raise ValueError("Invalid subject number")
+            self._download_nemar(
+                subject, path, force_update, update_path, verbose, **extra_kwargs
+            )
 
     def _download_subject(self, subject, path, force_update, update_path, verbose):
         if subject not in self.subject_list:

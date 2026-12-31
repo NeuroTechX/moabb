@@ -418,7 +418,15 @@ class ErpCore2021(BaseDataset):
         return None
 
     def _download_nemar(
-        self, subject, path=None, force_update=False, update_path=None, verbose=None
+        self,
+        subject,
+        path=None,
+        force_update=False,
+        update_path=None,
+        verbose=None,
+        *,
+        session=None,
+        run=None,
     ):
         """Fetch one subject's recording of this component from NEMAR.
 
@@ -428,7 +436,19 @@ class ErpCore2021(BaseDataset):
         would drop.
         """
         label = self._nemar_subject(subject)
-        for filters in ({"task": self._nemar_task}, {"suffix": _NEMAR_SUBJECT_SIDECARS}):
+        task_filters = {"task": self._nemar_task}
+        if session is not None:
+            task_filters["session"] = dl._merge_bids_filter(
+                (self.nemar_bids_filters or {}).get("session"),
+                session,
+                prefix="ses",
+                name="sessions",
+            )
+        if run is not None:
+            task_filters["run"] = dl._merge_bids_filter(
+                (self.nemar_bids_filters or {}).get("run"), run, prefix="run", name="runs"
+            )
+        for filters in (task_filters, {"suffix": _NEMAR_SUBJECT_SIDECARS}):
             root = dl.nemar_dl(
                 self.nemar_id,
                 "ERPCORE2021",
@@ -452,6 +472,8 @@ class ErpCore2021(BaseDataset):
         update_path=None,
         accept=False,
         verbose=None,
+        sessions=None,
+        runs=None,
     ):
         """Download the subjects' recordings of this component.
 
@@ -460,8 +482,51 @@ class ErpCore2021(BaseDataset):
         files :meth:`data_path` reads, with the provider policy described
         there.
         """
-        for subject in self.subject_list if subject_list is None else subject_list:
-            self.data_path(subject, path=path, force_update=force_update, verbose=verbose)
+        subjects = self.subject_list if subject_list is None else subject_list
+        if sessions is None and runs is None:
+            for subject in subjects:
+                self.data_path(
+                    subject, path=path, force_update=force_update, verbose=verbose
+                )
+            return
+        if sessions is not None:
+            sessions = dl._normalize_bids_entity_values(sessions, "ses", name="sessions")
+        if runs is not None:
+            runs = dl._normalize_bids_entity_values(runs, "run", name="runs")
+        provider = get_download_provider()
+        if provider == "upstream":
+            raise ValueError(
+                "Session/run-level lazy download is not supported when "
+                "download provider is 'upstream'."
+            )
+        extra_kwargs = {}
+        if sessions is not None:
+            extra_kwargs["session"] = sessions
+        if runs is not None:
+            extra_kwargs["run"] = runs
+        for subject in subjects:
+            try:
+                self._download_nemar(
+                    subject,
+                    path=path,
+                    force_update=force_update,
+                    verbose=verbose,
+                    **extra_kwargs,
+                )
+            except dl.NemarDownloadError as exc:
+                if provider == "nemar" or dl._is_nemar_selection_error(exc):
+                    raise
+                warnings.warn(
+                    f"Could not fetch {self.code} subject {subject} from NEMAR "
+                    f"({self.nemar_id}); downloading it from OSF instead "
+                    "(session/run filters are not applied on upstream fallback). "
+                    f"Original error: {exc}",
+                    RuntimeWarning,
+                    stacklevel=2,
+                )
+                self.download_by_subject(
+                    subject=subject, path=path, force_update=force_update
+                )
 
     def _subject_root(self, subject, path=None, force_update=False, verbose=None):
         """Return ``(bids_root, task)`` holding the subject's recording.
