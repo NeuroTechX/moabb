@@ -659,6 +659,7 @@ def test_all_overriding_subclasses_support_sessions_and_runs(tmp_path, monkeypat
     PhysionetMI().download(subject_list=[1], path=tmp_path, runs=4)
     assert calls[-1]["dataset"] == "on004362"
     assert calls[-1]["subject"] == "001"
+    assert calls[-1]["task"] == "motion"
     assert calls[-1]["run"] == "4"
 
     # 6. Wang2026Handwriting (nemar_id=None) raises clear ValueError

@@ -502,6 +502,7 @@ class PhysionetMI(BaseDataset):
                     verbose=verbose,
                     scope="raw",
                     datatype="eeg",
+                    task="motion",
                     **extra_kwargs,
                 )
             except dl.NemarDownloadError as exc:
