@@ -45,6 +45,7 @@ Enhancements
 - Check for duplicate EEG and compare event timing across providers in :ref:`the recording audit <sphx_glr_auto_examples_advanced_examples_noplot_recording_integrity.py>`.
 - Add optional filter-bank scoring to :class:`~moabb.pipelines.classification.SSVEP_CCA`. Set ``n_fbands`` to combine raw canonical correlations across sub-bands before normalization. This new parameter changes the cache key even for plain CCA, so the first run recomputes scores (:gh:`1493` by `Bruno Aristimunha`_).
 - Defer loading samples in :class:`~moabb.datasets.base.BaseBIDSDataset` until processing needs them. To preload recordings in :class:`~moabb.datasets.base.LocalBIDSDataset`, pass ``read_extra_params={"preload": True}`` (:gh:`727` by `KrysT4L75`_).
+- Include total epoched duration (``Epoch time (min)``) in all dataset summary tables, populate ``Duration (h)`` in the catalog macro table, and compute continuous recording duration (``Raw time (min)``) from BIDS ``RecordingDuration`` sidecars in :func:`~moabb.datasets.base.summary_row_from_bids` / :class:`~moabb.datasets.base.LocalBIDSDataset` (:gh:`689`).
 
 Bugs
 ~~~~

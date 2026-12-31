@@ -320,6 +320,7 @@ def test_summary_row_from_bids_sidecars(tmp_path):
         "Trials length (s)": 0.8,
         "Freq (Hz)": 512,
         "#Sessions": 1,
+        "Epoch time (min)": 1.6,
     }
     assert _compute_n_trials(row, "p300") == 60
 
@@ -386,3 +387,181 @@ def test_bids_summary_sidecar_only_recordings_stay_separate(tmp_path):
     )
     row = summary_row_from_bids(tmp_path)
     assert (row.get("#Chan"), row.get("Freq (Hz)")) in {(1, None), (64, 999)}
+
+
+@pytest.mark.parametrize(
+    "paradigm",
+    ["imagery", "cognitive", "imagined_speech", "p300", "ssvep", "cvep", "rstate"],
+)
+def test_summary_tables_include_consistent_epoch_time(paradigm):
+    """Every summary CSV has an 'Epoch time (min)' column matching its trial counts."""
+    from moabb.analysis._utils import _compute_epoch_time_min
+    from moabb.datasets.base import _clean_num
+
+    table = get_summary_table(paradigm)
+    assert "Epoch time (min)" in table.columns
+    for name, row in table.iterrows():
+        expected = _compute_epoch_time_min(row.to_dict(), paradigm)
+        actual = row["Epoch time (min)"]
+        if expected is None:
+            assert str(actual).strip() == "varies", (
+                f"{name} ({paradigm}): expected 'varies', got {actual!r}"
+            )
+        else:
+            assert float(actual) == pytest.approx(
+                float(_clean_num(expected)), abs=1e-2
+            ), f"{name} ({paradigm}): CSV has {actual!r}, expected {expected}"
+
+
+@pytest.mark.parametrize(
+    "name,expected_min",
+    [
+        # imagery: 5184 trials * 4.0 s / 60 = 345.6 min
+        ("BNCI2014_001", 345.6),
+        # imagery with variable per-class counts but known Total_trials: 7156 * 5 / 60
+        ("Kumar2024", 596.33),
+        # imagery with unknown Total_trials -> varies
+        ("BNCI2022_001", "varies"),
+        # p300: 8 subj * (3500 + 700) * 1.0 s / 60 = 560 min
+        ("BNCI2014_008", 560.0),
+        # p300 with reversed "T / NT" order: 14 * (168 + 4032) * 1.0 / 60 = 980 min
+        ("Zheng2020", 980.0),
+        # p300 with approximate "~NT / ~T": 11 * (130 + 65) * 1.7 / 60 = 60.78 min
+        ("Kojima2024A", 60.78),
+        # ssvep: 12 subj * 4 classes * 16 trials/class * 2.0 s / 60 = 25.6 min
+        ("Kalunga2016", 25.6),
+        # cvep: 12 subj * 36 trial classes * 3 trials/class * 4.2 s / 60 = 90.72 min
+        ("Thielen2015", 90.72),
+        # cvep with per-class slash counts: 12 * (15+15+15+15) * 2.2 / 60 = 26.4 min
+        ("CastillosCVEP100", 26.4),
+        # cvep with multi-value trial lengths & trial count ranges -> varies
+        ("MartinezCagigal2023Pary", "varies"),
+        # rstate: 12 subj * 2 classes * 5 blocks/class * 60 s / 60 = 120 min
+        ("Cattan2019_PHMD", 120.0),
+        # cognitive: 1740 trials * 10.0 s / 60 = 290 min
+        ("Shin2017B", 290.0),
+    ],
+)
+def test_real_datasets_epoch_time_known_values(name, expected_min):
+    """Independent hand-computed epoch time checks across all paradigms."""
+    ds_cls = getattr(moabb_datasets, name)
+    actual = ds_cls._summary_table["Epoch time (min)"]
+    if expected_min == "varies":
+        assert actual == "varies"
+    else:
+        assert float(actual) == pytest.approx(expected_min, abs=1e-2)
+
+
+def test_p300_compute_n_trials_handles_reversed_and_tilde():
+    """_compute_n_trials sums both T and NT when order is reversed or prefixed with ~."""
+    assert _compute_n_trials({"#Trials / class": "168 T / 4032 NT"}, "p300") == 4200
+    assert _compute_n_trials({"#Trials / class": "~130 NT / ~65 T"}, "p300") == 195
+    assert _compute_n_trials({"#Trials / class": "~875 NT / ~856 T"}, "p300") == 1731
+
+
+def test_summary_time_info_fake_dataset_and_bids_raw_duration(tmp_path):
+    """FakeDataset metadata fallback, BIDS raw+epoch times, partial sidecars, and scaling."""
+    from moabb.datasets.base import (
+        build_summary_row,
+        format_row,
+        generate_summary_table,
+        summary_row_from_bids,
+        summary_row_from_metadata,
+    )
+    from moabb.datasets.fake import FakeDataset
+
+    # Offline FakeDataset has unknown trial counts -> "varies", never crashes,
+    # and format_row does not append "min" to "varies".
+    fake_offline = FakeDataset(n_subjects=4, n_sessions=2, n_runs=1, duration=120)
+    offline_row = summary_row_from_metadata(fake_offline)
+    assert offline_row["Epoch time (min)"] == "varies"
+    assert "Raw time (min)" not in offline_row
+    admonition, _ = format_row(offline_row, horizontal=False)
+    assert "varies min" not in admonition
+
+    # BIDS sidecars with RecordingDuration produce both Epoch time (min) and Raw time (min).
+    for sub in ("01", "02"):
+        eeg = tmp_path / "complete" / f"sub-{sub}" / "ses-01" / "eeg"
+        eeg.mkdir(parents=True)
+        stem = f"sub-{sub}_ses-01_task-imagery_run-01"
+        (eeg / f"{stem}_eeg.json").write_text(
+            '{"SamplingFrequency": 250.0, "EEGChannelCount": 8, "RecordingDuration": 300.0}'
+        )
+        rows = ["onset\tduration\ttrial_type"]
+        rows.extend(f"{i * 5.0}\t3.0\tleft_hand" for i in range(10))
+        rows.extend(f"{(i + 10) * 5.0}\t3.0\tright_hand" for i in range(10))
+        (eeg / f"{stem}_events.tsv").write_text("\n".join(rows) + "\n")
+
+    class _DummyMI:
+        paradigm = "imagery"
+        event_id = {"left_hand": 1, "right_hand": 2}
+        interval = [0, 3]
+        all_subjects = [1, 2, 3, 4]  # 4 total subjects vs 2 in BIDS
+        n_sessions = 1
+
+    bids_row = summary_row_from_bids(tmp_path / "complete", dataset=_DummyMI())
+    # 2 subjects * 20 trials * 3 s / 60 = 2 min epoch; 2 * 300 s / 60 = 10 min raw
+    assert bids_row["Epoch time (min)"] == 2
+    assert bids_row["Raw time (min)"] == 10
+
+    # build_summary_row scales Total_trials, Epoch time, and Raw time to all 4 subjects.
+    scaled = build_summary_row(_DummyMI(), bids_root=tmp_path / "complete")
+    assert scaled["#Subj"] == 4
+    assert scaled["Total_trials"] == 80
+    assert scaled["Epoch time (min)"] == 4
+    assert scaled["Raw time (min)"] == 20
+
+    # generate_summary_table preserves Raw time (min) when bids_roots is given.
+    df_bids = generate_summary_table(
+        "imagery", datasets=[_DummyMI()], bids_roots={"_DummyMI": tmp_path / "complete"}
+    )
+    assert df_bids.loc["_DummyMI", "Epoch time (min)"] == 4
+    assert df_bids.loc["_DummyMI", "Raw time (min)"] == 20
+
+    # Partial RecordingDuration (missing on one subject) must not silently undercount raw time.
+    for sub, has_dur in (("01", True), ("02", False)):
+        eeg = tmp_path / "partial" / f"sub-{sub}" / "eeg"
+        eeg.mkdir(parents=True)
+        stem = f"sub-{sub}_task-imagery"
+        sidecar = (
+            '{"SamplingFrequency": 250.0, "RecordingDuration": 300.0}'
+            if has_dur
+            else '{"SamplingFrequency": 250.0}'
+        )
+        (eeg / f"{stem}_eeg.json").write_text(sidecar)
+        (eeg / f"{stem}_events.tsv").write_text(
+            "onset\tduration\ttrial_type\n0\t3\tleft_hand\n"
+        )
+    partial_row = summary_row_from_bids(tmp_path / "partial")
+    assert "Raw time (min)" not in partial_row
+
+
+def test_macro_table_populates_duration_hours():
+    """scripts/generate_macro_table.py populates duration_hours from epoch duration."""
+    from scripts.generate_macro_table import catalog_to_dataframe
+
+    df = catalog_to_dataframe().set_index("dataset")
+    # BNCI2014_001: 345.6 min / 60 = 5.76 h
+    assert df.loc["BNCI2014_001", "duration_hours"] == pytest.approx(5.76)
+    # BNCI2022_001: varies -> NaN
+    assert math.isnan(df.loc["BNCI2022_001", "duration_hours"])
+
+
+def test_generating_metainfo_includes_epoch_and_raw_time():
+    """scripts/generating_metainfo.get_meta_info reports Epoch time (min) and Raw time (min)."""
+    from moabb.datasets.fake import FakeDataset
+    from moabb.paradigms import MotorImagery
+    from scripts.generating_metainfo import get_meta_info
+
+    ds = FakeDataset(
+        event_list=["left_hand", "right_hand"],
+        n_subjects=2,
+        n_sessions=1,
+        n_runs=1,
+        duration=120,
+        n_events=20,
+    )
+    info = get_meta_info(ds, "FakeDataset", MotorImagery(n_classes=2), "imagery")
+    # 2 subjects * 120 s / 60 = 4.0 min raw; 2 subjects * 20 trials * 3.0 s / 60 = 2.0 min epoch
+    assert float(info["Raw time (min)"]) == pytest.approx(4.0, abs=0.05)
+    assert float(info["Epoch time (min)"]) == pytest.approx(2.0, abs=0.05)

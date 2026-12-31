@@ -75,7 +75,9 @@ def catalog_to_dataframe(catalog=None) -> pd.DataFrame:
 
         catalog = DATASET_METADATA_CATALOG
 
+    from moabb.analysis._utils import _parse_positive_float
     from moabb.analysis.timeline import _is_motor_execution
+    from moabb.datasets.base import _summary_table_dict
     from moabb.datasets.utils import dataset_dict
 
     rows = []
@@ -91,6 +93,11 @@ def catalog_to_dataframe(catalog=None) -> pd.DataFrame:
         ds = meta.data_structure
         gender = _safe_get(par, "gender")
         handedness = _safe_get(par, "handedness")
+
+        epoch_min = _parse_positive_float(
+            (_summary_table_dict.get(name) or {}).get("Epoch time (min)")
+        )
+        duration_hours = round(epoch_min / 60.0, 2) if epoch_min is not None else None
 
         row = {
             # --- Core (visible by default) ---
@@ -165,8 +172,8 @@ def catalog_to_dataframe(catalog=None) -> pd.DataFrame:
             "file_format": meta.file_format or "",
             "has_eog": _safe_get(aux, "has_eog", default=False),
             "has_emg": _safe_get(aux, "has_emg", default=False),
-            # Duration placeholder (to be filled manually)
-            "duration_hours": None,
+            # Total epoched duration in hours (derived from summary table)
+            "duration_hours": duration_hours,
             # Data structure
             "n_trials": _fmt_trials(_safe_get(ds, "n_trials")),
             "n_blocks": _safe_get(ds, "n_blocks"),
