@@ -11,6 +11,7 @@ import importlib
 
 _LAZY_IMPORTS = {
     "CognitiveTask": ".cognitive",
+    "CroppedParadigm": ".cropped",
     "FakeCognitiveParadigm": ".cognitive",
     "CVEP": ".cvep",
     "BaseCVEP": ".cvep",

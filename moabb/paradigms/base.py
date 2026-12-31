@@ -299,6 +299,8 @@ class BaseProcessing(metaclass=MoabbMetaClass):
         with ``bad``. Defaults to ``True``.
     """
 
+    _include_trial_metadata: bool = False
+
     def __init__(
         self,
         filters: List[Tuple[float, float]],
@@ -772,6 +774,9 @@ class BaseProcessing(metaclass=MoabbMetaClass):
         meta_datasets = []
         meta_devices = []
         meta_counts = []
+        meta_trials = []
+        trial_offset = 0
+        include_trial = self._include_trial_metadata and not return_raws
         use_fast_meta = not additional_metadata and not return_epochs
         n_runs_total = 0
 
@@ -840,6 +845,15 @@ class BaseProcessing(metaclass=MoabbMetaClass):
                             else np.stack([p["X"] for p in proc], axis=-1)
                         )
 
+                    if include_trial:
+                        run_events = (
+                            proc[0].events if return_epochs else proc[0]["events"]
+                        )
+                        local_trials = run_events[:, 1]
+                        run_trials = trial_offset + local_trials
+                        if len(local_trials):
+                            trial_offset += int(local_trials.max()) + 1
+
                     if use_fast_meta:
                         meta_subjects.append(subject)
                         meta_sessions.append(session)
@@ -847,6 +861,8 @@ class BaseProcessing(metaclass=MoabbMetaClass):
                         meta_datasets.append(src_code)
                         meta_devices.append(dev_name)
                         meta_counts.append(n)
+                        if include_trial:
+                            meta_trials.append(run_trials)
                     else:
                         met = pd.DataFrame(index=range(n))
                         met["subject"] = subject
@@ -854,6 +870,8 @@ class BaseProcessing(metaclass=MoabbMetaClass):
                         met["run"] = run
                         met["dataset"] = src_code
                         met["device"] = dev_name
+                        if include_trial:
+                            met["trial"] = run_trials
 
                         metadata.append(met)
 
@@ -870,6 +888,8 @@ class BaseProcessing(metaclass=MoabbMetaClass):
                                         f"{len(met)} trials."
                                     )
                                 metadata[-1] = ext_metadata[0].copy()
+                                if include_trial and "trial" not in metadata[-1].columns:
+                                    metadata[-1]["trial"] = run_trials
 
                         if return_epochs:
                             if len(proc) == 1:
@@ -911,19 +931,21 @@ class BaseProcessing(metaclass=MoabbMetaClass):
         if use_fast_meta:
             if meta_counts:
                 counts = np.asarray(meta_counts, dtype=np.intp)
-                metadata = pd.DataFrame(
-                    {
-                        "subject": np.repeat(meta_subjects, counts),
-                        "session": np.repeat(meta_sessions, counts),
-                        "run": np.repeat(meta_runs, counts),
-                        "dataset": np.repeat(meta_datasets, counts),
-                        "device": np.repeat(meta_devices, counts),
-                    }
-                )
+                meta_dict = {
+                    "subject": np.repeat(meta_subjects, counts),
+                    "session": np.repeat(meta_sessions, counts),
+                    "run": np.repeat(meta_runs, counts),
+                    "dataset": np.repeat(meta_datasets, counts),
+                    "device": np.repeat(meta_devices, counts),
+                }
+                if include_trial:
+                    meta_dict["trial"] = np.concatenate(meta_trials)
+                metadata = pd.DataFrame(meta_dict)
             else:
-                metadata = pd.DataFrame(
-                    columns=["subject", "session", "run", "dataset", "device"]
-                )
+                cols = ["subject", "session", "run", "dataset", "device"]
+                if include_trial:
+                    cols.append("trial")
+                metadata = pd.DataFrame(columns=cols)
         else:
             metadata = pd.concat(metadata, ignore_index=True)
         labels = np.concatenate(labels)
@@ -964,16 +986,21 @@ class BaseProcessing(metaclass=MoabbMetaClass):
     def _interval_offset(self, dataset):
         return dataset.interval[0]
 
-    def _get_epochs_pipeline(self, return_epochs, return_raws, dataset):
-        if return_raws:
-            return None
-
+    def _epoch_window(self, dataset):
         offset = self._interval_offset(dataset)
         tmin = self.tmin + offset
         if self.tmax is None:
             tmax = dataset.interval[1]
         else:
             tmax = self.tmax + offset
+        return tmin, tmax
+
+    def _get_epochs_pipeline(self, return_epochs, return_raws, dataset):
+        if return_raws:
+            return None
+
+        offset = self._interval_offset(dataset)
+        tmin, tmax = self._epoch_window(dataset)
 
         baseline = self.baseline
         if baseline is not None:
