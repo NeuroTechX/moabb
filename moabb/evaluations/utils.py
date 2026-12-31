@@ -14,10 +14,16 @@ import numpy as np
 import pandas as pd
 from mne.utils.config import _open_lock
 from numpy import argmax
-from sklearn.base import ClassifierMixin, clone
+from sklearn import config_context
+from sklearn.base import BaseEstimator, ClassifierMixin, clone
 from sklearn.metrics import check_scoring
 from sklearn.model_selection import GridSearchCV
 from sklearn.pipeline import Pipeline
+from sklearn.utils.metadata_routing import (
+    MetadataRouter,
+    MethodMapping,
+    get_routing_for_object,
+)
 from sklearn.utils.metaestimators import available_if
 from sklearn.utils.validation import check_consistent_length
 
@@ -607,6 +613,323 @@ def _get_nchan(X):
     if X.dtype == object:  # nested trials of different shapes: the largest
         return max(trial.shape[0] for trial in X)
     return X.shape[1]
+
+
+SENSOR_METADATA_KEYS = frozenset({"ch_names", "ch_pos", "info"})
+_PREDICT_SENSOR_METHODS = ("predict", "predict_proba", "decision_function", "score")
+_ALL_SENSOR_METHODS = ("fit", *_PREDICT_SENSOR_METHODS)
+
+
+def _extract_ch_pos(info, ch_names):
+    """Extract 3D channel positions in head coordinates, or ``None`` if absent."""
+    montage = info.get_montage()
+    if montage is not None:
+        raw_pos = montage.get_positions().get("ch_pos", {})
+        ch_pos = {}
+        for ch in ch_names:
+            pos = raw_pos.get(ch)
+            if pos is not None:
+                arr = np.asarray(pos, dtype=float)
+                if arr.shape == (3,) and np.all(np.isfinite(arr)) and np.any(arr != 0.0):
+                    ch_pos[ch] = arr.copy()
+        return ch_pos or None
+
+    ch_pos = {}
+    for ch in info["chs"]:
+        name = ch["ch_name"]
+        loc = np.asarray(ch["loc"][:3], dtype=float)
+        if loc.shape == (3,) and np.all(np.isfinite(loc)) and np.any(loc != 0.0):
+            ch_pos[name] = loc.copy()
+    if not ch_pos:
+        return None
+    return {ch: ch_pos[ch] for ch in ch_names if ch in ch_pos}
+
+
+def extract_sensor_info(obj) -> dict:
+    """Extract sensor metadata (``ch_names``, ``ch_pos``, ``info``) from an MNE object.
+
+    Parameters
+    ----------
+    obj : :class:`mne.Epochs` | :class:`mne.io.BaseRaw` | :class:`mne.Info`
+        MNE object carrying channel measurement info.
+
+    Returns
+    -------
+    sensor_info : dict
+        Dictionary with keys:
+
+        - ``"ch_names"`` : ``tuple[str, ...]``
+            Ordered channel names matching the channel axis of the data array.
+        - ``"ch_pos"`` : ``dict[str, np.ndarray] | None``
+            Mapping from channel name (in ``ch_names`` order) to 3D Cartesian
+            coordinates ``(x, y, z)`` in meters (head frame) when montage or
+            sensor locations are available, or ``None`` otherwise.
+        - ``"info"`` : :class:`mne.Info`
+            Copy of the MNE :class:`~mne.Info` object.
+    """
+    from mne import Info
+
+    if isinstance(obj, Info):
+        info = obj.copy()
+    elif hasattr(obj, "info") and isinstance(obj.info, Info):
+        info = obj.info.copy()
+    else:
+        raise TypeError(
+            "extract_sensor_info expects an mne.Info, mne.Epochs, or "
+            f"mne.io.BaseRaw object, got {type(obj).__name__}."
+        )
+
+    ch_names = tuple(info["ch_names"])
+    ch_pos = _extract_ch_pos(info, ch_names)
+    return {"ch_names": ch_names, "ch_pos": ch_pos, "info": info}
+
+
+def _copy_sensor_value(key, value):
+    """Return a defensive per-call copy of a sensor metadata value."""
+    if value is None or key == "ch_names":
+        return value
+    if key == "ch_pos":
+        return {ch: pos.copy() for ch, pos in value.items()}
+    if key == "info":
+        return value.copy()
+    return value
+
+
+def _pipeline_predict_sensor_requests(pipeline):
+    """Return ``{method: frozenset(keys)}`` for inference/scoring sensor requests."""
+    with config_context(enable_metadata_routing=True):
+        router = get_routing_for_object(pipeline)
+        requests = {}
+        for method in _PREDICT_SENSOR_METHODS:
+            keys = router.consumes(method, SENSOR_METADATA_KEYS)
+            if keys:
+                requests[method] = frozenset(keys)
+        return requests
+
+
+def _pipeline_requests_sensor_info(pipeline) -> bool:
+    """Return True if any step in ``pipeline`` requests sensor metadata."""
+    with config_context(enable_metadata_routing=True):
+        router = get_routing_for_object(pipeline)
+        return any(
+            router.consumes(method, SENSOR_METADATA_KEYS)
+            for method in _ALL_SENSOR_METHODS
+        )
+
+
+class _RoutedPredictEstimator:
+    """Read-only scoring proxy that forwards requested sensor metadata.
+
+    scikit-learn scorers do not forward metadata kwargs to ``predict``,
+    ``predict_proba``, ``decision_function``, or ``score`` on the estimator.
+    This proxy binds only the sensor metadata explicitly requested by the
+    estimator so built-in, multi-metric, custom, and trialwise scorers work
+    transparently while leaving the fitted estimator untouched.
+    """
+
+    def __init__(self, estimator, method_keys, sensor_info):
+        self._estimator = estimator
+        self._method_keys = method_keys
+        self._sensor_info = sensor_info
+
+    def __getattr__(self, name):
+        return getattr(self._estimator, name)
+
+    def _call_routed(self, method, *args):
+        keys = self._method_keys.get(method)
+        if keys:
+            params = {
+                k: _copy_sensor_value(k, self._sensor_info[k])
+                for k in keys
+                if k in self._sensor_info
+            }
+            if params:
+                with config_context(enable_metadata_routing=True):
+                    return getattr(self._estimator, method)(*args, **params)
+        return getattr(self._estimator, method)(*args)
+
+    @available_if(lambda self: hasattr(self._estimator, "predict"))
+    def predict(self, X):
+        return self._call_routed("predict", X)
+
+    @available_if(lambda self: hasattr(self._estimator, "predict_proba"))
+    def predict_proba(self, X):
+        return self._call_routed("predict_proba", X)
+
+    @available_if(lambda self: hasattr(self._estimator, "decision_function"))
+    def decision_function(self, X):
+        return self._call_routed("decision_function", X)
+
+    @available_if(lambda self: hasattr(self._estimator, "score"))
+    def score(self, X, y=None):
+        return self._call_routed("score", X, y)
+
+
+def _prefix_param_grid(grid, prefix="estimator__"):
+    """Prefix hyperparameter grid keys for a wrapped search estimator."""
+    if isinstance(grid, list):
+        return [{f"{prefix}{k}": v for k, v in g.items()} for g in grid]
+    return {f"{prefix}{k}": v for k, v in grid.items()}
+
+
+def _unprefix_param_grid(grid, prefix="estimator__"):
+    """Remove ``prefix`` from hyperparameter grid keys."""
+    if isinstance(grid, list):
+        return [{k.removeprefix(prefix): v for k, v in g.items()} for g in grid]
+    if isinstance(grid, dict):
+        return {k.removeprefix(prefix): v for k, v in grid.items()}
+    return grid
+
+
+def _unwrap_sensor_search(search_clf, base_estimator, prefix="estimator__"):
+    """Remove :class:`_SensorMetadataWrapper` from a fitted search estimator."""
+    best = getattr(search_clf, "best_estimator_", None)
+    if isinstance(best, _SensorMetadataWrapper) and hasattr(best, "estimator_"):
+        search_clf.best_estimator_ = best.estimator_
+    # OptunaSearchCV exposes ``best_params_`` as a read-only @property; only
+    # overwrite writable instance attributes.
+    if "best_params_" in vars(search_clf) and isinstance(search_clf.best_params_, dict):
+        search_clf.best_params_ = {
+            k.removeprefix(prefix): v for k, v in search_clf.best_params_.items()
+        }
+    if "param_grid" in vars(search_clf):
+        search_clf.param_grid = _unprefix_param_grid(search_clf.param_grid, prefix)
+    cv_results = vars(search_clf).get("cv_results_")
+    if isinstance(cv_results, dict):
+        param_prefix = f"param_{prefix}"
+        unprefixed_cv = {}
+        for k, v in cv_results.items():
+            if k == "params" and isinstance(v, list):
+                unprefixed_cv[k] = [
+                    {pk.removeprefix(prefix): pv for pk, pv in p.items()}
+                    if isinstance(p, dict)
+                    else p
+                    for p in v
+                ]
+            elif k.startswith(param_prefix):
+                unprefixed_cv[f"param_{k.removeprefix(param_prefix)}"] = v
+            else:
+                unprefixed_cv[k] = v
+        search_clf.cv_results_ = unprefixed_cv
+    if isinstance(getattr(search_clf, "estimator", None), _SensorMetadataWrapper):
+        search_clf.estimator = base_estimator
+    return search_clf
+
+
+def _build_sensor_fit_params(estimator, sensor_info):
+    """Return defensive copies of sensor metadata requested by ``estimator.fit``."""
+    if sensor_info is None:
+        return {}
+    keys = SENSOR_METADATA_KEYS.intersection(sensor_info)
+    if not keys:
+        return {}
+    with config_context(enable_metadata_routing=True):
+        requested = get_routing_for_object(estimator).consumes("fit", keys)
+    return {k: _copy_sensor_value(k, sensor_info[k]) for k in requested}
+
+
+def _wrap_scoring_estimator(estimator, sensor_info, requested_predict=None):
+    """Wrap a fitted estimator for scoring only when inference requests sensor info."""
+    if sensor_info is None:
+        return estimator
+    target_clf = getattr(estimator, "best_estimator_", estimator)
+    if requested_predict is None:
+        requested_predict = _pipeline_predict_sensor_requests(target_clf)
+    if requested_predict:
+        return _RoutedPredictEstimator(target_clf, requested_predict, sensor_info)
+    return estimator
+
+
+class _SensorMetadataWrapper(BaseEstimator):
+    """Cloneable sklearn wrapper binding sensor metadata inside hyperparameter search.
+
+    Passing ``ch_names`` (``tuple``), ``ch_pos`` (``dict``), or ``info``
+    (:class:`mne.Info`) through ``GridSearchCV.fit(**fit_params)`` fails in
+    two ways: inner CV scorers do not forward metadata to ``predict`` /
+    ``transform``, and sklearn's ``_check_method_params`` slices or indexes
+    any array-like/mapping whose ``len()`` matches ``len(X_train)``. Binding
+    ``sensor_info`` inside this wrapper avoids both while preserving cloning,
+    ``__sklearn_tags__``, and non-sensor fit metadata routing.
+    """
+
+    def __init__(self, estimator, sensor_info):
+        self.estimator = estimator
+        self.sensor_info = sensor_info
+
+    def __sklearn_tags__(self):
+        return getattr(self, "estimator_", self.estimator).__sklearn_tags__()
+
+    def get_metadata_routing(self):
+        return MetadataRouter(owner=self.__class__.__name__).add(
+            estimator=self.estimator,
+            method_mapping=MethodMapping().add(caller="fit", callee="fit"),
+        )
+
+    def fit(self, X, y=None, **fit_params):
+        est = clone(self.estimator)
+        sensor_fit = _build_sensor_fit_params(est, self.sensor_info)
+        merged = {**fit_params, **sensor_fit}
+        if merged:
+            with config_context(enable_metadata_routing=True):
+                est.fit(X, y, **merged)
+        else:
+            est.fit(X, y)
+        self.estimator_ = est
+        self._predict_requests_ = _pipeline_predict_sensor_requests(est)
+        with config_context(enable_metadata_routing=True):
+            t_keys = get_routing_for_object(est).consumes(
+                "transform", SENSOR_METADATA_KEYS.intersection(self.sensor_info)
+            )
+            if t_keys:
+                self._predict_requests_["transform"] = frozenset(t_keys)
+        if hasattr(est, "classes_"):
+            self.classes_ = est.classes_
+        return self
+
+    def _call_routed(self, method, *args):
+        keys = self._predict_requests_.get(method)
+        if keys:
+            params = {
+                k: _copy_sensor_value(k, self.sensor_info[k])
+                for k in keys
+                if k in self.sensor_info
+            }
+            if params:
+                with config_context(enable_metadata_routing=True):
+                    return getattr(self.estimator_, method)(*args, **params)
+        return getattr(self.estimator_, method)(*args)
+
+    @available_if(
+        lambda self: hasattr(getattr(self, "estimator_", self.estimator), "predict")
+    )
+    def predict(self, X):
+        return self._call_routed("predict", X)
+
+    @available_if(
+        lambda self: hasattr(getattr(self, "estimator_", self.estimator), "predict_proba")
+    )
+    def predict_proba(self, X):
+        return self._call_routed("predict_proba", X)
+
+    @available_if(
+        lambda self: hasattr(
+            getattr(self, "estimator_", self.estimator), "decision_function"
+        )
+    )
+    def decision_function(self, X):
+        return self._call_routed("decision_function", X)
+
+    @available_if(
+        lambda self: hasattr(getattr(self, "estimator_", self.estimator), "score")
+    )
+    def score(self, X, y=None):
+        return self._call_routed("score", X, y)
+
+    @available_if(
+        lambda self: hasattr(getattr(self, "estimator_", self.estimator), "transform")
+    )
+    def transform(self, X):
+        return self._call_routed("transform", X)
 
 
 _LEGACY_CODECARBON_KEYS = {
