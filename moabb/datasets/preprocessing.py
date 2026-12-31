@@ -1472,3 +1472,287 @@ class EuclideanAlignment(TransformerMixin, BaseEstimator):
         check_is_fitted(self, "inv_sqrt_ref_")
         # (n_chans, n_chans) @ (n_trials, n_chans, n_times) -> (n_trials, n_chans, n_times)
         return np.matmul(self.inv_sqrt_ref_, self._array(X))
+
+
+def _validate_adaptive_threshold_params(upper_limit, lower_rank):
+    """Validate hyperparameters for adaptive threshold trial rejection."""
+    if isinstance(upper_limit, bool) or not isinstance(
+        upper_limit, (int, float, np.number)
+    ):
+        raise ValueError(
+            f"upper_limit must be a positive finite number, got {upper_limit!r}."
+        )
+    upper_limit_f = float(upper_limit)
+    if not np.isfinite(upper_limit_f) or upper_limit_f <= 0.0:
+        raise ValueError(
+            f"upper_limit must be a positive finite number, got {upper_limit!r}."
+        )
+
+    if isinstance(lower_rank, bool) or not isinstance(lower_rank, (int, np.integer)):
+        raise ValueError(f"lower_rank must be an integer >= 1, got {lower_rank!r}.")
+    lower_rank_i = int(lower_rank)
+    if lower_rank_i < 1:
+        raise ValueError(f"lower_rank must be an integer >= 1, got {lower_rank!r}.")
+    return upper_limit_f, lower_rank_i
+
+
+def adaptive_threshold_reject(
+    X, upper_limit: float = 1.2, lower_rank: int = 10, return_details: bool = False
+):
+    r"""Identify clean vs. artifacted EEG trials using Congedo's adaptive threshold.
+
+    Implements the automatic amplitude thresholding method from ``Eegle.jl``
+    (``Eegle.ERPs.reject`` / ``Eegle.Processing.globalFieldRMS``) and
+    [Hajhassani2025]_.
+
+    For each time sample :math:`t` of each trial :math:`k` across :math:`N`
+    channels, the natural logarithm of the Global Field Root Mean Square
+    (log-FRMS) is computed as
+
+    .. math::
+
+        \text{log-FRMS}_{k, t}
+        = \ln \sqrt{\frac{1}{N} \sum_{c=1}^{N} X_{k, c, t}^2} .
+
+    Let :math:`v` be the finite values of :math:`\text{log-FRMS}` across all
+    trials sorted in ascending order (length :math:`n_s`), and :math:`w_l` be
+    the trial length ``n_times``. The thresholds are defined as:
+
+    - **Lower threshold** :math:`l`: the ``lower_rank``-th smallest value of
+      :math:`v` (default 10th, i.e. ``v[9]``, a robust minimum estimator).
+    - **Central tendency** :math:`m`: the mean of the :math:`2 w_l + 1` values
+      of :math:`v` centered around :math:`\lfloor n_s / 2 \rfloor`.
+    - **Upper threshold** :math:`h = m + (m - l) \cdot u`, where :math:`u` is
+      ``upper_limit`` (default ``1.2``; values in ``[1.0, 1.6]`` are typical).
+
+    A trial :math:`k` is rejected if either:
+
+    1. :math:`\frac{1}{w_l}\sum_t \text{log-FRMS}_{k, t} < l` (flat / near-zero
+       signal across the trial), or
+    2. :math:`\max_t \text{log-FRMS}_{k, t} > h` (at least one high-amplitude
+       artifact sample in the trial).
+
+    Parameters
+    ----------
+    X : mne.BaseEpochs or array-like of shape (n_trials, n_channels, n_times)
+        Epoched EEG data. Input is never mutated.
+    upper_limit : float, default=1.2
+        Positive multiplier :math:`u` controlling the upper threshold
+        :math:`h = m + (m - l) u`. Smaller values reject more aggressively.
+    lower_rank : int, default=10
+        1-based rank into the ascending sorted finite log-FRMS values used as
+        the robust lower threshold :math:`l`. Matches ``Eegle.jl``'s 10th order
+        statistic by default.
+    return_details : bool, default=False
+        If ``True``, return ``(keep_mask, details)`` where ``details`` is a
+        dictionary holding ``rejected_indices``, ``log_frms``, ``center``,
+        ``lower_threshold``, ``upper_threshold``, ``rejected_low``, and
+        ``rejected_high``.
+
+    Returns
+    -------
+    keep_mask : ndarray of shape (n_trials,), dtype=bool
+        Boolean mask where ``True`` indicates an accepted (clean) trial and
+        ``False`` indicates a rejected trial.
+    details : dict, optional
+        Returned only when ``return_details=True``.
+
+    See Also
+    --------
+    AdaptiveThresholdReject
+
+    References
+    ----------
+    .. [Hajhassani2025] Hajhassani, D., Barthélemy, Q., Mattout, J., &
+       Congedo, M. (2025). Improved Riemannian potato field: an Automatic
+       Artifact Rejection Method for EEG. *Biomedical Signal Processing and
+       Control*, 108505. https://doi.org/10.1016/j.bspc.2025.108505
+       (HAL: hal-05248416).
+    """
+    upper_limit_f, lower_rank_i = _validate_adaptive_threshold_params(
+        upper_limit, lower_rank
+    )
+    if isinstance(X, mne.BaseEpochs):
+        ep = X if X.preload else X.copy()
+        picks = "eeg" if "eeg" in ep.get_channel_types() else "data"
+        arr = ep.get_data(picks=picks, exclude="bads", copy=False, verbose=False)
+    else:
+        arr = np.asarray(X)
+
+    if arr.ndim != 3:
+        raise ValueError(
+            "adaptive_threshold_reject expects 3D data shaped "
+            f"(n_trials, n_channels, n_times), got a {arr.ndim}D input."
+        )
+    if (
+        np.iscomplexobj(arr)
+        or arr.dtype == np.bool_
+        or not np.issubdtype(arr.dtype, np.number)
+    ):
+        raise ValueError(
+            f"Input data must be a real numeric array, got dtype {arr.dtype!r}."
+        )
+
+    arr = np.asarray(arr, dtype=np.float64)
+    n_trials, n_channels, n_times = arr.shape
+    if n_trials == 0 or n_channels == 0 or n_times == 0:
+        raise ValueError(
+            "adaptive_threshold_reject requires non-empty 3D data shaped "
+            f"(n_trials, n_channels, n_times), got shape {arr.shape}."
+        )
+    if not np.all(np.isfinite(arr)):
+        raise ValueError("Input data contains NaN or infinite values.")
+
+    n_samples = n_trials * n_times
+    if n_samples < 2 * lower_rank_i:
+        raise ValueError(
+            f"Not enough time samples ({n_samples}) for lower_rank={lower_rank_i}; "
+            f"need at least {2 * lower_rank_i} samples "
+            "(n_trials * n_times >= 2 * lower_rank)."
+        )
+
+    frms = np.sqrt(np.mean(arr * arr, axis=1))
+    with np.errstate(divide="ignore"):
+        log_frms = np.log(frms)
+
+    sorted_log_frms = np.sort(log_frms.ravel())
+    finite_sorted = sorted_log_frms[np.isfinite(sorted_log_frms)]
+    n_finite = len(finite_sorted)
+
+    if n_finite == 0:
+        center = -np.inf
+        lower_threshold = -np.inf
+        upper_threshold = np.inf
+        rejected_low = np.zeros(n_trials, dtype=bool)
+        rejected_high = np.zeros(n_trials, dtype=bool)
+    else:
+        lower_idx = min(lower_rank_i - 1, (n_finite - 1) // 2)
+        lower_threshold = float(finite_sorted[lower_idx])
+
+        # Matches Julia 1-based inclusive slice [ns÷2 - wl : ns÷2 + wl].
+        mid = n_finite // 2
+        start = max(0, mid - n_times - 1)
+        stop = min(n_finite, mid + n_times)
+        central = finite_sorted[start:stop]
+        if central[0] == central[-1]:
+            center = float(central[0])
+        else:
+            center = float(np.mean(central))
+
+        lower_threshold = min(lower_threshold, center)
+        upper_threshold = float(center + (center - lower_threshold) * upper_limit_f)
+
+        trial_min = np.min(log_frms, axis=1)
+        trial_max = np.max(log_frms, axis=1)
+        trial_mean = np.where(
+            trial_min == trial_max, trial_min, np.mean(log_frms, axis=1)
+        )
+
+        rejected_low = trial_mean < lower_threshold
+        rejected_high = trial_max > upper_threshold
+
+    keep_mask = ~(rejected_low | rejected_high)
+    if not return_details:
+        return keep_mask
+
+    details = {
+        "rejected_indices": np.flatnonzero(~keep_mask),
+        "log_frms": log_frms,
+        "center": center,
+        "lower_threshold": lower_threshold,
+        "upper_threshold": upper_threshold,
+        "rejected_low": rejected_low,
+        "rejected_high": rejected_high,
+    }
+    return keep_mask, details
+
+
+class AdaptiveThresholdReject(FixedTransformer):
+    """Reject artifacted EEG trials using Congedo's adaptive log-FRMS threshold.
+
+    A :class:`FixedTransformer` wrapper around
+    :func:`adaptive_threshold_reject` designed to plug directly into a MOABB
+    :class:`FixedPipeline` as a :attr:`~moabb.datasets.bids_interface.StepType.EPOCHS`
+    step (after epoching and before ``EpochsToEvents``) so that dropped trials
+    stay aligned with labels and metadata::
+
+        pipes = paradigm.make_process_pipelines(dataset)
+        for pipe in pipes:
+            pipe.insert_step(
+                StepType.EPOCHS,
+                AdaptiveThresholdReject(upper_limit=1.2),
+                after=StepType.EPOCHS,
+            )
+
+    When given an :class:`mne.BaseEpochs`, thresholds are computed on good EEG
+    channels (excluding ``info["bads"]`` and non-EEG channels such as ``stim``
+    or ``eog``; falling back to ``"data"`` channels if no EEG channels are
+    present) and :meth:`transform` returns a copy with rejected epochs dropped
+    across all channels (recording ``"ADAPTIVE_THRESHOLD"`` in ``drop_log``).
+    When given a 3D :class:`numpy.ndarray` of shape
+    ``(n_trials, n_channels, n_times)``, it returns a copy containing only the
+    kept trials; to filter matching labels ``y`` on already-extracted arrays,
+    call :func:`adaptive_threshold_reject` directly to obtain the boolean mask.
+
+    Notes
+    -----
+    Use this step with single-band paradigms. Inserting it independently into
+    each branch of a multi-band ``FilterBank`` paradigm can reject different
+    trials in different frequency bands.
+
+    Parameters
+    ----------
+    upper_limit : float, default=1.2
+        Positive multiplier controlling the upper threshold
+        :math:`h = m + (m - l) u`. Reasonable values lie in ``[1.0, 1.6]``.
+    lower_rank : int, default=10
+        1-based rank into the ascending sorted finite log-FRMS values used as
+        the lower threshold :math:`l`.
+
+    See Also
+    --------
+    adaptive_threshold_reject
+
+    References
+    ----------
+    .. [Hajhassani2025] Hajhassani, D., Barthélemy, Q., Mattout, J., &
+       Congedo, M. (2025). Improved Riemannian potato field: an Automatic
+       Artifact Rejection Method for EEG. *Biomedical Signal Processing and
+       Control*, 108505. https://doi.org/10.1016/j.bspc.2025.108505
+       (HAL: hal-05248416).
+    """
+
+    def __init__(self, upper_limit: float = 1.2, lower_rank: int = 10):
+        _validate_adaptive_threshold_params(upper_limit, lower_rank)
+        super().__init__()
+        self.upper_limit = upper_limit
+        self.lower_rank = lower_rank
+
+    def __repr__(self):
+        return (
+            f"AdaptiveThresholdReject("
+            f"upper_limit={self.upper_limit}, lower_rank={self.lower_rank})"
+        )
+
+    def _get_visual_details(self):
+        return f"upper_limit={self.upper_limit} | lower_rank={self.lower_rank}"
+
+    def transform(self, X, y=None):
+        if isinstance(X, mne.BaseEpochs):
+            out = X.copy()
+            if not out.preload:
+                out.drop_bad(verbose=False)
+            _, details = adaptive_threshold_reject(
+                out,
+                upper_limit=self.upper_limit,
+                lower_rank=self.lower_rank,
+                return_details=True,
+            )
+            rejected = details["rejected_indices"]
+            if len(rejected) > 0:
+                out.drop(rejected, reason="ADAPTIVE_THRESHOLD", verbose=False)
+            return out
+        keep_mask = adaptive_threshold_reject(
+            X, upper_limit=self.upper_limit, lower_rank=self.lower_rank
+        )
+        return np.asarray(X)[keep_mask].copy()

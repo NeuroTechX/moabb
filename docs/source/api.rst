@@ -408,7 +408,14 @@ pipeline steps (inductive in a cross-validation, transductive via
     :toctree: generated/
     :template: class.rst
 
+    preprocessing.AdaptiveThresholdReject
     preprocessing.EuclideanAlignment
+
+.. autosummary::
+    :toctree: generated/
+    :template: function.rst
+
+    preprocessing.adaptive_threshold_reject
 
 Paradigms
 ---------
