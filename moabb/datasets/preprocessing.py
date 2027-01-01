@@ -1069,6 +1069,16 @@ class RawToEpochs(FixedTransformer):
                 # Re-apply montage so channels that exist in it get positions
                 if existing_montage is not None:
                     raw.set_montage(existing_montage, on_missing="ignore")
+                    # The existing montage has no position for the added channels.
+                    # Look them up one at a time, as names like Fz and FZ can
+                    # both be missing and only differ in case.
+                    for name in missing_channels:
+                        template = mne.create_info([name], raw.info["sfreq"], "eeg")
+                        template.set_montage(
+                            "colin27_1005", on_missing="ignore", match_case=False
+                        )
+                        idx = raw.ch_names.index(name)
+                        raw.info["chs"][idx]["loc"] = template["chs"][0]["loc"]
 
                 # Trick: mark these channels as bad
                 raw.info["bads"].extend(missing_channels)
@@ -1079,7 +1089,7 @@ class RawToEpochs(FixedTransformer):
                     # use default origin if montage info not available
                     raw.interpolate_bads(origin=(0, 0, 0.04), on_bad_position="ignore")
                 # update the name of the available channels
-                available_channels = self.channels
+                available_channels = raw.info["ch_names"]
 
             picks = mne.pick_channels(
                 available_channels, include=self.channels, ordered=True
