@@ -716,6 +716,30 @@ def test_raw_to_epochs_interpolate_missing():
         interpolate_missing_channels=True,
     ).transform({"raw": raw, "events": ev})
     assert len(result.ch_names) == 4
+    assert result.ch_names == ["C3", "Cz", "C4", "Fz"]
+    fz = result.get_data(picks="Fz", units="uV")
+    assert np.isfinite(fz).all() and fz.std() > 0
+
+
+def test_raw_to_epochs_interpolate_missing_names_differing_in_case():
+    # match_all(channel_merge_strategy="union") over datasets using Fz and FZ
+    raw = _raw(ch_names=["C3", "Cz", "C4"], stim_events=[(500, 1)])
+    raw.set_montage(
+        mne.channels.make_standard_montage("colin27_1020"), on_missing="ignore"
+    )
+    ev = np.array([[500, 0, 1]], dtype="int32")
+    result = RawToEpochs(
+        event_id={"l": 1},
+        tmin=0,
+        tmax=0.5,
+        baseline=None,
+        channels=["C3", "Cz", "C4", "Fz", "FZ"],
+        interpolate_missing_channels=True,
+    ).transform({"raw": raw, "events": ev})
+    assert result.ch_names == ["C3", "Cz", "C4", "Fz", "FZ"]
+    data = result.get_data(picks=["Fz", "FZ"], units="uV")
+    assert np.isfinite(data).all() and data.std() > 0
+    np.testing.assert_allclose(data[:, 0], data[:, 1])
 
 
 @pytest.mark.parametrize("channels", [["C3", "Cz", "C4", "Fz"], ["C3", "Cz", "C4"]])

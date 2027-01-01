@@ -84,6 +84,7 @@ Bugs
 - Fix :class:`moabb.pipelines.csp.TRCSP` returning one filter too few for odd ``nfilter``, including no features for ``nfilter=1``. The extra filter comes from the class with the larger next eigenvalue. Rerun cached results for odd filter counts with ``overwrite=True`` (:gh:`1468`).
 - Clarify how to score the BEETL final phase without dropping the training trials for the merged class in :class:`moabb.datasets.Beetl2021_A` and :class:`moabb.datasets.Beetl2021_B` (:gh:`1489`).
 - Fix :class:`moabb.pipelines.classification.SSVEP_eCCA` applying the spatial filter of the class templates to the wrong scale: it was computed on standardized channels but applied to the raw ones, so it was not the CCA filter when channels differ in amplitude. Scores change: delete cached eCCA results and re-run (:gh:`1486` by `Egbertjing`_).
+- Fix ``match_all(channel_merge_strategy="union")`` returning the first channels of the recording, which can include the stim channel, instead of the requested ones. When the recording has a montage, the missing channels now get their position from the ``colin27_1005`` template so that they are interpolated. A missing channel whose name is not in that template, such as ``EOG1``, has no position and is returned as NaN.
 
 Code health
 ~~~~~~~~~~~
